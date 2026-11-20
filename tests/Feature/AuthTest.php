@@ -113,7 +113,8 @@ class AuthTest extends TestCase
         $response->assertUnprocessable()
             ->assertJsonPath('ok', false)
             ->assertJsonPath('status_code', 422)
-            ->assertJsonPath('errors.email.0', 'These credentials do not match our records.');
+            ->assertJsonPath('message', 'Wrong Password')
+            ->assertJsonPath('errors', []);
 
         $this->assertGuest('web');
     }
@@ -150,7 +151,7 @@ class AuthTest extends TestCase
             'password' => 'Password123!',
         ])->assertOk();
 
-        $this->postJson('/api/logout')
+        $this->postJson('/api/auth/logout')
             ->assertOk()
             ->assertJsonPath('ok', true)
             ->assertJsonPath('status_code', 200)
@@ -162,14 +163,14 @@ class AuthTest extends TestCase
         // Simulate a fresh request: the in-process Sanctum guard caches the user.
         $this->app['auth']->forgetGuards();
 
-        $this->getJson('/api/user')->assertUnauthorized()
+        $this->getJson('/api/auth/current-user')->assertUnauthorized()
             ->assertJsonPath('ok', false)
             ->assertJsonPath('status_code', 401);
     }
 
     public function test_guest_cannot_access_user_endpoint(): void
     {
-        $this->getJson('/api/user')
+        $this->getJson('/api/auth/current-user')
             ->assertUnauthorized()
             ->assertJsonPath('ok', false)
             ->assertJsonPath('status_code', 401)
@@ -177,7 +178,7 @@ class AuthTest extends TestCase
             ->assertJsonPath('errors', []);
     }
 
-    public function test_authenticated_user_can_access_user_endpoint(): void
+    public function test_authenticated_user_can_access_current_user_endpoint(): void
     {
         $user = User::factory()->create();
 
@@ -186,7 +187,7 @@ class AuthTest extends TestCase
         );
 
         $this->actingAs($user)
-            ->getJson('/api/user')
+            ->getJson('/api/auth/current-user')
             ->assertOk()
             ->assertJsonPath('ok', true)
             ->assertJsonPath('status_code', 200)

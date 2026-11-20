@@ -2,23 +2,59 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\RoleName;
 use App\Http\Responses\SuccessResponse;
-use App\Models\Role;
-use App\Models\User;
+use App\Http\Services\AuthService;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
-use Illuminate\Validation\ValidationException;
+use OpenApi\Spec as OA;
 
 class AuthController extends Controller
 {
-    /**
-     * Register a new user and start an authenticated session.
-     */
+    public function __construct(
+        private readonly AuthService $authService,
+    ) {}
+
+    #[OA\Operation\Post(
+        path: '/api/auth/register',
+        operationId: 'authRegister',
+        tags: ['Auth'],
+        summary: 'Register a new user',
+        description: 'Creates a user, assigns the default `user` and `patient` roles, and starts an authenticated session.',
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType\Json(
+                required: ['name', 'email', 'password', 'password_confirmation'],
+                properties: [
+                    'name' => new OA\Schema(type: 'string', maxLength: 255, example: 'Jane Doe'),
+                    'email' => new OA\Schema(type: 'string', format: 'email', maxLength: 255, example: 'jane@example.com'),
+                    'password' => new OA\Schema(type: 'string', format: 'password', example: 'Password123!'),
+                    'password_confirmation' => new OA\Schema(type: 'string', format: 'password', example: 'Password123!'),
+                ],
+            ),
+        ),
+        responses: [
+            new OA\Response(
+                response: 201,
+                description: 'Registration successful.',
+                content: new OA\MediaType\Json(
+                    properties: [
+                        'ok' => new OA\Schema(type: 'boolean', example: true),
+                        'status_code' => new OA\Schema(type: 'integer', example: 201),
+                        'message' => new OA\Schema(type: 'string', example: 'Registration successful.'),
+                        'data' => new OA\Schema(ref: '#/components/schemas/User'),
+                        'meta' => new OA\Schema(type: 'object', example: []),
+                    ],
+                ),
+            ),
+            new OA\Response(
+                response: 422,
+                description: 'Validation error.',
+                content: new OA\MediaType\Json(ref: '#/components/schemas/ErrorResponse'),
+            ),
+        ],
+    )]
     public function register(Request $request): SuccessResponse
     {
         $validated = $request->validate([
@@ -27,18 +63,7 @@ class AuthController extends Controller
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
         ]);
 
-        $user = DB::transaction(function () use ($validated): User {
-            $user = User::create($validated);
-
-            $user->roles()->attach(
-                Role::query()
-                    ->whereIn('name', RoleName::defaults())
-                    ->pluck('id')
-                    ->all(),
-            );
-
-            return $user;
-        });
+        $user = $this->authService->register($validated);
 
         Auth::guard('web')->login($user);
 
@@ -51,9 +76,49 @@ class AuthController extends Controller
         );
     }
 
-    /**
-     * Authenticate the user and start a session.
-     */
+    #[OA\Operation\Post(
+        path: '/api/auth/login',
+        operationId: 'authLogin',
+        tags: ['Auth'],
+        summary: 'Log in',
+        description: 'Authenticates the user and starts a Sanctum SPA session. Throttled to 5 attempts per minute per email and IP.',
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType\Json(
+                required: ['email', 'password'],
+                properties: [
+                    'email' => new OA\Schema(type: 'string', format: 'email', example: 'jane@example.com'),
+                    'password' => new OA\Schema(type: 'string', format: 'password', example: 'Password123!'),
+                    'remember' => new OA\Schema(type: 'boolean', example: false),
+                ],
+            ),
+        ),
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Logged in successfully.',
+                content: new OA\MediaType\Json(
+                    properties: [
+                        'ok' => new OA\Schema(type: 'boolean', example: true),
+                        'status_code' => new OA\Schema(type: 'integer', example: 200),
+                        'message' => new OA\Schema(type: 'string', example: 'Logged in successfully.'),
+                        'data' => new OA\Schema(ref: '#/components/schemas/User'),
+                        'meta' => new OA\Schema(type: 'object', example: []),
+                    ],
+                ),
+            ),
+            new OA\Response(
+                response: 422,
+                description: 'Invalid credentials.',
+                content: new OA\MediaType\Json(ref: '#/components/schemas/ErrorResponse'),
+            ),
+            new OA\Response(
+                response: 429,
+                description: 'Too many login attempts.',
+                content: new OA\MediaType\Json(ref: '#/components/schemas/ErrorResponse'),
+            ),
+        ],
+    )]
     public function login(Request $request): SuccessResponse
     {
         $credentials = $request->validate([
@@ -61,46 +126,91 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        $throttleKey = Str::transliterate(
-            Str::lower($credentials['email']).'|'.$request->ip(),
+        $user = $this->authService->login(
+            $credentials,
+            $request->boolean('remember'),
+            $request->ip(),
         );
-
-        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
-            throw ValidationException::withMessages([
-                'email' => __('auth.throttle', [
-                    'seconds' => RateLimiter::availableIn($throttleKey),
-                ]),
-            ])->status(429);
-        }
-
-        if (! Auth::guard('web')->attempt($credentials, $request->boolean('remember'))) {
-            RateLimiter::hit($throttleKey);
-
-            throw ValidationException::withMessages([
-                'email' => __('auth.failed'),
-            ]);
-        }
-
-        RateLimiter::clear($throttleKey);
 
         $request->session()->regenerate();
 
         return SuccessResponse::make(
-            data: $request->user()->load('roles'),
+            data: $user->load('roles'),
             message: 'Logged in successfully.',
         );
     }
 
-    /**
-     * Log the user out and invalidate the session.
-     */
+    #[OA\Operation\Post(
+        path: '/api/auth/logout',
+        operationId: 'authLogout',
+        tags: ['Auth'],
+        summary: 'Log out',
+        description: 'Logs the user out and invalidates the current session.',
+        security: [new OA\Security\Requirement(scheme: 'sanctum')],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Logged out successfully.',
+                content: new OA\MediaType\Json(
+                    properties: [
+                        'ok' => new OA\Schema(type: 'boolean', example: true),
+                        'status_code' => new OA\Schema(type: 'integer', example: 200),
+                        'message' => new OA\Schema(type: 'string', example: 'Logged out successfully.'),
+                        'data' => new OA\Schema(type: 'object', nullable: true, example: null),
+                        'meta' => new OA\Schema(type: 'object', example: []),
+                    ],
+                ),
+            ),
+            new OA\Response(
+                response: 401,
+                description: 'Unauthenticated.',
+                content: new OA\MediaType\Json(ref: '#/components/schemas/ErrorResponse'),
+            ),
+        ],
+    )]
     public function logout(Request $request): SuccessResponse
     {
-        Auth::guard('web')->logout();
+        $this->authService->logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
         return SuccessResponse::make(message: 'Logged out successfully.');
+    }
+
+    #[OA\Operation\Get(
+        path: '/api/auth/current-user',
+        operationId: 'authCurrentUser',
+        tags: ['Auth'],
+        summary: 'Get the authenticated user',
+        description: 'Returns the authenticated user together with their roles.',
+        security: [new OA\Security\Requirement(scheme: 'sanctum')],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'User retrieved successfully.',
+                content: new OA\MediaType\Json(
+                    properties: [
+                        'ok' => new OA\Schema(type: 'boolean', example: true),
+                        'status_code' => new OA\Schema(type: 'integer', example: 200),
+                        'message' => new OA\Schema(type: 'string', example: 'User retrieved successfully.'),
+                        'data' => new OA\Schema(ref: '#/components/schemas/User'),
+                        'meta' => new OA\Schema(type: 'object', example: []),
+                    ],
+                ),
+            ),
+            new OA\Response(
+                response: 401,
+                description: 'Unauthenticated.',
+                content: new OA\MediaType\Json(ref: '#/components/schemas/ErrorResponse'),
+            ),
+        ],
+    )]
+    public function currentUser(Request $request): SuccessResponse
+    {
+        return SuccessResponse::make(
+            data: $request->user()->load('roles'),
+            message: 'User retrieved successfully.',
+        );
     }
 }

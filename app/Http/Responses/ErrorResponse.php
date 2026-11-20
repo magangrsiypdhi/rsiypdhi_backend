@@ -2,6 +2,7 @@
 
 namespace App\Http\Responses;
 
+use App\Exceptions\ServiceException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\JsonResponse;
@@ -38,6 +39,11 @@ class ErrorResponse implements Responsable
     public static function from(Throwable $e): static
     {
         return match (true) {
+            $e instanceof ServiceException => new static(
+                statusCode: $e->statusCode,
+                message: $e->getMessage(),
+                errors: $e->errors,
+            ),
             $e instanceof ValidationException => new static(
                 statusCode: (int) ($e->status ?? 422),
                 message: $e->getMessage(),
