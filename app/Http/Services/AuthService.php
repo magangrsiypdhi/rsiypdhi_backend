@@ -11,7 +11,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 
 class AuthService
 {
@@ -47,7 +46,6 @@ class AuthService
      * @param  array{email: string, password: string}  $credentials
      *
      * @throws ServiceException
-     * @throws ValidationException
      */
     public function login(array $credentials, bool $remember = false, ?string $ip = null): User
     {
@@ -93,7 +91,7 @@ class AuthService
     /**
      * Ensure the login request is not rate limited.
      *
-     * @throws ValidationException
+     * @throws ServiceException
      */
     private function ensureIsNotRateLimited(string $throttleKey): void
     {
@@ -101,10 +99,14 @@ class AuthService
             return;
         }
 
-        throw ValidationException::withMessages([
-            'email' => __('auth.throttle', [
-                'seconds' => RateLimiter::availableIn($throttleKey),
-            ]),
-        ])->status(429);
+        $message = __('auth.throttle', [
+            'seconds' => RateLimiter::availableIn($throttleKey),
+        ]);
+
+        throw ServiceException::make(
+            message: $message,
+            statusCode: 429,
+            errors: ['email' => [$message]],
+        );
     }
 }

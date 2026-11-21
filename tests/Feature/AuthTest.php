@@ -88,12 +88,10 @@ class AuthTest extends TestCase
         $response->assertUnprocessable()
             ->assertJsonPath('ok', false)
             ->assertJsonPath('status_code', 422)
-            ->assertJsonStructure([
-                'ok',
-                'status_code',
-                'message',
-                'errors' => ['name', 'email', 'password'],
-            ]);
+            ->assertJsonPath('message', 'The name field is required. (and 2 more errors)')
+            ->assertJsonPath('errors.name.0', 'The name field is required.')
+            ->assertJsonPath('errors.email.0', 'The email field is required.')
+            ->assertJsonPath('errors.password.0', 'The password field is required.');
 
         $this->assertDatabaseCount('users', 0);
     }
@@ -167,13 +165,24 @@ class AuthTest extends TestCase
             )->assertUnprocessable();
         }
 
-        $this->postJson(
+        $response = $this->postJson(
             '/api/auth/login',
             $this->loginPayload('jane@example.com', 'wrong-password'),
-        )->assertStatus(429)
+        );
+
+        $response->assertStatus(429)
             ->assertJsonPath('ok', false)
-            ->assertJsonPath('status_code', 429)
-            ->assertJsonStructure(['errors' => ['email']]);
+            ->assertJsonPath('status_code', 429);
+
+        $this->assertMatchesRegularExpression(
+            '/^Too many login attempts\. Please try again in \d+ seconds\.$/',
+            $response->json('message'),
+        );
+
+        $this->assertSame(
+            $response->json('message'),
+            $response->json('errors.email.0'),
+        );
     }
 
     public function test_login_requires_recaptcha_token(): void
