@@ -18,7 +18,7 @@ class AuthService
     /**
      * Maximum number of failed login attempts before throttling.
      */
-    private const MAX_ATTEMPTS = 5;
+    private const MAX_ATTEMPTS = 3;
 
     /**
      * Register a new user with the default roles.
@@ -52,7 +52,6 @@ class AuthService
     public function login(array $credentials, bool $remember = false, ?string $ip = null): User
     {
         $throttleKey = $this->throttleKey($credentials['email'], $ip);
-
         $this->ensureIsNotRateLimited($throttleKey);
 
         $user = User::query()

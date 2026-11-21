@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class AuthTest extends TestCase
@@ -22,6 +23,36 @@ class AuthTest extends TestCase
         config(['sanctum.stateful' => ['localhost:5173']]);
 
         $this->withHeader('Origin', 'http://localhost:5173');
+    }
+
+    /**
+     * Fake a successful reCAPTCHA verification response.
+     */
+    private function fakeRecaptchaVerification(): void
+    {
+        Http::preventStrayRequests();
+
+        Http::fake([
+            'www.google.com/recaptcha/api/siteverify' => Http::response([
+                'success' => true,
+                'action' => 'contact',
+                'score' => 0.9,
+            ]),
+        ]);
+    }
+
+    /**
+     * Build a valid login payload.
+     *
+     * @return array{email: string, password: string, recaptcha_token: string}
+     */
+    private function loginPayload(string $email, string $password = 'Password123!'): array
+    {
+        return [
+            'email' => $email,
+            'password' => $password,
+            'recaptcha_token' => 'test-recaptcha-token',
+        ];
     }
 
     public function test_user_can_register_with_default_roles(): void
@@ -85,12 +116,11 @@ class AuthTest extends TestCase
 
     public function test_user_can_login(): void
     {
+        $this->fakeRecaptchaVerification();
+
         $user = User::factory()->create(['password' => 'Password123!']);
 
-        $response = $this->postJson('/api/auth/login', [
-            'email' => $user->email,
-            'password' => 'Password123!',
-        ]);
+        $response = $this->postJson('/api/auth/login', $this->loginPayload($user->email));
 
         $response->assertOk()
             ->assertJsonPath('ok', true)
@@ -103,12 +133,14 @@ class AuthTest extends TestCase
 
     public function test_user_cannot_login_with_invalid_credentials(): void
     {
+        $this->fakeRecaptchaVerification();
+
         User::factory()->create(['email' => 'jane@example.com']);
 
-        $response = $this->postJson('/api/auth/login', [
-            'email' => 'jane@example.com',
-            'password' => 'wrong-password',
-        ]);
+        $response = $this->postJson(
+            '/api/auth/login',
+            $this->loginPayload('jane@example.com', 'wrong-password'),
+        );
 
         $response->assertUnprocessable()
             ->assertJsonPath('ok', false)
@@ -121,35 +153,70 @@ class AuthTest extends TestCase
 
     public function test_login_is_throttled_after_too_many_attempts(): void
     {
+        $this->fakeRecaptchaVerification();
+
         User::factory()->create([
             'email' => 'jane@example.com',
             'password' => 'Password123!',
         ]);
 
-        foreach (range(1, 5) as $attempt) {
-            $this->postJson('/api/auth/login', [
-                'email' => 'jane@example.com',
-                'password' => 'wrong-password',
-            ])->assertUnprocessable();
+        foreach (range(1, 3) as $attempt) {
+            $this->postJson(
+                '/api/auth/login',
+                $this->loginPayload('jane@example.com', 'wrong-password'),
+            )->assertUnprocessable();
         }
 
-        $this->postJson('/api/auth/login', [
-            'email' => 'jane@example.com',
-            'password' => 'wrong-password',
-        ])->assertStatus(429)
+        $this->postJson(
+            '/api/auth/login',
+            $this->loginPayload('jane@example.com', 'wrong-password'),
+        )->assertStatus(429)
             ->assertJsonPath('ok', false)
             ->assertJsonPath('status_code', 429)
             ->assertJsonStructure(['errors' => ['email']]);
     }
 
-    public function test_user_can_logout(): void
+    public function test_login_requires_recaptcha_token(): void
     {
         $user = User::factory()->create(['password' => 'Password123!']);
 
         $this->postJson('/api/auth/login', [
             'email' => $user->email,
             'password' => 'Password123!',
-        ])->assertOk();
+        ])->assertUnprocessable()
+            ->assertJsonPath('ok', false)
+            ->assertJsonPath('status_code', 422)
+            ->assertJsonStructure(['errors' => ['recaptcha_token']]);
+
+        $this->assertGuest('web');
+    }
+
+    public function test_login_fails_when_recaptcha_cannot_be_verified(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([
+            'www.google.com/recaptcha/api/siteverify' => Http::failedConnection(),
+        ]);
+
+        $user = User::factory()->create(['password' => 'Password123!']);
+
+        $this->postJson('/api/auth/login', $this->loginPayload($user->email))
+            ->assertUnprocessable()
+            ->assertJsonPath('ok', false)
+            ->assertJsonPath('status_code', 422)
+            ->assertJsonPath('message', 'We could not verify the request. Please try again.')
+            ->assertJsonStructure(['errors' => ['recaptcha_token']]);
+
+        $this->assertGuest('web');
+    }
+
+    public function test_user_can_logout(): void
+    {
+        $this->fakeRecaptchaVerification();
+
+        $user = User::factory()->create(['password' => 'Password123!']);
+
+        $this->postJson('/api/auth/login', $this->loginPayload($user->email))->assertOk();
 
         $this->postJson('/api/auth/logout')
             ->assertOk()

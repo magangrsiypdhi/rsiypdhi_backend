@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Responses\SuccessResponse;
 use App\Http\Services\AuthService;
+use App\Rules\Recaptcha;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
@@ -85,10 +86,11 @@ class AuthController extends Controller
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\MediaType\Json(
-                required: ['email', 'password'],
+                required: ['email', 'password', 'recaptcha_token'],
                 properties: [
                     'email' => new OA\Schema(type: 'string', format: 'email', example: 'jane@example.com'),
                     'password' => new OA\Schema(type: 'string', format: 'password', example: 'Password123!'),
+                    'recaptcha_token' => new OA\Schema(type: 'string', example: 'recaptcha-token'),
                     'remember' => new OA\Schema(type: 'boolean', example: false),
                 ],
             ),
@@ -124,6 +126,7 @@ class AuthController extends Controller
         $credentials = $request->validate([
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
+            'recaptcha_token' => ['required', new Recaptcha('contact')],
         ]);
 
         $user = $this->authService->login(
