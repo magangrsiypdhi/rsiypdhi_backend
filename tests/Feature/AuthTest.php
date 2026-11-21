@@ -35,7 +35,7 @@ class AuthTest extends TestCase
         Http::fake([
             'www.google.com/recaptcha/api/siteverify' => Http::response([
                 'success' => true,
-                'action' => 'contact',
+                'action' => 'login',
                 'score' => 0.9,
             ]),
         ]);
@@ -127,6 +127,52 @@ class AuthTest extends TestCase
             ->assertJsonPath('data.id', $user->id);
 
         $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_login_fails_when_recaptcha_action_does_not_match(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([
+            'www.google.com/recaptcha/api/siteverify' => Http::response([
+                'success' => true,
+                'action' => 'contact',
+                'score' => 0.9,
+            ]),
+        ]);
+
+        $user = User::factory()->create(['password' => 'Password123!']);
+
+        $this->postJson('/api/auth/login', $this->loginPayload($user->email))
+            ->assertUnprocessable()
+            ->assertJsonPath('ok', false)
+            ->assertJsonPath('status_code', 422)
+            ->assertJsonPath('message', 'Our spam check did not pass. Please try again.')
+            ->assertJsonStructure(['errors' => ['recaptcha_token']]);
+
+        $this->assertGuest('web');
+    }
+
+    public function test_login_fails_when_recaptcha_score_is_below_minimum(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([
+            'www.google.com/recaptcha/api/siteverify' => Http::response([
+                'success' => true,
+                'action' => 'login',
+                'score' => 0.1,
+            ]),
+        ]);
+
+        $user = User::factory()->create(['password' => 'Password123!']);
+
+        $this->postJson('/api/auth/login', $this->loginPayload($user->email))
+            ->assertUnprocessable()
+            ->assertJsonPath('ok', false)
+            ->assertJsonPath('status_code', 422)
+            ->assertJsonPath('message', 'Our spam check did not pass. Please try again.')
+            ->assertJsonStructure(['errors' => ['recaptcha_token']]);
+
+        $this->assertGuest('web');
     }
 
     public function test_user_cannot_login_with_invalid_credentials(): void

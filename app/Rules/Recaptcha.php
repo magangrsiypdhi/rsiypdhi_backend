@@ -31,6 +31,7 @@ class Recaptcha implements ValidationRule
                     'remoteip' => request()->ip(),
                 ]);
         } catch (ConnectionException $e) {
+            dump($e->getMessage());
             Log::warning('reCAPTCHA verification unavailable', ['error' => $e->getMessage()]);
             $fail('We could not verify the request. Please try again.');
 
@@ -39,18 +40,18 @@ class Recaptcha implements ValidationRule
 
         $result = $response->json();
 
-        // $passed = ($result['success'] ?? false) === true
-        //     && ($result['action'] ?? null) === $this->action
-        //     && ($result['score'] ?? 0) >= config('services.recaptcha.min_score');
+        $passed = ($result['success'] ?? false) === true
+            && ($result['action'] ?? null) === $this->action
+            && ($result['score'] ?? 0) >= config('services.recaptcha.min_score');
 
-        // if (! $passed) {
-        //     Log::info('reCAPTCHA rejected', [
-        //         'action' => $result['action'] ?? null,
-        //         'score' => $result['score'] ?? null,
-        //         'errors' => $result['error-codes'] ?? [],
-        //     ]);
+        if (! $passed) {
+            Log::info('reCAPTCHA rejected', [
+                'action' => $result['action'] ?? null,
+                'score' => $result['score'] ?? null,
+                'errors' => $result['error-codes'] ?? [],
+            ]);
 
-        //     $fail('Our spam check did not pass. Please try again.');
-        // }
+            $fail('Our spam check did not pass. Please try again.');
+        }
     }
 }

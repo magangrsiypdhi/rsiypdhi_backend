@@ -126,7 +126,7 @@ class AuthController extends Controller
         $credentials = $request->validate([
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
-            'recaptcha_token' => ['required', new Recaptcha('contact')],
+            'recaptcha_token' => ['required', new Recaptcha('login')],
         ]);
 
         $user = $this->authService->login(
