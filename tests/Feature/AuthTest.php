@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -28,14 +29,14 @@ class AuthTest extends TestCase
     /**
      * Fake a successful reCAPTCHA verification response.
      */
-    private function fakeRecaptchaVerification(): void
+    private function fakeRecaptchaVerification(string $action = 'login'): void
     {
         Http::preventStrayRequests();
 
         Http::fake([
             'www.google.com/recaptcha/api/siteverify' => Http::response([
                 'success' => true,
-                'action' => 'login',
+                'action' => $action,
                 'score' => 0.9,
             ]),
         ]);
@@ -292,6 +293,81 @@ class AuthTest extends TestCase
             ->assertJsonStructure(['errors' => ['recaptcha_token']]);
 
         $this->assertGuest('web');
+    }
+
+    public function test_user_can_change_password_by_username(): void
+    {
+        $this->fakeRecaptchaVerification('change_password');
+
+        $user = User::factory()->create([
+            'username' => 'jane',
+            'password' => 'Password123!',
+            'failed_login_attempts' => 2,
+        ]);
+
+        $response = $this->postJson('/api/auth/change-password', [
+            'username' => 'jane',
+            'password' => 'NewPassword123!',
+            'password_confirmation' => 'NewPassword123!',
+            'recaptcha_token' => 'test-recaptcha-token',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('status_code', 200)
+            ->assertJsonPath('message', 'Password changed successfully.')
+            ->assertJsonPath('data', null);
+
+        $user->refresh();
+
+        $this->assertTrue(Hash::check('NewPassword123!', $user->password));
+        $this->assertSame(0, $user->failed_login_attempts);
+    }
+
+    public function test_change_password_requires_existing_username(): void
+    {
+        $this->fakeRecaptchaVerification('change_password');
+
+        $this->postJson('/api/auth/change-password', [
+            'username' => 'missing',
+            'password' => 'NewPassword123!',
+            'password_confirmation' => 'NewPassword123!',
+            'recaptcha_token' => 'test-recaptcha-token',
+        ])->assertUnprocessable()
+            ->assertJsonPath('ok', false)
+            ->assertJsonPath('status_code', 422)
+            ->assertJsonPath('errors.username.0', 'The selected username is invalid.');
+    }
+
+    public function test_change_password_requires_matching_confirmation(): void
+    {
+        $this->fakeRecaptchaVerification('change_password');
+
+        User::factory()->create(['username' => 'jane']);
+
+        $this->postJson('/api/auth/change-password', [
+            'username' => 'jane',
+            'password' => 'NewPassword123!',
+            'password_confirmation' => 'DifferentPassword123!',
+            'recaptcha_token' => 'test-recaptcha-token',
+        ])->assertUnprocessable()
+            ->assertJsonPath('ok', false)
+            ->assertJsonPath('status_code', 422)
+            ->assertJsonPath('errors.password.0', 'The password field confirmation does not match.');
+    }
+
+    public function test_change_password_requires_recaptcha_token(): void
+    {
+        User::factory()->create(['username' => 'jane']);
+
+        $this->postJson('/api/auth/change-password', [
+            'username' => 'jane',
+            'password' => 'NewPassword123!',
+            'password_confirmation' => 'NewPassword123!',
+        ])->assertUnprocessable()
+            ->assertJsonPath('ok', false)
+            ->assertJsonPath('status_code', 422)
+            ->assertJsonStructure(['errors' => ['recaptcha_token']]);
     }
 
     public function test_user_can_logout(): void

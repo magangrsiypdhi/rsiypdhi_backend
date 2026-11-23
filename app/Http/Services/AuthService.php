@@ -103,6 +103,34 @@ class AuthService
     }
 
     /**
+     * Change the password for the given username without requiring approval.
+     *
+     * @param  array{username: string, password: string}  $data
+     *
+     * @throws ServiceException
+     */
+    public function changePassword(array $data): User
+    {
+        $user = User::query()
+            ->where('username', $data['username'])
+            ->first();
+
+        if (! $user) {
+            throw ServiceException::make(
+                message: 'Username tidak ditemukan.',
+                statusCode: 422,
+                errors: ['username' => ['Username tidak ditemukan.']],
+            );
+        }
+
+        $user->password = $data['password'];
+        $user->failed_login_attempts = 0;
+        $user->save();
+
+        return $user;
+    }
+
+    /**
      * Log the authenticated user out.
      */
     public function logout(): void
