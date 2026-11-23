@@ -11,9 +11,9 @@ use OpenApi\Spec as OA;
     required: ['id', 'name', 'slug'],
     properties: [
         'id' => new OA\Schema(type: 'string', format: 'uuid', example: '01A1F7AD-4D1B-770E-BE45-00D06C64254D'),
-        'name' => new OA\Schema(type: 'string', enum: ['user', 'admin', 'superadmin', 'doctor', 'patient'], example: 'user'),
-        'slug' => new OA\Schema(type: 'string', example: 'user'),
-        'description' => new OA\Schema(type: 'string', nullable: true, example: 'User'),
+        'name' => new OA\Schema(type: 'string', enum: ['admin', 'dokter', 'perawat'], example: 'admin'),
+        'slug' => new OA\Schema(type: 'string', example: 'admin'),
+        'description' => new OA\Schema(type: 'string', nullable: true, example: 'Admin'),
         'created_at' => new OA\Schema(type: 'string', format: 'date-time', example: '2026-11-20T06:38:12.250000Z'),
         'updated_at' => new OA\Schema(type: 'string', format: 'date-time', example: '2026-11-20T06:38:12.250000Z'),
     ],

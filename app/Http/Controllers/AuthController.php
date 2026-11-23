@@ -22,14 +22,13 @@ class AuthController extends Controller
         operationId: 'authRegister',
         tags: ['Auth'],
         summary: 'Register a new user',
-        description: 'Creates a user, assigns the default `user` and `patient` roles, and starts an authenticated session.',
+        description: 'Creates a user with the default `perawat` role and starts an authenticated session.',
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\MediaType\Json(
-                required: ['name', 'email', 'password', 'password_confirmation'],
+                required: ['username', 'password', 'password_confirmation'],
                 properties: [
-                    'name' => new OA\Schema(type: 'string', maxLength: 255, example: 'Jane Doe'),
-                    'email' => new OA\Schema(type: 'string', format: 'email', maxLength: 255, example: 'jane@example.com'),
+                    'username' => new OA\Schema(type: 'string', maxLength: 255, example: 'jane'),
                     'password' => new OA\Schema(type: 'string', format: 'password', example: 'Password123!'),
                     'password_confirmation' => new OA\Schema(type: 'string', format: 'password', example: 'Password123!'),
                 ],
@@ -59,12 +58,11 @@ class AuthController extends Controller
     public function register(Request $request): SuccessResponse
     {
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
+            'username' => ['required', 'string', 'max:255', 'unique:users,username'],
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
         ]);
 
-        $user = $this->authService->register($validated);
+        $user = $this->authService->register($validated, $request->ip(), $request->userAgent());
 
         Auth::guard('web')->login($user);
 
@@ -82,13 +80,13 @@ class AuthController extends Controller
         operationId: 'authLogin',
         tags: ['Auth'],
         summary: 'Log in',
-        description: 'Authenticates the user and starts a Sanctum SPA session. Throttled to 5 attempts per minute per email and IP.',
+        description: 'Authenticates the user with a username and password and starts a Sanctum SPA session. The account is locked after 3 failed attempts.',
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\MediaType\Json(
-                required: ['email', 'password', 'recaptcha_token'],
+                required: ['username', 'password', 'recaptcha_token'],
                 properties: [
-                    'email' => new OA\Schema(type: 'string', format: 'email', example: 'jane@example.com'),
+                    'username' => new OA\Schema(type: 'string', example: 'jane'),
                     'password' => new OA\Schema(type: 'string', format: 'password', example: 'Password123!'),
                     'recaptcha_token' => new OA\Schema(type: 'string', example: 'recaptcha-token'),
                     'remember' => new OA\Schema(type: 'boolean', example: false),
@@ -115,8 +113,8 @@ class AuthController extends Controller
                 content: new OA\MediaType\Json(ref: '#/components/schemas/ErrorResponse'),
             ),
             new OA\Response(
-                response: 429,
-                description: 'Too many login attempts.',
+                response: 423,
+                description: 'Account locked after too many failed login attempts.',
                 content: new OA\MediaType\Json(ref: '#/components/schemas/ErrorResponse'),
             ),
         ],
@@ -124,7 +122,7 @@ class AuthController extends Controller
     public function login(Request $request): SuccessResponse
     {
         $credentials = $request->validate([
-            'email' => ['required', 'string', 'email'],
+            'username' => ['required', 'string'],
             'password' => ['required', 'string'],
             'recaptcha_token' => ['required', new Recaptcha('login')],
         ]);
@@ -133,6 +131,7 @@ class AuthController extends Controller
             $credentials,
             $request->boolean('remember'),
             $request->ip(),
+            $request->userAgent(),
         );
 
         $request->session()->regenerate();

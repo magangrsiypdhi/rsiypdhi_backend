@@ -44,12 +44,12 @@ class AuthTest extends TestCase
     /**
      * Build a valid login payload.
      *
-     * @return array{email: string, password: string, recaptcha_token: string}
+     * @return array{username: string, password: string, recaptcha_token: string}
      */
-    private function loginPayload(string $email, string $password = 'Password123!'): array
+    private function loginPayload(string $username, string $password = 'Password123!'): array
     {
         return [
-            'email' => $email,
+            'username' => $username,
             'password' => $password,
             'recaptcha_token' => 'test-recaptcha-token',
         ];
@@ -58,8 +58,7 @@ class AuthTest extends TestCase
     public function test_user_can_register_with_default_roles(): void
     {
         $response = $this->postJson('/api/auth/register', [
-            'name' => 'Jane Doe',
-            'email' => 'jane@example.com',
+            'username' => 'jane',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
         ]);
@@ -68,17 +67,21 @@ class AuthTest extends TestCase
             ->assertJsonPath('ok', true)
             ->assertJsonPath('status_code', 201)
             ->assertJsonPath('message', 'Registration successful.')
-            ->assertJsonPath('data.email', 'jane@example.com')
+            ->assertJsonPath('data.username', 'jane')
             ->assertJsonPath('meta', []);
 
-        $user = User::query()->where('email', 'jane@example.com')->firstOrFail();
+        $user = User::query()->where('username', 'jane')->firstOrFail();
 
         $this->assertAuthenticatedAs($user);
 
         $this->assertEqualsCanonicalizing(
-            ['user', 'patient'],
+            ['perawat'],
             $user->roles()->pluck('slug')->all(),
         );
+
+        $this->assertDatabaseHas('user_auth_logs', [
+            'user_id' => $user->id,
+        ]);
     }
 
     public function test_registration_requires_valid_data(): void
@@ -88,28 +91,26 @@ class AuthTest extends TestCase
         $response->assertUnprocessable()
             ->assertJsonPath('ok', false)
             ->assertJsonPath('status_code', 422)
-            ->assertJsonPath('message', 'The name field is required. (and 2 more errors)')
-            ->assertJsonPath('errors.name.0', 'The name field is required.')
-            ->assertJsonPath('errors.email.0', 'The email field is required.')
+            ->assertJsonPath('message', 'The username field is required. (and 1 more error)')
+            ->assertJsonPath('errors.username.0', 'The username field is required.')
             ->assertJsonPath('errors.password.0', 'The password field is required.');
 
         $this->assertDatabaseCount('users', 0);
     }
 
-    public function test_registration_rejects_duplicate_email(): void
+    public function test_registration_rejects_duplicate_username(): void
     {
-        User::factory()->create(['email' => 'jane@example.com']);
+        User::factory()->create(['username' => 'jane']);
 
         $response = $this->postJson('/api/auth/register', [
-            'name' => 'Jane Doe',
-            'email' => 'jane@example.com',
+            'username' => 'jane',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
         ]);
 
         $response->assertUnprocessable()
             ->assertJsonPath('ok', false)
-            ->assertJsonPath('errors.email.0', 'The email has already been taken.');
+            ->assertJsonPath('errors.username.0', 'The username has already been taken.');
     }
 
     public function test_user_can_login(): void
@@ -118,7 +119,9 @@ class AuthTest extends TestCase
 
         $user = User::factory()->create(['password' => 'Password123!']);
 
-        $response = $this->postJson('/api/auth/login', $this->loginPayload($user->email));
+        $this->withHeader('User-Agent', 'AuthTestAgent');
+
+        $response = $this->postJson('/api/auth/login', $this->loginPayload($user->username));
 
         $response->assertOk()
             ->assertJsonPath('ok', true)
@@ -127,6 +130,12 @@ class AuthTest extends TestCase
             ->assertJsonPath('data.id', $user->id);
 
         $this->assertAuthenticatedAs($user);
+
+        $this->assertDatabaseHas('user_auth_logs', [
+            'user_id' => $user->id,
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'AuthTestAgent',
+        ]);
     }
 
     public function test_login_fails_when_recaptcha_action_does_not_match(): void
@@ -142,7 +151,7 @@ class AuthTest extends TestCase
 
         $user = User::factory()->create(['password' => 'Password123!']);
 
-        $this->postJson('/api/auth/login', $this->loginPayload($user->email))
+        $this->postJson('/api/auth/login', $this->loginPayload($user->username))
             ->assertUnprocessable()
             ->assertJsonPath('ok', false)
             ->assertJsonPath('status_code', 422)
@@ -165,7 +174,7 @@ class AuthTest extends TestCase
 
         $user = User::factory()->create(['password' => 'Password123!']);
 
-        $this->postJson('/api/auth/login', $this->loginPayload($user->email))
+        $this->postJson('/api/auth/login', $this->loginPayload($user->username))
             ->assertUnprocessable()
             ->assertJsonPath('ok', false)
             ->assertJsonPath('status_code', 422)
@@ -179,56 +188,76 @@ class AuthTest extends TestCase
     {
         $this->fakeRecaptchaVerification();
 
-        User::factory()->create(['email' => 'jane@example.com']);
+        User::factory()->create(['username' => 'jane']);
 
         $response = $this->postJson(
             '/api/auth/login',
-            $this->loginPayload('jane@example.com', 'wrong-password'),
+            $this->loginPayload('jane', 'wrong-password'),
         );
 
         $response->assertUnprocessable()
             ->assertJsonPath('ok', false)
             ->assertJsonPath('status_code', 422)
-            ->assertJsonPath('message', 'Wrong Password')
+            ->assertJsonPath('message', 'Username atau password salah.')
             ->assertJsonPath('errors', []);
 
         $this->assertGuest('web');
+        $this->assertDatabaseCount('user_auth_logs', 0);
     }
 
-    public function test_login_is_throttled_after_too_many_attempts(): void
+    public function test_account_is_locked_after_three_failed_login_attempts(): void
     {
         $this->fakeRecaptchaVerification();
 
-        User::factory()->create([
-            'email' => 'jane@example.com',
+        $user = User::factory()->create([
+            'username' => 'perawat',
             'password' => 'Password123!',
         ]);
 
-        foreach (range(1, 3) as $attempt) {
+        foreach (range(1, 2) as $attempt) {
             $this->postJson(
                 '/api/auth/login',
-                $this->loginPayload('jane@example.com', 'wrong-password'),
-            )->assertUnprocessable();
+                $this->loginPayload('perawat', 'wrong-password'),
+            )->assertUnprocessable()
+                ->assertJsonPath('message', 'Username atau password salah.');
         }
 
-        $response = $this->postJson(
+        $this->postJson(
             '/api/auth/login',
-            $this->loginPayload('jane@example.com', 'wrong-password'),
-        );
-
-        $response->assertStatus(429)
+            $this->loginPayload('perawat', 'wrong-password'),
+        )->assertStatus(423)
             ->assertJsonPath('ok', false)
-            ->assertJsonPath('status_code', 429);
+            ->assertJsonPath('status_code', 423)
+            ->assertJsonPath('message', 'Akun Anda terkunci karena terlalu banyak percobaan login.')
+            ->assertJsonPath('errors.username.0', 'Akun Anda terkunci karena terlalu banyak percobaan login.');
 
-        $this->assertMatchesRegularExpression(
-            '/^Too many login attempts\. Please try again in \d+ seconds\.$/',
-            $response->json('message'),
-        );
+        $this->assertTrue($user->refresh()->is_lock);
+        $this->assertSame(3, $user->failed_login_attempts);
 
-        $this->assertSame(
-            $response->json('message'),
-            $response->json('errors.email.0'),
-        );
+        $this->postJson(
+            '/api/auth/login',
+            $this->loginPayload('perawat'),
+        )->assertStatus(423)
+            ->assertJsonPath('message', 'Akun Anda terkunci karena terlalu banyak percobaan login.');
+
+        $this->assertGuest('web');
+        $this->assertDatabaseCount('user_auth_logs', 0);
+    }
+
+    public function test_successful_login_resets_failed_login_attempts(): void
+    {
+        $this->fakeRecaptchaVerification();
+
+        $user = User::factory()->create([
+            'username' => 'jane',
+            'password' => 'Password123!',
+            'failed_login_attempts' => 2,
+        ]);
+
+        $this->postJson('/api/auth/login', $this->loginPayload('jane'))
+            ->assertOk();
+
+        $this->assertSame(0, $user->refresh()->failed_login_attempts);
     }
 
     public function test_login_requires_recaptcha_token(): void
@@ -236,7 +265,7 @@ class AuthTest extends TestCase
         $user = User::factory()->create(['password' => 'Password123!']);
 
         $this->postJson('/api/auth/login', [
-            'email' => $user->email,
+            'username' => $user->username,
             'password' => 'Password123!',
         ])->assertUnprocessable()
             ->assertJsonPath('ok', false)
@@ -255,7 +284,7 @@ class AuthTest extends TestCase
 
         $user = User::factory()->create(['password' => 'Password123!']);
 
-        $this->postJson('/api/auth/login', $this->loginPayload($user->email))
+        $this->postJson('/api/auth/login', $this->loginPayload($user->username))
             ->assertUnprocessable()
             ->assertJsonPath('ok', false)
             ->assertJsonPath('status_code', 422)
@@ -271,7 +300,7 @@ class AuthTest extends TestCase
 
         $user = User::factory()->create(['password' => 'Password123!']);
 
-        $this->postJson('/api/auth/login', $this->loginPayload($user->email))->assertOk();
+        $this->postJson('/api/auth/login', $this->loginPayload($user->username))->assertOk();
 
         $this->postJson('/api/auth/logout')
             ->assertOk()
@@ -305,7 +334,7 @@ class AuthTest extends TestCase
         $user = User::factory()->create();
 
         $user->roles()->attach(
-            Role::query()->where('name', RoleName::Doctor)->firstOrFail(),
+            Role::query()->where('name', RoleName::Dokter)->firstOrFail(),
         );
 
         $this->actingAs($user)
@@ -314,6 +343,6 @@ class AuthTest extends TestCase
             ->assertJsonPath('ok', true)
             ->assertJsonPath('status_code', 200)
             ->assertJsonPath('data.id', $user->id)
-            ->assertJsonPath('data.roles.0.slug', 'doctor');
+            ->assertJsonPath('data.roles.0.slug', 'dokter');
     }
 }

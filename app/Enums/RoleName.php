@@ -4,11 +4,9 @@ namespace App\Enums;
 
 enum RoleName: string
 {
-    case User = 'user';
     case Admin = 'admin';
-    case SuperAdmin = 'superadmin';
-    case Doctor = 'doctor';
-    case Patient = 'patient';
+    case Dokter = 'dokter';
+    case Perawat = 'perawat';
 
     /**
      * Get the human readable label for the role.
@@ -16,11 +14,9 @@ enum RoleName: string
     public function label(): string
     {
         return match ($this) {
-            self::User => 'User',
             self::Admin => 'Admin',
-            self::SuperAdmin => 'Super Admin',
-            self::Doctor => 'Doctor',
-            self::Patient => 'Patient',
+            self::Dokter => 'Dokter',
+            self::Perawat => 'Perawat',
         };
     }
 
@@ -31,7 +27,7 @@ enum RoleName: string
      */
     public static function defaults(): array
     {
-        return [self::User, self::Patient];
+        return [self::Perawat];
     }
 
     /**

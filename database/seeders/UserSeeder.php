@@ -17,14 +17,24 @@ class UserSeeder extends Seeder
     /**
      * Demo accounts seeded into the application.
      *
-     * @var array<string, array{name: string, roles: list<RoleName>, password?: string}>
+     * @var array<string, array{roles: list<RoleName>, password?: string, is_lock?: bool, failed_login_attempts?: int}>
      */
     private const USERS = [
-        'test@example.com' => ['name' => 'Test User', 'roles' => [RoleName::SuperAdmin]],
-        'admin@example.com' => ['name' => 'Admin', 'roles' => [RoleName::Admin]],
-        'doctor@example.com' => ['name' => 'Doctor', 'roles' => [RoleName::Doctor]],
-        'patient@example.com' => ['name' => 'Patient', 'roles' => [RoleName::User, RoleName::Patient]],
-        'aliefkhairul@gmail.com' => ['name' => 'Alief Khairul', 'roles' => [RoleName::SuperAdmin], 'password' => 'password123'],
+        'admin' => [
+            'roles' => [RoleName::Admin],
+            'is_lock' => false,
+            'failed_login_attempts' => 0,
+        ],
+        'dokter' => [
+            'roles' => [RoleName::Dokter],
+            'is_lock' => false,
+            'failed_login_attempts' => 0,
+        ],
+        'perawat' => [
+            'roles' => [RoleName::Perawat],
+            'is_lock' => false,
+            'failed_login_attempts' => 0,
+        ],
     ];
 
     /**
@@ -34,13 +44,18 @@ class UserSeeder extends Seeder
     {
         $roles = Role::query()->get()->keyBy('slug');
 
-        foreach (self::USERS as $email => $data) {
+        foreach (self::USERS as $username => $data) {
             $user = User::firstOrCreate(
-                ['email' => $email],
-                ['name' => $data['name'], 'password' => $data['password'] ?? self::DEFAULT_PASSWORD],
+                ['username' => $username],
+                ['password' => $data['password'] ?? self::DEFAULT_PASSWORD],
             );
 
-            $user->roles()->syncWithoutDetaching(
+            $user->forceFill([
+                'is_lock' => $data['is_lock'] ?? false,
+                'failed_login_attempts' => $data['failed_login_attempts'] ?? 0,
+            ])->save();
+
+            $user->roles()->sync(
                 array_map(
                     fn (RoleName $role) => $roles->get($role->value)->id,
                     $data['roles'],

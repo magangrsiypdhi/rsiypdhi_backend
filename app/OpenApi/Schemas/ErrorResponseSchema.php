@@ -16,7 +16,7 @@ use OpenApi\Spec as OA;
         'errors' => new OA\Schema(
             type: 'object',
             description: 'Validation errors keyed by field. Empty for non-validation errors.',
-            example: ['email' => ['The email field is required.']],
+            example: ['username' => ['The username field is required.']],
         ),
     ],
 )]

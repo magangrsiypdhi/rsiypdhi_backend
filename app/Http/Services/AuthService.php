@@ -9,24 +9,22 @@ use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 
 class AuthService
 {
     /**
-     * Maximum number of failed login attempts before throttling.
+     * Maximum number of failed login attempts before the account is locked.
      */
     private const MAX_ATTEMPTS = 3;
 
     /**
      * Register a new user with the default roles.
      *
-     * @param  array{name: string, email: string, password: string}  $data
+     * @param  array{username: string, password: string}  $data
      */
-    public function register(array $data): User
+    public function register(array $data, ?string $ip = null, ?string $userAgent = null): User
     {
-        return DB::transaction(function () use ($data): User {
+        return DB::transaction(function () use ($data, $ip, $userAgent): User {
             $user = User::create($data);
 
             $user->roles()->attach(
@@ -36,6 +34,8 @@ class AuthService
                     ->all(),
             );
 
+            $this->recordLogin($user, $ip, $userAgent);
+
             return $user;
         });
     }
@@ -43,33 +43,63 @@ class AuthService
     /**
      * Attempt to authenticate the user.
      *
-     * @param  array{email: string, password: string}  $credentials
+     * The account is locked once the user reaches the maximum number of
+     * failed login attempts.
+     *
+     * @param  array{username: string, password: string}  $credentials
      *
      * @throws ServiceException
      */
-    public function login(array $credentials, bool $remember = false, ?string $ip = null): User
+    public function login(array $credentials, bool $remember = false, ?string $ip = null, ?string $userAgent = null): User
     {
-        $throttleKey = $this->throttleKey($credentials['email'], $ip);
-        $this->ensureIsNotRateLimited($throttleKey);
-
         $user = User::query()
-            ->where('email', $credentials['email'])
+            ->where('username', $credentials['username'])
             ->first();
 
+        if ($user?->is_lock) {
+            throw $this->lockedException();
+        }
+
         if (! $user || ! Hash::check($credentials['password'], $user->password)) {
-            RateLimiter::hit($throttleKey);
+            if ($user) {
+                $user->increment('failed_login_attempts');
+
+                if ($user->failed_login_attempts >= self::MAX_ATTEMPTS) {
+                    $user->is_lock = true;
+                    $user->save();
+
+                    throw $this->lockedException();
+                }
+            }
 
             throw ServiceException::make(
-                message: 'Wrong Password',
+                message: 'Username atau password salah.',
                 statusCode: 422,
             );
         }
 
+        if ($user->failed_login_attempts > 0) {
+            $user->failed_login_attempts = 0;
+            $user->save();
+        }
+
         Auth::guard('web')->login($user, $remember);
 
-        RateLimiter::clear($throttleKey);
+        $this->recordLogin($user, $ip, $userAgent);
 
         return $user;
+    }
+
+    /**
+     * Record a successful login for the user.
+     */
+    private function recordLogin(User $user, ?string $ip, ?string $userAgent): void
+    {
+        $user->authLogs()->create([
+            'ip_address' => $ip,
+            'user_agent' => $userAgent,
+            'logged_in_at' => now(),
+        ]);
     }
 
     /**
@@ -81,32 +111,14 @@ class AuthService
     }
 
     /**
-     * Build the rate limiter key for the given credentials.
+     * Build the exception thrown for a locked account.
      */
-    private function throttleKey(string $email, ?string $ip): string
+    private function lockedException(): ServiceException
     {
-        return Str::transliterate(Str::lower($email).'|'.$ip);
-    }
-
-    /**
-     * Ensure the login request is not rate limited.
-     *
-     * @throws ServiceException
-     */
-    private function ensureIsNotRateLimited(string $throttleKey): void
-    {
-        if (! RateLimiter::tooManyAttempts($throttleKey, self::MAX_ATTEMPTS)) {
-            return;
-        }
-
-        $message = __('auth.throttle', [
-            'seconds' => RateLimiter::availableIn($throttleKey),
-        ]);
-
-        throw ServiceException::make(
-            message: $message,
-            statusCode: 429,
-            errors: ['email' => [$message]],
+        return ServiceException::make(
+            message: 'Akun Anda terkunci karena terlalu banyak percobaan login.',
+            statusCode: 423,
+            errors: ['username' => ['Akun Anda terkunci karena terlalu banyak percobaan login.']],
         );
     }
 }

@@ -13,6 +13,10 @@ class RoleSeeder extends Seeder
      */
     public function run(): void
     {
+        Role::query()
+            ->whereNotIn('slug', RoleName::values())
+            ->delete();
+
         foreach (RoleName::cases() as $role) {
             Role::updateOrCreate(
                 ['slug' => $role->value],

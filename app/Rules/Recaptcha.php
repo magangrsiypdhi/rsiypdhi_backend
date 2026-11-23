@@ -31,7 +31,6 @@ class Recaptcha implements ValidationRule
                     'remoteip' => request()->ip(),
                 ]);
         } catch (ConnectionException $e) {
-            dump($e->getMessage());
             Log::warning('reCAPTCHA verification unavailable', ['error' => $e->getMessage()]);
             $fail('We could not verify the request. Please try again.');
 
