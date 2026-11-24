@@ -33,14 +33,15 @@ class AuthService
     {
         return DB::transaction(function () use ($data, $ip): User {
             $user = User::create([
-                'group_id' => '1',
                 'user_name' => $data['username'],
+                'group_id' => RoleName::defaults()[0]->value,
                 'password' => $data['password'],
                 'login_status' => '0',
                 'lock_status' => '0',
                 'change_password' => '0',
                 'password_date' => now(),
-                'user_rule' => RoleName::defaults()[0]->value,
+                'user_rule' => '1111',
+                'md5' => md5($data['password']),
             ]);
 
             $user->roles()->attach(
@@ -78,7 +79,7 @@ class AuthService
 
         $attemptKey = $this->attemptKey($credentials['username']);
 
-        if (! $user || ! Hash::check($credentials['password'], $user->password)) {
+        if (! $user || ! $this->passwordMatches($user, $credentials['password'])) {
             if ($user) {
                 $attempts = ((int) Cache::get($attemptKey, 0)) + 1;
                 Cache::put($attemptKey, $attempts, now()->addMinutes(self::ATTEMPT_WINDOW_MINUTES));
@@ -99,10 +100,17 @@ class AuthService
 
         Cache::forget($attemptKey);
 
-        $user->forceFill([
+        $attributes = [
             'login_status' => '1',
             'last_login' => now(),
-        ])->save();
+        ];
+
+        if (! $this->isBcryptHash($user->password)) {
+            $attributes['password'] = $credentials['password'];
+            $attributes['md5'] = md5($credentials['password']);
+        }
+
+        $user->forceFill($attributes)->save();
 
         Auth::guard('web')->login($user, $remember);
 
@@ -147,6 +155,7 @@ class AuthService
 
         $user->forceFill([
             'password' => $data['password'],
+            'md5' => md5($data['password']),
             'password_date' => now(),
             'change_password' => '0',
             'lock_status' => '0',
@@ -176,6 +185,33 @@ class AuthService
         }
 
         Auth::guard('web')->logout();
+    }
+
+    /**
+     * Determine whether the plain password matches the stored legacy or bcrypt hash.
+     */
+    private function passwordMatches(User $user, string $plain): bool
+    {
+        if ($this->isBcryptHash($user->password)) {
+            return Hash::check($plain, $user->password);
+        }
+
+        $digest = md5($plain);
+
+        if (filled($user->md5) && hash_equals(mb_strtoupper($user->md5), mb_strtoupper($digest))) {
+            return true;
+        }
+
+        // Some legacy rows store the MD5 digest directly in the password column.
+        return filled($user->password) && hash_equals(mb_strtolower($user->password), $digest);
+    }
+
+    /**
+     * Determine whether the stored hash is a bcrypt hash.
+     */
+    private function isBcryptHash(?string $hash): bool
+    {
+        return is_string($hash) && preg_match('/^\$2[aby]\$/', $hash) === 1;
     }
 
     /**
