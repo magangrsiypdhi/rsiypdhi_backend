@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Models\Concerns\HasUppercaseUuids;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -13,29 +12,143 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['username', 'password'])]
-#[Hidden(['password', 'remember_token', 'failed_login_attempts'])]
+#[Fillable([
+    'group_id',
+    'user_name',
+    'password',
+    'login_status',
+    'last_login',
+    'lock_status',
+    'change_password',
+    'password_date',
+    'user_rule',
+    'modiby',
+    'modidate',
+    'default_poli',
+    'default_bangsal',
+    'dr_id',
+    'perawat_id',
+    'md5',
+    'nik_karyawan',
+    'user_asli',
+    'menu_user',
+])]
+#[Hidden(['password', 'md5', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasUppercaseUuids, Notifiable;
 
     /**
+     * The table associated with the model.
+     *
+     * @var string
+     */
+    protected $table = 'rs_user';
+
+    /**
+     * The primary key associated with the table.
+     *
+     * @var string
+     */
+    protected $primaryKey = 'user_id';
+
+    /**
+     * Indicates if the IDs are auto-incrementing.
+     *
+     * @var bool
+     */
+    public $incrementing = false;
+
+    /**
+     * The "type" of the primary key ID.
+     *
+     * @var string
+     */
+    protected $keyType = 'string';
+
+    /**
+     * Indicates if the model should be timestamped.
+     *
+     * @var bool
+     */
+    public $timestamps = false;
+
+    /**
+     * The remember token column is not part of the RSIPDHI schema.
+     *
+     * @var string|null
+     */
+    protected $rememberTokenName = null;
+
+    /**
+     * The accessors to append to the model's array form.
+     *
+     * @var array<int, string>
+     */
+    protected $appends = ['id'];
+
+    /**
      * Get the roles assigned to the user.
      */
     public function roles(): BelongsToMany
     {
-        return $this->belongsToMany(Role::class, 'user_roles')
+        return $this->belongsToMany(Role::class, 'user_roles', 'user_id', 'role_id')
             ->using(UserRole::class)
             ->withTimestamps();
     }
 
     /**
-     * Get the authentication logs for the user.
+     * Get the login histories for the user.
+     */
+    public function logLogins(): HasMany
+    {
+        return $this->hasMany(RsLogLogin::class, 'username', 'user_name');
+    }
+
+    /**
+     * Get the doctor login histories for the user.
+     */
+    public function logLoginDokter(): HasMany
+    {
+        return $this->hasMany(RsLogLoginDokter::class, 'user_id', 'user_id');
+    }
+
+    /**
+     * Backwards-compatible alias for the authentication logs.
      */
     public function authLogs(): HasMany
     {
-        return $this->hasMany(UserAuthLog::class);
+        return $this->logLogins();
+    }
+
+    /**
+     * Get the user's primary key under the legacy `id` name.
+     */
+    public function getIdAttribute(): string
+    {
+        return $this->user_id;
+    }
+
+    /**
+     * Add the legacy `username` alias to the serialized attributes.
+     *
+     * @return array<string, mixed>
+     */
+    public function attributesToArray(): array
+    {
+        $attributes = parent::attributesToArray();
+        $attributes['username'] = $attributes['user_name'] ?? null;
+
+        return $attributes;
+    }
+
+    /**
+     * Determine whether the account is locked.
+     */
+    public function isLocked(): bool
+    {
+        return in_array(strtolower((string) $this->lock_status), ['1', 'true', 'locked', 'y'], true);
     }
 
     /**
@@ -46,8 +159,9 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
-            'is_lock' => 'boolean',
-            'failed_login_attempts' => 'integer',
+            'last_login' => 'datetime',
+            'password_date' => 'datetime',
+            'modidate' => 'datetime',
             'password' => 'hashed',
         ];
     }

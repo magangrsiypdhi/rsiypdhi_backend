@@ -5,8 +5,10 @@ namespace App\Http\Services;
 use App\Enums\RoleName;
 use App\Exceptions\ServiceException;
 use App\Models\Role;
+use App\Models\RsLogLogin;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
@@ -18,14 +20,28 @@ class AuthService
     private const MAX_ATTEMPTS = 3;
 
     /**
+     * Number of minutes a failed login attempt is remembered.
+     */
+    private const ATTEMPT_WINDOW_MINUTES = 15;
+
+    /**
      * Register a new user with the default roles.
      *
      * @param  array{username: string, password: string}  $data
      */
     public function register(array $data, ?string $ip = null, ?string $userAgent = null): User
     {
-        return DB::transaction(function () use ($data, $ip, $userAgent): User {
-            $user = User::create($data);
+        return DB::transaction(function () use ($data, $ip): User {
+            $user = User::create([
+                'group_id' => '1',
+                'user_name' => $data['username'],
+                'password' => $data['password'],
+                'login_status' => '0',
+                'lock_status' => '0',
+                'change_password' => '0',
+                'password_date' => now(),
+                'user_rule' => RoleName::defaults()[0]->value,
+            ]);
 
             $user->roles()->attach(
                 Role::query()
@@ -34,7 +50,7 @@ class AuthService
                     ->all(),
             );
 
-            $this->recordLogin($user, $ip, $userAgent);
+            $this->recordLogin($user, $ip);
 
             return $user;
         });
@@ -53,20 +69,23 @@ class AuthService
     public function login(array $credentials, bool $remember = false, ?string $ip = null, ?string $userAgent = null): User
     {
         $user = User::query()
-            ->where('username', $credentials['username'])
+            ->where('user_name', $credentials['username'])
             ->first();
 
-        if ($user?->is_lock) {
+        if ($user?->isLocked()) {
             throw $this->lockedException();
         }
 
+        $attemptKey = $this->attemptKey($credentials['username']);
+
         if (! $user || ! Hash::check($credentials['password'], $user->password)) {
             if ($user) {
-                $user->increment('failed_login_attempts');
+                $attempts = ((int) Cache::get($attemptKey, 0)) + 1;
+                Cache::put($attemptKey, $attempts, now()->addMinutes(self::ATTEMPT_WINDOW_MINUTES));
 
-                if ($user->failed_login_attempts >= self::MAX_ATTEMPTS) {
-                    $user->is_lock = true;
-                    $user->save();
+                if ($attempts >= self::MAX_ATTEMPTS) {
+                    $user->forceFill(['lock_status' => '1'])->save();
+                    Cache::forget($attemptKey);
 
                     throw $this->lockedException();
                 }
@@ -78,14 +97,16 @@ class AuthService
             );
         }
 
-        if ($user->failed_login_attempts > 0) {
-            $user->failed_login_attempts = 0;
-            $user->save();
-        }
+        Cache::forget($attemptKey);
+
+        $user->forceFill([
+            'login_status' => '1',
+            'last_login' => now(),
+        ])->save();
 
         Auth::guard('web')->login($user, $remember);
 
-        $this->recordLogin($user, $ip, $userAgent);
+        $this->recordLogin($user, $ip);
 
         return $user;
     }
@@ -93,12 +114,13 @@ class AuthService
     /**
      * Record a successful login for the user.
      */
-    private function recordLogin(User $user, ?string $ip, ?string $userAgent): void
+    private function recordLogin(User $user, ?string $ip): void
     {
-        $user->authLogs()->create([
+        RsLogLogin::create([
+            'username' => $user->user_name,
+            'jam_login' => now(),
+            'versi_simrs' => config('app.version', '1.0.0'),
             'ip_address' => $ip,
-            'user_agent' => $userAgent,
-            'logged_in_at' => now(),
         ]);
     }
 
@@ -112,7 +134,7 @@ class AuthService
     public function changePassword(array $data): User
     {
         $user = User::query()
-            ->where('username', $data['username'])
+            ->where('user_name', $data['username'])
             ->first();
 
         if (! $user) {
@@ -123,9 +145,14 @@ class AuthService
             );
         }
 
-        $user->password = $data['password'];
-        $user->failed_login_attempts = 0;
-        $user->save();
+        $user->forceFill([
+            'password' => $data['password'],
+            'password_date' => now(),
+            'change_password' => '0',
+            'lock_status' => '0',
+        ])->save();
+
+        Cache::forget($this->attemptKey($data['username']));
 
         return $user;
     }
@@ -135,7 +162,28 @@ class AuthService
      */
     public function logout(): void
     {
+        $user = Auth::guard('web')->user();
+
+        if ($user) {
+            $user->forceFill(['login_status' => '0'])->save();
+
+            RsLogLogin::query()
+                ->where('username', $user->user_name)
+                ->whereNull('jam_logout')
+                ->latest('jam_login')
+                ->first()
+                ?->update(['jam_logout' => now()]);
+        }
+
         Auth::guard('web')->logout();
+    }
+
+    /**
+     * Build the cache key used to count failed login attempts.
+     */
+    private function attemptKey(string $username): string
+    {
+        return 'login-attempts:'.mb_strtolower($username);
     }
 
     /**

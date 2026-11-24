@@ -8,6 +8,7 @@ use App\Rules\Recaptcha;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use OpenApi\Spec as OA;
 
@@ -58,7 +59,7 @@ class AuthController extends Controller
     public function register(Request $request): SuccessResponse
     {
         $validated = $request->validate([
-            'username' => ['required', 'string', 'max:255', 'unique:users,username'],
+            'username' => ['required', 'string', 'max:255', Rule::unique('rs_user', 'user_name')],
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
         ]);
 
@@ -184,7 +185,7 @@ class AuthController extends Controller
     public function changePassword(Request $request): SuccessResponse
     {
         $validated = $request->validate([
-            'username' => ['required', 'string', 'exists:users,username'],
+            'username' => ['required', 'string', Rule::exists('rs_user', 'user_name')],
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
             'recaptcha_token' => ['required', new Recaptcha('change_password')],
         ]);

@@ -2,10 +2,10 @@
 
 namespace Database\Factories;
 
+use App\Enums\RoleName;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 
 /**
  * @extends Factory<User>
@@ -25,11 +25,17 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
-            'username' => fake()->unique()->userName(),
+            'group_id' => '1',
+            'user_name' => fake()->unique()->userName(),
             'password' => static::$password ??= Hash::make('password'),
-            'is_lock' => false,
-            'failed_login_attempts' => 0,
-            'remember_token' => Str::random(10),
+            'login_status' => '0',
+            'last_login' => null,
+            'lock_status' => '0',
+            'change_password' => '0',
+            'password_date' => now(),
+            'user_rule' => RoleName::Perawat->value,
+            'nik_karyawan' => null,
+            'user_asli' => null,
         ];
     }
 
@@ -39,7 +45,7 @@ class UserFactory extends Factory
     public function locked(): static
     {
         return $this->state(fn (array $attributes) => [
-            'is_lock' => true,
+            'lock_status' => '1',
         ]);
     }
 }

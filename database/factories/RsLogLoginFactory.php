@@ -2,14 +2,13 @@
 
 namespace Database\Factories;
 
-use App\Models\User;
-use App\Models\UserAuthLog;
+use App\Models\RsLogLogin;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends Factory<UserAuthLog>
+ * @extends Factory<RsLogLogin>
  */
-class UserAuthLogFactory extends Factory
+class RsLogLoginFactory extends Factory
 {
     /**
      * Define the model's default state.
@@ -19,10 +18,11 @@ class UserAuthLogFactory extends Factory
     public function definition(): array
     {
         return [
-            'user_id' => User::factory(),
+            'username' => fake()->unique()->userName(),
+            'jam_login' => now(),
+            'versi_simrs' => '1.0.0',
+            'jam_logout' => null,
             'ip_address' => fake()->ipv4(),
-            'user_agent' => fake()->userAgent(),
-            'logged_in_at' => now(),
         ];
     }
 }

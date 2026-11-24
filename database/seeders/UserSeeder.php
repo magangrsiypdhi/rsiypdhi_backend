@@ -17,23 +17,23 @@ class UserSeeder extends Seeder
     /**
      * Demo accounts seeded into the application.
      *
-     * @var array<string, array{roles: list<RoleName>, password?: string, is_lock?: bool, failed_login_attempts?: int}>
+     * @var array<string, array{roles: list<RoleName>, password?: string, lock_status?: string, change_password?: string}>
      */
     private const USERS = [
         'admin' => [
             'roles' => [RoleName::Admin],
-            'is_lock' => false,
-            'failed_login_attempts' => 0,
+            'lock_status' => '0',
+            'change_password' => '0',
         ],
         'dokter' => [
             'roles' => [RoleName::Dokter],
-            'is_lock' => false,
-            'failed_login_attempts' => 0,
+            'lock_status' => '0',
+            'change_password' => '0',
         ],
         'perawat' => [
             'roles' => [RoleName::Perawat],
-            'is_lock' => false,
-            'failed_login_attempts' => 0,
+            'lock_status' => '0',
+            'change_password' => '0',
         ],
     ];
 
@@ -46,13 +46,24 @@ class UserSeeder extends Seeder
 
         foreach (self::USERS as $username => $data) {
             $user = User::firstOrCreate(
-                ['username' => $username],
-                ['password' => $data['password'] ?? self::DEFAULT_PASSWORD],
+                ['user_name' => $username],
+                [
+                    'group_id' => '1',
+                    'password' => $data['password'] ?? self::DEFAULT_PASSWORD,
+                    'login_status' => '0',
+                    'lock_status' => '0',
+                    'change_password' => '0',
+                    'password_date' => now(),
+                    'user_rule' => $data['roles'][0]->value,
+                ],
             );
 
             $user->forceFill([
-                'is_lock' => $data['is_lock'] ?? false,
-                'failed_login_attempts' => $data['failed_login_attempts'] ?? 0,
+                'group_id' => '1',
+                'login_status' => '0',
+                'lock_status' => $data['lock_status'] ?? '0',
+                'change_password' => $data['change_password'] ?? '0',
+                'user_rule' => $data['roles'][0]->value,
             ])->save();
 
             $user->roles()->sync(
