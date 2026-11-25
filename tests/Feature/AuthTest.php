@@ -71,7 +71,7 @@ class AuthTest extends TestCase
             ->assertJsonPath('data.username', 'jane')
             ->assertJsonPath('meta', []);
 
-        $user = User::query()->where('username', 'jane')->firstOrFail();
+        $user = User::query()->where('user_name', 'jane')->firstOrFail();
 
         $this->assertAuthenticatedAs($user);
 
@@ -80,8 +80,9 @@ class AuthTest extends TestCase
             $user->roles()->pluck('slug')->all(),
         );
 
-        $this->assertDatabaseHas('user_auth_logs', [
-            'user_id' => $user->id,
+        $this->assertDatabaseHas('rs_log_login', [
+            'username' => 'jane',
+            'ip_address' => '127.0.0.1',
         ]);
     }
 
@@ -96,12 +97,12 @@ class AuthTest extends TestCase
             ->assertJsonPath('errors.username.0', 'The username field is required.')
             ->assertJsonPath('errors.password.0', 'The password field is required.');
 
-        $this->assertDatabaseCount('users', 0);
+        $this->assertDatabaseCount('rs_user', 0);
     }
 
     public function test_registration_rejects_duplicate_username(): void
     {
-        User::factory()->create(['username' => 'jane']);
+        User::factory()->create(['user_name' => 'jane']);
 
         $response = $this->postJson('/api/auth/register', [
             'username' => 'jane',
@@ -122,7 +123,7 @@ class AuthTest extends TestCase
 
         $this->withHeader('User-Agent', 'AuthTestAgent');
 
-        $response = $this->postJson('/api/auth/login', $this->loginPayload($user->username));
+        $response = $this->postJson('/api/auth/login', $this->loginPayload($user->user_name));
 
         $response->assertOk()
             ->assertJsonPath('ok', true)
@@ -132,10 +133,9 @@ class AuthTest extends TestCase
 
         $this->assertAuthenticatedAs($user);
 
-        $this->assertDatabaseHas('user_auth_logs', [
-            'user_id' => $user->id,
+        $this->assertDatabaseHas('rs_log_login', [
+            'username' => $user->user_name,
             'ip_address' => '127.0.0.1',
-            'user_agent' => 'AuthTestAgent',
         ]);
     }
 
@@ -152,7 +152,7 @@ class AuthTest extends TestCase
 
         $user = User::factory()->create(['password' => 'Password123!']);
 
-        $this->postJson('/api/auth/login', $this->loginPayload($user->username))
+        $this->postJson('/api/auth/login', $this->loginPayload($user->user_name))
             ->assertUnprocessable()
             ->assertJsonPath('ok', false)
             ->assertJsonPath('status_code', 422)
@@ -175,7 +175,7 @@ class AuthTest extends TestCase
 
         $user = User::factory()->create(['password' => 'Password123!']);
 
-        $this->postJson('/api/auth/login', $this->loginPayload($user->username))
+        $this->postJson('/api/auth/login', $this->loginPayload($user->user_name))
             ->assertUnprocessable()
             ->assertJsonPath('ok', false)
             ->assertJsonPath('status_code', 422)
@@ -189,7 +189,7 @@ class AuthTest extends TestCase
     {
         $this->fakeRecaptchaVerification();
 
-        User::factory()->create(['username' => 'jane']);
+        User::factory()->create(['user_name' => 'jane']);
 
         $response = $this->postJson(
             '/api/auth/login',
@@ -203,7 +203,7 @@ class AuthTest extends TestCase
             ->assertJsonPath('errors', []);
 
         $this->assertGuest('web');
-        $this->assertDatabaseCount('user_auth_logs', 0);
+        $this->assertDatabaseCount('rs_log_login', 0);
     }
 
     public function test_account_is_locked_after_three_failed_login_attempts(): void
@@ -211,7 +211,7 @@ class AuthTest extends TestCase
         $this->fakeRecaptchaVerification();
 
         $user = User::factory()->create([
-            'username' => 'perawat',
+            'user_name' => 'perawat',
             'password' => 'Password123!',
         ]);
 
@@ -232,8 +232,7 @@ class AuthTest extends TestCase
             ->assertJsonPath('message', 'Akun Anda terkunci karena terlalu banyak percobaan login.')
             ->assertJsonPath('errors.username.0', 'Akun Anda terkunci karena terlalu banyak percobaan login.');
 
-        $this->assertTrue($user->refresh()->is_lock);
-        $this->assertSame(3, $user->failed_login_attempts);
+        $this->assertSame('1', $user->refresh()->lock_status);
 
         $this->postJson(
             '/api/auth/login',
@@ -242,23 +241,25 @@ class AuthTest extends TestCase
             ->assertJsonPath('message', 'Akun Anda terkunci karena terlalu banyak percobaan login.');
 
         $this->assertGuest('web');
-        $this->assertDatabaseCount('user_auth_logs', 0);
+        $this->assertDatabaseCount('rs_log_login', 0);
     }
 
-    public function test_successful_login_resets_failed_login_attempts(): void
+    public function test_successful_login_marks_the_user_as_logged_in(): void
     {
         $this->fakeRecaptchaVerification();
 
         $user = User::factory()->create([
-            'username' => 'jane',
+            'user_name' => 'jane',
             'password' => 'Password123!',
-            'failed_login_attempts' => 2,
         ]);
 
         $this->postJson('/api/auth/login', $this->loginPayload('jane'))
             ->assertOk();
 
-        $this->assertSame(0, $user->refresh()->failed_login_attempts);
+        $user->refresh();
+
+        $this->assertSame('1', $user->login_status);
+        $this->assertNotNull($user->last_login);
     }
 
     public function test_login_requires_recaptcha_token(): void
@@ -266,7 +267,7 @@ class AuthTest extends TestCase
         $user = User::factory()->create(['password' => 'Password123!']);
 
         $this->postJson('/api/auth/login', [
-            'username' => $user->username,
+            'username' => $user->user_name,
             'password' => 'Password123!',
         ])->assertUnprocessable()
             ->assertJsonPath('ok', false)
@@ -285,7 +286,7 @@ class AuthTest extends TestCase
 
         $user = User::factory()->create(['password' => 'Password123!']);
 
-        $this->postJson('/api/auth/login', $this->loginPayload($user->username))
+        $this->postJson('/api/auth/login', $this->loginPayload($user->user_name))
             ->assertUnprocessable()
             ->assertJsonPath('ok', false)
             ->assertJsonPath('status_code', 422)
@@ -300,9 +301,8 @@ class AuthTest extends TestCase
         $this->fakeRecaptchaVerification('change_password');
 
         $user = User::factory()->create([
-            'username' => 'jane',
+            'user_name' => 'jane',
             'password' => 'Password123!',
-            'failed_login_attempts' => 2,
         ]);
 
         $response = $this->postJson('/api/auth/change-password', [
@@ -321,7 +321,8 @@ class AuthTest extends TestCase
         $user->refresh();
 
         $this->assertTrue(Hash::check('NewPassword123!', $user->password));
-        $this->assertSame(0, $user->failed_login_attempts);
+        $this->assertNotNull($user->password_date);
+        $this->assertSame('0', $user->lock_status);
     }
 
     public function test_change_password_requires_existing_username(): void
@@ -343,7 +344,7 @@ class AuthTest extends TestCase
     {
         $this->fakeRecaptchaVerification('change_password');
 
-        User::factory()->create(['username' => 'jane']);
+        User::factory()->create(['user_name' => 'jane']);
 
         $this->postJson('/api/auth/change-password', [
             'username' => 'jane',
@@ -358,7 +359,7 @@ class AuthTest extends TestCase
 
     public function test_change_password_requires_recaptcha_token(): void
     {
-        User::factory()->create(['username' => 'jane']);
+        User::factory()->create(['user_name' => 'jane']);
 
         $this->postJson('/api/auth/change-password', [
             'username' => 'jane',
@@ -376,7 +377,7 @@ class AuthTest extends TestCase
 
         $user = User::factory()->create(['password' => 'Password123!']);
 
-        $this->postJson('/api/auth/login', $this->loginPayload($user->username))->assertOk();
+        $this->postJson('/api/auth/login', $this->loginPayload($user->user_name))->assertOk();
 
         $this->postJson('/api/auth/logout')
             ->assertOk()

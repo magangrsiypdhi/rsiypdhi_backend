@@ -45,7 +45,7 @@ class Role extends Model
      */
     public function users(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'user_roles')
+        return $this->belongsToMany(User::class, 'user_roles', 'role_id', 'user_id')
             ->using(UserRole::class)
             ->withTimestamps();
     }
