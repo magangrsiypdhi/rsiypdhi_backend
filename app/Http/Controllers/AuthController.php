@@ -191,6 +191,7 @@ class AuthController extends Controller
         ]);
 
         $this->authService->changePassword($validated);
+        $request->session()->invalidate();
 
         return SuccessResponse::make(message: 'Password changed successfully.');
     }
