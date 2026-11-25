@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardLayoutController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->group(function () {
@@ -11,5 +12,11 @@ Route::prefix('auth')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/current-user', [AuthController::class, 'currentUser']);
         Route::post('/logout', [AuthController::class, 'logout']);
+    });
+});
+
+Route::prefix('dashboard')->group(function () {
+    Route::prefix('/layout')->group(function () {
+        Route::get('/menu-items', [DashboardLayoutController::class, 'menuListItems']);
     });
 });
