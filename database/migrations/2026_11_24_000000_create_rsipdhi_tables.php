@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('parent_menu')->nullable();
             $table->string('menu_form')->nullable();
             $table->string('menu_url')->nullable();
-            $table->integer('menu_no')->nullable();
+            $table->string('menu_no')->nullable();
             $table->string('menu_image')->nullable();
             $table->integer('menu_level')->nullable();
             $table->string('active_status')->default('1');
