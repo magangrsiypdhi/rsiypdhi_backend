@@ -46,8 +46,8 @@ class DashboardLayoutService
 
             if (
                 empty($parentId) ||
-                !isset($menuMap[$parentId]) ||
-                (int) $item['menu_level'] !== (int) $menuMap[$parentId]['menu_level'] + 1
+                $parentId === $menuId ||
+                !isset($menuMap[$parentId])
             ) {
                 $rootIds[] = $menuId;
                 continue;
