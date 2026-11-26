@@ -120,6 +120,7 @@ class AuthTest extends TestCase
         $this->fakeRecaptchaVerification();
 
         $user = User::factory()->create(['password' => 'Password123!']);
+        $user->roles()->attach(Role::query()->where('slug', RoleName::Dokter->value)->firstOrFail());
 
         $this->withHeader('User-Agent', 'AuthTestAgent');
 
@@ -129,7 +130,8 @@ class AuthTest extends TestCase
             ->assertJsonPath('ok', true)
             ->assertJsonPath('status_code', 200)
             ->assertJsonPath('message', 'Logged in successfully.')
-            ->assertJsonPath('data.id', $user->id);
+            ->assertJsonPath('data.id', $user->id)
+            ->assertJsonPath('data.roles.0.slug', RoleName::Dokter->value);
 
         $this->assertAuthenticatedAs($user);
 
@@ -204,6 +206,39 @@ class AuthTest extends TestCase
 
         $this->assertGuest('web');
         $this->assertDatabaseCount('rs_log_login', 0);
+    }
+
+    public function test_invalid_login_message_does_not_reveal_username_or_password(): void
+    {
+        $this->fakeRecaptchaVerification();
+
+        User::factory()->create([
+            'user_name' => 'jane',
+            'password' => 'Password123!',
+        ]);
+
+        $unknownUsername = $this->postJson(
+            '/api/auth/login',
+            $this->loginPayload('missing', 'Password123!'),
+        );
+
+        $wrongPassword = $this->postJson(
+            '/api/auth/login',
+            $this->loginPayload('jane', 'wrong-password'),
+        );
+
+        $unknownUsername->assertUnprocessable()
+            ->assertJsonPath('ok', false)
+            ->assertJsonPath('status_code', 422)
+            ->assertJsonPath('message', 'Username atau password salah.');
+
+        $wrongPassword->assertUnprocessable()
+            ->assertJsonPath('ok', false)
+            ->assertJsonPath('status_code', 422)
+            ->assertJsonPath('message', 'Username atau password salah.');
+
+        $this->assertSame($unknownUsername->json('message'), $wrongPassword->json('message'));
+        $this->assertGuest('web');
     }
 
     public function test_account_is_locked_after_three_failed_login_attempts(): void

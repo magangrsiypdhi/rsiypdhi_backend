@@ -17,6 +17,8 @@ Route::prefix('auth')->group(function () {
 
 Route::prefix('dashboard')->group(function () {
     Route::prefix('/layout')->group(function () {
-        Route::get('/menu-items', [DashboardLayoutController::class, 'menuListItems']);
+        Route::middleware(['auth:sanctum', 'role:admin,dokter,perawat'])->group(function () {
+            Route::get('/menu-items', [DashboardLayoutController::class, 'menuListItems']);
+        });
     });
 });

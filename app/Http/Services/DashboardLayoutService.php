@@ -6,32 +6,41 @@ use App\Models\RsMenu;
 
 class DashboardLayoutService
 {
-    public function getMenuListItems(String $formatter)
+    /**
+     * Get the active menus, optionally formatted as a tree.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getMenuListItems(string $formatter = 'tree'): array
     {
         $menuList = RsMenu::query()
-        ->where("active_status", "=", 1)
-        ->get([
-            "menu_id", "menu_name", "parent_menu", "menu_form", "menu_url", "menu_no", "menu_image",
-	        "menu_level", "active_status", "dir", "setting_user"])
-        ->toArray();
+            ->where('active_status', '=', 1)
+            ->orderBy('menu_no')
+            ->get([
+                'menu_id', 'menu_name', 'parent_menu', 'menu_form', 'menu_url', 'menu_no', 'menu_image',
+                'menu_level', 'active_status', 'dir', 'setting_user',
+            ])
+            ->toArray();
 
-
-        if ($formatter === 'tree') {
-            $parsedMenuLsit = $this->parseDashboardMenu($menuList);
-            return $parsedMenuLsit;
+        if ($formatter !== 'tree') {
+            return $menuList;
         }
 
-        return $menuList;
-
+        return $this->parseDashboardMenu($menuList);
     }
 
+    /**
+     * Build the menu tree from parent_menu references.
+     *
+     * @param  array<int, array<string, mixed>>  $data
+     * @return array<int, array<string, mixed>>
+     */
     private function parseDashboardMenu(array $data): array
     {
         $menuMap = [];
         $childrenMap = [];
         $rootIds = [];
 
-        // 1. Buat map berdasarkan menu_id
         foreach ($data as $item) {
             $item['children'] = [];
 
@@ -39,7 +48,6 @@ class DashboardLayoutService
             $childrenMap[$item['menu_id']] = [];
         }
 
-        // 2. Kelompokkan ID parent dan child
         foreach ($data as $item) {
             $menuId = $item['menu_id'];
             $parentId = $item['parent_menu'];
@@ -47,16 +55,16 @@ class DashboardLayoutService
             if (
                 empty($parentId) ||
                 $parentId === $menuId ||
-                !isset($menuMap[$parentId])
+                ! isset($menuMap[$parentId])
             ) {
                 $rootIds[] = $menuId;
+
                 continue;
             }
 
             $childrenMap[$parentId][] = $menuId;
         }
 
-        // 3. Susun tree secara recursive
         $buildTree = function (string $menuId) use (&$buildTree, &$menuMap, &$childrenMap): array {
             $menu = $menuMap[$menuId];
 
@@ -67,7 +75,6 @@ class DashboardLayoutService
             return $menu;
         };
 
-        // 4. Bangun root beserta seluruh turunannya
         $result = [];
 
         foreach ($rootIds as $rootId) {

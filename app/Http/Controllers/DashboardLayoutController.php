@@ -14,12 +14,12 @@ class DashboardLayoutController
 
     public function menuListItems(Request $request): SuccessResponse
     {
-        $formatter = $request->input("formatter");
+        $formatter = $request->input('formatter', 'tree');
         $data = $this->dashboardLayoutServive->getMenuListItems($formatter);
 
         return SuccessResponse::make(
             data: $data,
-            message: "Get menu list items successful",
+            message: 'Get menu list items successful',
         );
     }
 }
