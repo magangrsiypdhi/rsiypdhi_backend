@@ -10,9 +10,9 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureUserHasRole
 {
     /**
-     * Allow the request only when the authenticated user has one of the roles.
+     * Allow the request only when the authenticated user belongs to one of the groups.
      */
-    public function handle(Request $request, Closure $next, string ...$roles): Response
+    public function handle(Request $request, Closure $next, string ...$groups): Response
     {
         $user = $request->user();
 
@@ -23,11 +23,7 @@ class EnsureUserHasRole
             )->toResponse($request);
         }
 
-        $hasRole = $user->roles()
-            ->whereIn('slug', $roles)
-            ->exists();
-
-        if (! $hasRole) {
+        if (! in_array((string) $user->group_id, $groups, true)) {
             return ErrorResponse::make(
                 statusCode: 403,
                 message: 'Anda tidak memiliki akses.',

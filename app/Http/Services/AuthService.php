@@ -2,15 +2,15 @@
 
 namespace App\Http\Services;
 
-use App\Enums\RoleName;
+use App\Enums\GroupName;
 use App\Exceptions\ServiceException;
-use App\Models\Role;
 use App\Models\RsLogLogin;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 
 class AuthService
 {
@@ -24,32 +24,31 @@ class AuthService
      */
     private const ATTEMPT_WINDOW_MINUTES = 15;
 
+    public function __construct(
+        private readonly SdmwsPasswordHasher $passwordHasher,
+    ) {}
+
     /**
-     * Register a new user with the default roles.
+     * Register a new user with the default group.
      *
      * @param  array{username: string, password: string}  $data
      */
     public function register(array $data, ?string $ip = null, ?string $userAgent = null): User
     {
-        return DB::transaction(function () use ($data, $ip): User {
+        $passwordHash = $this->passwordHasher->hash($data['password']);
+
+        return DB::transaction(function () use ($data, $ip, $passwordHash): User {
             $user = User::create([
                 'user_name' => $data['username'],
-                'group_id' => RoleName::defaults()[0]->value,
-                'password' => $data['password'],
+                'group_id' => GroupName::defaults()[0]->value,
+                'password' => $passwordHash,
                 'login_status' => '0',
                 'lock_status' => '0',
                 'change_password' => '0',
                 'password_date' => now(),
                 'user_rule' => '1111',
-                'md5' => md5($data['password']),
+                'md5' => null,
             ]);
-
-            $user->roles()->attach(
-                Role::query()
-                    ->whereIn('name', RoleName::defaults())
-                    ->pluck('id')
-                    ->all(),
-            );
 
             $this->recordLogin($user, $ip);
 
@@ -105,9 +104,16 @@ class AuthService
             'last_login' => now(),
         ];
 
-        if (! $this->isBcryptHash($user->password)) {
-            $attributes['password'] = $credentials['password'];
-            $attributes['md5'] = md5($credentials['password']);
+        if (! $this->isSdmwsHash($user->password)) {
+            try {
+                $attributes['password'] = $this->passwordHasher->hash($credentials['password']);
+                $attributes['md5'] = null;
+            } catch (ServiceException $exception) {
+                Log::warning('Unable to upgrade legacy password hash.', [
+                    'user_id' => $user->user_id,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
         }
 
         $user->forceFill($attributes)->save();
@@ -154,8 +160,8 @@ class AuthService
         }
 
         $user->forceFill([
-            'password' => $data['password'],
-            'md5' => md5($data['password']),
+            'password' => $this->passwordHasher->hash($data['password']),
+            'md5' => null,
             'password_date' => now(),
             'change_password' => '0',
             'lock_status' => '0',
@@ -188,12 +194,16 @@ class AuthService
     }
 
     /**
-     * Determine whether the plain password matches the stored legacy or bcrypt hash.
+     * Determine whether the plain password matches the stored SDMWS, legacy MD5, or bcrypt hash.
      */
     private function passwordMatches(User $user, string $plain): bool
     {
         if ($this->isBcryptHash($user->password)) {
             return Hash::check($plain, $user->password);
+        }
+
+        if ($this->isSdmwsHash($user->password)) {
+            return $this->passwordHasher->check($plain, $user->password);
         }
 
         $digest = md5($plain);
@@ -212,6 +222,25 @@ class AuthService
     private function isBcryptHash(?string $hash): bool
     {
         return is_string($hash) && preg_match('/^\$2[aby]\$/', $hash) === 1;
+    }
+
+    /**
+     * Determine whether the stored hash is a legacy MD5 digest.
+     */
+    private function isMd5Hash(?string $hash): bool
+    {
+        return is_string($hash) && preg_match('/^[a-f0-9]{32}$/i', $hash) === 1;
+    }
+
+    /**
+     * Determine whether the stored hash comes from the SDMWS service.
+     */
+    private function isSdmwsHash(?string $hash): bool
+    {
+        return is_string($hash)
+            && $hash !== ''
+            && ! $this->isBcryptHash($hash)
+            && ! $this->isMd5Hash($hash);
     }
 
     /**

@@ -1,0 +1,58 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Database\Seeders\GroupSeeder;
+use Database\Seeders\UserSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class UserSeederTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_user_seeder_stores_sdmws_password_hash(): void
+    {
+        $this->seed(GroupSeeder::class);
+
+        $existingAdmin = User::factory()->create([
+            'user_name' => 'admin',
+            'password' => Hash::make('old-password'),
+            'md5' => md5('old-password'),
+        ]);
+
+        Http::preventStrayRequests();
+        Http::fake([
+            '192.168.1.225:8072/sdmws/webservice/encrypt' => Http::response([
+                'metadata' => [
+                    'code' => 200,
+                    'message' => 'Berhasil encrypt text',
+                    'data' => '20445520820448522620452522220447521110008',
+                ],
+            ]),
+        ]);
+
+        $this->seed(UserSeeder::class);
+
+        $existingAdmin->refresh();
+
+        $this->assertSame('20445520820448522620452522220447521110008', $existingAdmin->password);
+        $this->assertSame('admin', $existingAdmin->group_id);
+        $this->assertNull($existingAdmin->md5);
+
+        $this->assertDatabaseHas('rs_user', [
+            'user_name' => 'dokter',
+            'password' => '20445520820448522620452522220447521110008',
+            'md5' => null,
+        ]);
+
+        $this->assertDatabaseHas('rs_user', [
+            'user_name' => 'perawat',
+            'password' => '20445520820448522620452522220447521110008',
+            'md5' => null,
+        ]);
+    }
+}

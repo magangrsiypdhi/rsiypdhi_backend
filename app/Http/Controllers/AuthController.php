@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Responses\SuccessResponse;
 use App\Http\Services\AuthService;
-use App\Rules\Recaptcha;
+use App\Rules\HCaptcha;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
@@ -23,7 +23,7 @@ class AuthController extends Controller
         operationId: 'authRegister',
         tags: ['Auth'],
         summary: 'Register a new user',
-        description: 'Creates a user with the default `perawat` role and starts an authenticated session.',
+        description: 'Creates a user with the default `perawat` group and starts an authenticated session.',
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\MediaType\Json(
@@ -70,7 +70,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         return SuccessResponse::make(
-            data: $user->load('roles'),
+            data: $user->load('group'),
             message: 'Registration successful.',
             statusCode: 201,
         );
@@ -85,11 +85,11 @@ class AuthController extends Controller
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\MediaType\Json(
-                required: ['username', 'password', 'recaptcha_token'],
+                required: ['username', 'password', 'hcaptcha_token'],
                 properties: [
                     'username' => new OA\Schema(type: 'string', example: 'jane'),
                     'password' => new OA\Schema(type: 'string', format: 'password', example: 'Password123!'),
-                    'recaptcha_token' => new OA\Schema(type: 'string', example: 'recaptcha-token'),
+                    'hcaptcha_token' => new OA\Schema(type: 'string', example: 'hcaptcha-token'),
                     'remember' => new OA\Schema(type: 'boolean', example: false),
                 ],
             ),
@@ -125,7 +125,7 @@ class AuthController extends Controller
         $credentials = $request->validate([
             'username' => ['required', 'string'],
             'password' => ['required', 'string'],
-            'recaptcha_token' => ['required', new Recaptcha('login')],
+            'hcaptcha_token' => ['required', 'string', new HCaptcha],
         ]);
 
         $user = $this->authService->login(
@@ -138,7 +138,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         return SuccessResponse::make(
-            data: $user->load('roles'),
+            data: $user->load('group'),
             message: 'Logged in successfully.',
         );
     }
@@ -152,12 +152,12 @@ class AuthController extends Controller
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\MediaType\Json(
-                required: ['username', 'password', 'password_confirmation', 'recaptcha_token'],
+                required: ['username', 'password', 'password_confirmation', 'hcaptcha_token'],
                 properties: [
                     'username' => new OA\Schema(type: 'string', example: 'jane'),
                     'password' => new OA\Schema(type: 'string', format: 'password', example: 'NewPassword123!'),
                     'password_confirmation' => new OA\Schema(type: 'string', format: 'password', example: 'NewPassword123!'),
-                    'recaptcha_token' => new OA\Schema(type: 'string', example: 'recaptcha-token'),
+                    'hcaptcha_token' => new OA\Schema(type: 'string', example: 'hcaptcha-token'),
                 ],
             ),
         ),
@@ -187,7 +187,7 @@ class AuthController extends Controller
         $validated = $request->validate([
             'username' => ['required', 'string', Rule::exists('rs_user', 'user_name')],
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
-            'recaptcha_token' => ['required', new Recaptcha('change_password')],
+            'hcaptcha_token' => ['required', 'string', new HCaptcha],
         ]);
 
         $this->authService->changePassword($validated);
@@ -239,7 +239,7 @@ class AuthController extends Controller
         operationId: 'authCurrentUser',
         tags: ['Auth'],
         summary: 'Get the authenticated user',
-        description: 'Returns the authenticated user together with their roles.',
+        description: 'Returns the authenticated user together with their group.',
         security: [new OA\Security\Requirement(scheme: 'sanctum')],
         responses: [
             new OA\Response(
@@ -265,7 +265,7 @@ class AuthController extends Controller
     public function currentUser(Request $request): SuccessResponse
     {
         return SuccessResponse::make(
-            data: $request->user()->load('roles'),
+            data: $request->user()->load('group'),
             message: 'User retrieved successfully.',
         );
     }

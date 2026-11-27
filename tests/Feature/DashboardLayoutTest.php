@@ -2,11 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Enums\RoleName;
-use App\Models\Role;
+use App\Enums\GroupName;
 use App\Models\RsMenu;
 use App\Models\User;
-use Database\Seeders\RoleSeeder;
+use Database\Seeders\GroupSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -18,7 +17,7 @@ class DashboardLayoutTest extends TestCase
     {
         parent::setUp();
 
-        $this->seed(RoleSeeder::class);
+        $this->seed(GroupSeeder::class);
         $this->seedMenus();
     }
 
@@ -41,12 +40,11 @@ class DashboardLayoutTest extends TestCase
         }
     }
 
-    private function userWithRole(RoleName $role): User
+    private function userWithGroup(GroupName $group): User
     {
-        $user = User::factory()->create();
-        $user->roles()->attach(Role::query()->where('slug', $role->value)->firstOrFail());
-
-        return $user;
+        return User::factory()->create([
+            'group_id' => $group->value,
+        ]);
     }
 
     public function test_guest_cannot_access_menu_endpoint(): void
@@ -55,9 +53,9 @@ class DashboardLayoutTest extends TestCase
             ->assertUnauthorized();
     }
 
-    public function test_user_without_role_is_forbidden(): void
+    public function test_user_without_group_is_forbidden(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['group_id' => null]);
 
         $this->actingAs($user)
             ->getJson('/api/dashboard/layout/menu-items?formatter=tree')
@@ -66,9 +64,9 @@ class DashboardLayoutTest extends TestCase
             ->assertJsonPath('status_code', 403);
     }
 
-    public function test_admin_can_see_all_root_menus(): void
+    public function test_admin_group_can_see_all_root_menus(): void
     {
-        $response = $this->actingAs($this->userWithRole(RoleName::Admin))
+        $response = $this->actingAs($this->userWithGroup(GroupName::Admin))
             ->getJson('/api/dashboard/layout/menu-items?formatter=tree')
             ->assertOk();
 
@@ -78,9 +76,9 @@ class DashboardLayoutTest extends TestCase
         );
     }
 
-    public function test_dokter_receives_all_root_menus(): void
+    public function test_dokter_group_receives_all_root_menus(): void
     {
-        $response = $this->actingAs($this->userWithRole(RoleName::Dokter))
+        $response = $this->actingAs($this->userWithGroup(GroupName::Dokter))
             ->getJson('/api/dashboard/layout/menu-items?formatter=tree')
             ->assertOk();
 
@@ -90,9 +88,9 @@ class DashboardLayoutTest extends TestCase
         );
     }
 
-    public function test_perawat_receives_all_root_menus(): void
+    public function test_perawat_group_receives_all_root_menus(): void
     {
-        $response = $this->actingAs($this->userWithRole(RoleName::Perawat))
+        $response = $this->actingAs($this->userWithGroup(GroupName::Perawat))
             ->getJson('/api/dashboard/layout/menu-items?formatter=tree')
             ->assertOk();
 
@@ -104,7 +102,7 @@ class DashboardLayoutTest extends TestCase
 
     public function test_list_formatter_returns_all_menus_without_role_filtering(): void
     {
-        $response = $this->actingAs($this->userWithRole(RoleName::Dokter))
+        $response = $this->actingAs($this->userWithGroup(GroupName::Dokter))
             ->getJson('/api/dashboard/layout/menu-items?formatter=list')
             ->assertOk();
 

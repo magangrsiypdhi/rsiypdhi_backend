@@ -2,15 +2,15 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\HasUppercaseUuids;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 
 #[Fillable([
     'group_id',
@@ -37,7 +37,7 @@ use Illuminate\Notifications\Notifiable;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasUppercaseUuids, Notifiable;
+    use HasFactory, Notifiable;
 
     /**
      * The table associated with the model.
@@ -86,16 +86,35 @@ class User extends Authenticatable
      *
      * @var array<int, string>
      */
-    protected $appends = ['id'];
+    protected $appends = ['id', 'roles'];
 
     /**
-     * Get the roles assigned to the user.
+     * Get the group assigned to the user.
      */
-    public function roles(): BelongsToMany
+    public function group(): BelongsTo
     {
-        return $this->belongsToMany(Role::class, 'user_roles', 'user_id', 'role_id')
-            ->using(UserRole::class)
-            ->withTimestamps();
+        return $this->belongsTo(Group::class, 'group_id', 'group_id');
+    }
+
+    /**
+     * Expose the group using the legacy role payload shape.
+     *
+     * @return array<int, array<string, string|null>>
+     */
+    public function getRolesAttribute(): array
+    {
+        if (! $this->group) {
+            return [];
+        }
+
+        return [[
+            'id' => $this->group->group_id,
+            'name' => $this->group->group_name,
+            'slug' => $this->group->group_id,
+            'description' => $this->group->group_name,
+            'created_at' => null,
+            'updated_at' => null,
+        ]];
     }
 
     /**
@@ -152,6 +171,18 @@ class User extends Authenticatable
     }
 
     /**
+     * Generate the user primary key when it is not provided.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (User $user): void {
+            if (blank($user->user_id)) {
+                $user->user_id = strtoupper(Str::random(20));
+            }
+        });
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -162,7 +193,6 @@ class User extends Authenticatable
             'last_login' => 'datetime',
             'password_date' => 'datetime',
             'modidate' => 'datetime',
-            'password' => 'hashed',
         ];
     }
 }

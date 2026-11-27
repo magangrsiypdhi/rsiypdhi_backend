@@ -2,11 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Enums\RoleName;
-use App\Models\Role;
+use App\Enums\GroupName;
 use App\Models\User;
-use Database\Seeders\RoleSeeder;
+use Database\Seeders\GroupSeeder;
+use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -15,11 +16,13 @@ class AuthTest extends TestCase
 {
     use RefreshDatabase;
 
+    private const SDMWS_ENCRYPT_URL = '192.168.1.225:8072/sdmws/webservice/encrypt';
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->seed(RoleSeeder::class);
+        $this->seed(GroupSeeder::class);
 
         config(['sanctum.stateful' => ['localhost:5173']]);
 
@@ -27,37 +30,66 @@ class AuthTest extends TestCase
     }
 
     /**
-     * Fake a successful reCAPTCHA verification response.
+     * Fake a successful SDMWS password encryption response.
      */
-    private function fakeRecaptchaVerification(string $action = 'login'): void
+    private function fakeSdmwsEncryption(): void
     {
         Http::preventStrayRequests();
 
         Http::fake([
-            'www.google.com/recaptcha/api/siteverify' => Http::response([
+            self::SDMWS_ENCRYPT_URL => fn (ClientRequest $request) => $this->sdmwsResponse($request),
+        ]);
+    }
+
+    /**
+     * Fake successful hCaptcha and SDMWS responses.
+     */
+    private function fakeHCaptchaVerification(): void
+    {
+        Http::preventStrayRequests();
+
+        Http::fake([
+            'api.hcaptcha.com/siteverify' => Http::response([
                 'success' => true,
-                'action' => $action,
-                'score' => 0.9,
             ]),
+            self::SDMWS_ENCRYPT_URL => fn (ClientRequest $request) => $this->sdmwsResponse($request),
+        ]);
+    }
+
+    /**
+     * Build the fake SDMWS response for a password encryption request.
+     */
+    private function sdmwsResponse(ClientRequest $request): PromiseInterface
+    {
+        $value = (string) ($request->data()['value'] ?? '');
+
+        return Http::response([
+            'metadata' => [
+                'code' => 200,
+                'message' => 'Berhasil encrypt text',
+                'data' => hash('sha256', $value),
+            ],
         ]);
     }
 
     /**
      * Build a valid login payload.
      *
-     * @return array{username: string, password: string, recaptcha_token: string}
+     * @return array{username: string, password: string, hcaptcha_token: string}
      */
     private function loginPayload(string $username, string $password = 'Password123!'): array
     {
         return [
             'username' => $username,
             'password' => $password,
-            'recaptcha_token' => 'test-recaptcha-token',
+            'hcaptcha_token' => 'test-hcaptcha-token',
         ];
     }
 
-    public function test_user_can_register_with_default_roles(): void
+    public function test_user_can_register_with_default_group(): void
     {
+        $this->fakeSdmwsEncryption();
+
         $response = $this->postJson('/api/auth/register', [
             'username' => 'jane',
             'password' => 'Password123!',
@@ -75,15 +107,36 @@ class AuthTest extends TestCase
 
         $this->assertAuthenticatedAs($user);
 
-        $this->assertEqualsCanonicalizing(
-            ['perawat'],
-            $user->roles()->pluck('slug')->all(),
-        );
+        $this->assertSame(GroupName::Perawat->value, $user->group_id);
+
+        $this->assertSame(hash('sha256', 'Password123!'), $user->password);
+        $this->assertNull($user->md5);
+
+        Http::assertSent(fn (ClientRequest $request) => str_contains($request->url(), self::SDMWS_ENCRYPT_URL)
+            && $request['value'] === 'Password123!');
 
         $this->assertDatabaseHas('rs_log_login', [
             'username' => 'jane',
             'ip_address' => '127.0.0.1',
         ]);
+    }
+
+    public function test_registration_fails_when_password_encryption_is_unavailable(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([
+            self::SDMWS_ENCRYPT_URL => Http::failedConnection(),
+        ]);
+
+        $this->postJson('/api/auth/register', [
+            'username' => 'jane',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+        ])->assertStatus(503)
+            ->assertJsonPath('ok', false)
+            ->assertJsonPath('message', 'Layanan enkripsi password sedang tidak tersedia.');
+
+        $this->assertDatabaseCount('rs_user', 0);
     }
 
     public function test_registration_requires_valid_data(): void
@@ -117,10 +170,12 @@ class AuthTest extends TestCase
 
     public function test_user_can_login(): void
     {
-        $this->fakeRecaptchaVerification();
+        $this->fakeHCaptchaVerification();
 
-        $user = User::factory()->create(['password' => 'Password123!']);
-        $user->roles()->attach(Role::query()->where('slug', RoleName::Dokter->value)->firstOrFail());
+        $user = User::factory()->create([
+            'group_id' => GroupName::Dokter->value,
+            'password' => Hash::make('Password123!'),
+        ]);
 
         $this->withHeader('User-Agent', 'AuthTestAgent');
 
@@ -131,9 +186,17 @@ class AuthTest extends TestCase
             ->assertJsonPath('status_code', 200)
             ->assertJsonPath('message', 'Logged in successfully.')
             ->assertJsonPath('data.id', $user->id)
-            ->assertJsonPath('data.roles.0.slug', RoleName::Dokter->value);
+            ->assertJsonPath('data.roles.0.slug', GroupName::Dokter->value);
 
         $this->assertAuthenticatedAs($user);
+
+        $user->refresh();
+
+        $this->assertSame(hash('sha256', 'Password123!'), $user->password);
+        $this->assertNull($user->md5);
+
+        Http::assertSent(fn (ClientRequest $request) => str_contains($request->url(), self::SDMWS_ENCRYPT_URL)
+            && $request['value'] === 'Password123!');
 
         $this->assertDatabaseHas('rs_log_login', [
             'username' => $user->user_name,
@@ -141,55 +204,67 @@ class AuthTest extends TestCase
         ]);
     }
 
-    public function test_login_fails_when_recaptcha_action_does_not_match(): void
+    public function test_user_can_login_with_sdmws_password_hash(): void
     {
-        Http::preventStrayRequests();
-        Http::fake([
-            'www.google.com/recaptcha/api/siteverify' => Http::response([
-                'success' => true,
-                'action' => 'contact',
-                'score' => 0.9,
-            ]),
+        $this->fakeHCaptchaVerification();
+
+        $user = User::factory()->create([
+            'password' => hash('sha256', 'Password123!'),
+            'md5' => null,
         ]);
 
-        $user = User::factory()->create(['password' => 'Password123!']);
-
         $this->postJson('/api/auth/login', $this->loginPayload($user->user_name))
+            ->assertOk()
+            ->assertJsonPath('data.id', $user->id);
+
+        $this->assertAuthenticatedAs($user);
+
+        Http::assertSent(fn (ClientRequest $request) => str_contains($request->url(), self::SDMWS_ENCRYPT_URL)
+            && $request['value'] === 'Password123!');
+    }
+
+    public function test_user_with_sdmws_password_hash_cannot_login_with_wrong_password(): void
+    {
+        $this->fakeHCaptchaVerification();
+
+        $user = User::factory()->create([
+            'password' => hash('sha256', 'Password123!'),
+            'md5' => null,
+        ]);
+
+        $this->postJson('/api/auth/login', $this->loginPayload($user->user_name, 'wrong-password'))
             ->assertUnprocessable()
             ->assertJsonPath('ok', false)
-            ->assertJsonPath('status_code', 422)
-            ->assertJsonPath('message', 'Our spam check did not pass. Please try again.')
-            ->assertJsonStructure(['errors' => ['recaptcha_token']]);
+            ->assertJsonPath('message', 'Username atau password salah.');
 
         $this->assertGuest('web');
     }
 
-    public function test_login_fails_when_recaptcha_score_is_below_minimum(): void
+    public function test_login_fails_when_hcaptcha_is_rejected(): void
     {
         Http::preventStrayRequests();
         Http::fake([
-            'www.google.com/recaptcha/api/siteverify' => Http::response([
-                'success' => true,
-                'action' => 'login',
-                'score' => 0.1,
+            'api.hcaptcha.com/siteverify' => Http::response([
+                'success' => false,
+                'error-codes' => ['invalid-input-response'],
             ]),
         ]);
 
-        $user = User::factory()->create(['password' => 'Password123!']);
+        $user = User::factory()->create(['password' => Hash::make('Password123!')]);
 
         $this->postJson('/api/auth/login', $this->loginPayload($user->user_name))
             ->assertUnprocessable()
             ->assertJsonPath('ok', false)
             ->assertJsonPath('status_code', 422)
             ->assertJsonPath('message', 'Our spam check did not pass. Please try again.')
-            ->assertJsonStructure(['errors' => ['recaptcha_token']]);
+            ->assertJsonStructure(['errors' => ['hcaptcha_token']]);
 
         $this->assertGuest('web');
     }
 
     public function test_user_cannot_login_with_invalid_credentials(): void
     {
-        $this->fakeRecaptchaVerification();
+        $this->fakeHCaptchaVerification();
 
         User::factory()->create(['user_name' => 'jane']);
 
@@ -210,11 +285,11 @@ class AuthTest extends TestCase
 
     public function test_invalid_login_message_does_not_reveal_username_or_password(): void
     {
-        $this->fakeRecaptchaVerification();
+        $this->fakeHCaptchaVerification();
 
         User::factory()->create([
             'user_name' => 'jane',
-            'password' => 'Password123!',
+            'password' => Hash::make('Password123!'),
         ]);
 
         $unknownUsername = $this->postJson(
@@ -243,11 +318,11 @@ class AuthTest extends TestCase
 
     public function test_account_is_locked_after_three_failed_login_attempts(): void
     {
-        $this->fakeRecaptchaVerification();
+        $this->fakeHCaptchaVerification();
 
         $user = User::factory()->create([
             'user_name' => 'perawat',
-            'password' => 'Password123!',
+            'password' => Hash::make('Password123!'),
         ]);
 
         foreach (range(1, 2) as $attempt) {
@@ -281,11 +356,11 @@ class AuthTest extends TestCase
 
     public function test_successful_login_marks_the_user_as_logged_in(): void
     {
-        $this->fakeRecaptchaVerification();
+        $this->fakeHCaptchaVerification();
 
         $user = User::factory()->create([
             'user_name' => 'jane',
-            'password' => 'Password123!',
+            'password' => Hash::make('Password123!'),
         ]);
 
         $this->postJson('/api/auth/login', $this->loginPayload('jane'))
@@ -297,9 +372,9 @@ class AuthTest extends TestCase
         $this->assertNotNull($user->last_login);
     }
 
-    public function test_login_requires_recaptcha_token(): void
+    public function test_login_requires_hcaptcha_token(): void
     {
-        $user = User::factory()->create(['password' => 'Password123!']);
+        $user = User::factory()->create(['password' => Hash::make('Password123!')]);
 
         $this->postJson('/api/auth/login', [
             'username' => $user->user_name,
@@ -307,44 +382,44 @@ class AuthTest extends TestCase
         ])->assertUnprocessable()
             ->assertJsonPath('ok', false)
             ->assertJsonPath('status_code', 422)
-            ->assertJsonStructure(['errors' => ['recaptcha_token']]);
+            ->assertJsonStructure(['errors' => ['hcaptcha_token']]);
 
         $this->assertGuest('web');
     }
 
-    public function test_login_fails_when_recaptcha_cannot_be_verified(): void
+    public function test_login_fails_when_hcaptcha_cannot_be_verified(): void
     {
         Http::preventStrayRequests();
         Http::fake([
-            'www.google.com/recaptcha/api/siteverify' => Http::failedConnection(),
+            'api.hcaptcha.com/siteverify' => Http::failedConnection(),
         ]);
 
-        $user = User::factory()->create(['password' => 'Password123!']);
+        $user = User::factory()->create(['password' => Hash::make('Password123!')]);
 
         $this->postJson('/api/auth/login', $this->loginPayload($user->user_name))
             ->assertUnprocessable()
             ->assertJsonPath('ok', false)
             ->assertJsonPath('status_code', 422)
             ->assertJsonPath('message', 'We could not verify the request. Please try again.')
-            ->assertJsonStructure(['errors' => ['recaptcha_token']]);
+            ->assertJsonStructure(['errors' => ['hcaptcha_token']]);
 
         $this->assertGuest('web');
     }
 
     public function test_user_can_change_password_by_username(): void
     {
-        $this->fakeRecaptchaVerification('change_password');
+        $this->fakeHCaptchaVerification();
 
         $user = User::factory()->create([
             'user_name' => 'jane',
-            'password' => 'Password123!',
+            'password' => Hash::make('Password123!'),
         ]);
 
         $response = $this->postJson('/api/auth/change-password', [
             'username' => 'jane',
             'password' => 'NewPassword123!',
             'password_confirmation' => 'NewPassword123!',
-            'recaptcha_token' => 'test-recaptcha-token',
+            'hcaptcha_token' => 'test-hcaptcha-token',
         ]);
 
         $response->assertOk()
@@ -355,20 +430,24 @@ class AuthTest extends TestCase
 
         $user->refresh();
 
-        $this->assertTrue(Hash::check('NewPassword123!', $user->password));
+        $this->assertSame(hash('sha256', 'NewPassword123!'), $user->password);
+        $this->assertNull($user->md5);
         $this->assertNotNull($user->password_date);
         $this->assertSame('0', $user->lock_status);
+
+        Http::assertSent(fn (ClientRequest $request) => str_contains($request->url(), self::SDMWS_ENCRYPT_URL)
+            && $request['value'] === 'NewPassword123!');
     }
 
     public function test_change_password_requires_existing_username(): void
     {
-        $this->fakeRecaptchaVerification('change_password');
+        $this->fakeHCaptchaVerification();
 
         $this->postJson('/api/auth/change-password', [
             'username' => 'missing',
             'password' => 'NewPassword123!',
             'password_confirmation' => 'NewPassword123!',
-            'recaptcha_token' => 'test-recaptcha-token',
+            'hcaptcha_token' => 'test-hcaptcha-token',
         ])->assertUnprocessable()
             ->assertJsonPath('ok', false)
             ->assertJsonPath('status_code', 422)
@@ -377,7 +456,7 @@ class AuthTest extends TestCase
 
     public function test_change_password_requires_matching_confirmation(): void
     {
-        $this->fakeRecaptchaVerification('change_password');
+        $this->fakeHCaptchaVerification();
 
         User::factory()->create(['user_name' => 'jane']);
 
@@ -385,14 +464,14 @@ class AuthTest extends TestCase
             'username' => 'jane',
             'password' => 'NewPassword123!',
             'password_confirmation' => 'DifferentPassword123!',
-            'recaptcha_token' => 'test-recaptcha-token',
+            'hcaptcha_token' => 'test-hcaptcha-token',
         ])->assertUnprocessable()
             ->assertJsonPath('ok', false)
             ->assertJsonPath('status_code', 422)
             ->assertJsonPath('errors.password.0', 'The password field confirmation does not match.');
     }
 
-    public function test_change_password_requires_recaptcha_token(): void
+    public function test_change_password_requires_hcaptcha_token(): void
     {
         User::factory()->create(['user_name' => 'jane']);
 
@@ -403,14 +482,14 @@ class AuthTest extends TestCase
         ])->assertUnprocessable()
             ->assertJsonPath('ok', false)
             ->assertJsonPath('status_code', 422)
-            ->assertJsonStructure(['errors' => ['recaptcha_token']]);
+            ->assertJsonStructure(['errors' => ['hcaptcha_token']]);
     }
 
     public function test_user_can_logout(): void
     {
-        $this->fakeRecaptchaVerification();
+        $this->fakeHCaptchaVerification();
 
-        $user = User::factory()->create(['password' => 'Password123!']);
+        $user = User::factory()->create(['password' => Hash::make('Password123!')]);
 
         $this->postJson('/api/auth/login', $this->loginPayload($user->user_name))->assertOk();
 
@@ -443,11 +522,9 @@ class AuthTest extends TestCase
 
     public function test_authenticated_user_can_access_current_user_endpoint(): void
     {
-        $user = User::factory()->create();
-
-        $user->roles()->attach(
-            Role::query()->where('name', RoleName::Dokter)->firstOrFail(),
-        );
+        $user = User::factory()->create([
+            'group_id' => GroupName::Dokter->value,
+        ]);
 
         $this->actingAs($user)
             ->getJson('/api/auth/current-user')

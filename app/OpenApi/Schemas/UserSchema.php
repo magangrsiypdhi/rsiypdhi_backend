@@ -7,12 +7,12 @@ use OpenApi\Spec as OA;
 #[OA\Schema(
     component: 'User',
     type: 'object',
-    description: 'An RSIPDHI user (rs_user) with the roles assigned to it.',
+    description: 'An RSIPDHI user (rs_user) with group-derived roles.',
     required: ['id', 'username', 'user_id', 'user_name'],
     properties: [
-        'id' => new OA\Schema(type: 'string', format: 'uuid', example: '01A1F7B3-1427-77DB-A900-B1D4687BC20E'),
+        'id' => new OA\Schema(type: 'string', maxLength: 20, example: 'A1B2C3D4E5F6G7H8I9J0'),
         'username' => new OA\Schema(type: 'string', example: 'jane', description: 'Alias of user_name.'),
-        'user_id' => new OA\Schema(type: 'string', format: 'uuid', example: '01A1F7B3-1427-77DB-A900-B1D4687BC20E'),
+        'user_id' => new OA\Schema(type: 'string', maxLength: 20, example: 'A1B2C3D4E5F6G7H8I9J0'),
         'user_name' => new OA\Schema(type: 'string', example: 'jane'),
         'group_id' => new OA\Schema(type: 'string', nullable: true, example: 'perawat'),
         'login_status' => new OA\Schema(type: 'string', example: '0'),
