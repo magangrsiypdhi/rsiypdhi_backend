@@ -83,6 +83,11 @@ class UserSeeder extends Seeder
                 'user_rule' => '1111',
                 'md5' => null,
             ])->save();
+
+            $user->passwordHistories()->firstOrCreate(
+                ['password' => $passwordHash],
+                ['modidate' => now()],
+            );
         }
     }
 }

@@ -54,5 +54,12 @@ class UserSeederTest extends TestCase
             'password' => '20445520820448522620452522220447521110008',
             'md5' => null,
         ]);
+
+        foreach (User::query()->whereIn('user_name', ['admin', 'dokter', 'perawat'])->get() as $user) {
+            $this->assertDatabaseHas('rs_history_password', [
+                'user_id' => $user->user_id,
+                'password' => '20445520820448522620452522220447521110008',
+            ]);
+        }
     }
 }

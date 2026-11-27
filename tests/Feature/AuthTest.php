@@ -112,6 +112,11 @@ class AuthTest extends TestCase
         $this->assertSame(hash('sha256', 'Password123!'), $user->password);
         $this->assertNull($user->md5);
 
+        $this->assertDatabaseHas('rs_history_password', [
+            'user_id' => $user->user_id,
+            'password' => hash('sha256', 'Password123!'),
+        ]);
+
         Http::assertSent(fn (ClientRequest $request) => str_contains($request->url(), self::SDMWS_ENCRYPT_URL)
             && $request['value'] === 'Password123!');
 
@@ -435,8 +440,43 @@ class AuthTest extends TestCase
         $this->assertNotNull($user->password_date);
         $this->assertSame('0', $user->lock_status);
 
+        $this->assertDatabaseHas('rs_history_password', [
+            'user_id' => $user->user_id,
+            'password' => hash('sha256', 'NewPassword123!'),
+        ]);
+
         Http::assertSent(fn (ClientRequest $request) => str_contains($request->url(), self::SDMWS_ENCRYPT_URL)
             && $request['value'] === 'NewPassword123!');
+    }
+
+    public function test_change_password_rejects_a_previously_used_password(): void
+    {
+        $this->fakeHCaptchaVerification();
+
+        $user = User::factory()->create([
+            'user_name' => 'jane',
+            'password' => hash('sha256', 'OldPassword123!'),
+            'md5' => null,
+        ]);
+
+        $user->passwordHistories()->create([
+            'password' => hash('sha256', 'OldPassword123!'),
+            'modidate' => now(),
+        ]);
+
+        $this->postJson('/api/auth/change-password', [
+            'username' => 'jane',
+            'password' => 'OldPassword123!',
+            'password_confirmation' => 'OldPassword123!',
+            'hcaptcha_token' => 'test-hcaptcha-token',
+        ])->assertUnprocessable()
+            ->assertJsonPath('ok', false)
+            ->assertJsonPath('status_code', 422)
+            ->assertJsonPath('message', 'Password baru tidak boleh sama dengan password sebelumnya.')
+            ->assertJsonPath('errors.password.0', 'Password baru tidak boleh sama dengan password sebelumnya.');
+
+        $this->assertSame(hash('sha256', 'OldPassword123!'), $user->refresh()->password);
+        $this->assertDatabaseCount('rs_history_password', 1);
     }
 
     public function test_change_password_requires_existing_username(): void
@@ -483,6 +523,84 @@ class AuthTest extends TestCase
             ->assertJsonPath('ok', false)
             ->assertJsonPath('status_code', 422)
             ->assertJsonStructure(['errors' => ['hcaptcha_token']]);
+    }
+
+    public function test_guest_cannot_change_own_password(): void
+    {
+        $this->postJson('/api/auth/ganti-password', [
+            'password' => 'NewPassword123!',
+            'password_confirmation' => 'NewPassword123!',
+            'hcaptcha_token' => 'test-hcaptcha-token',
+        ])->assertUnauthorized()
+            ->assertJsonPath('ok', false)
+            ->assertJsonPath('status_code', 401);
+    }
+
+    public function test_authenticated_user_can_change_own_password(): void
+    {
+        $this->fakeHCaptchaVerification();
+
+        $user = User::factory()->create([
+            'user_name' => 'jane',
+            'password' => hash('sha256', 'OldPassword123!'),
+            'md5' => null,
+        ]);
+
+        $user->passwordHistories()->create([
+            'password' => hash('sha256', 'OldPassword123!'),
+            'modidate' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->postJson('/api/auth/ganti-password', [
+                'password' => 'NewPassword123!',
+                'password_confirmation' => 'NewPassword123!',
+                'hcaptcha_token' => 'test-hcaptcha-token',
+            ])
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('status_code', 200)
+            ->assertJsonPath('message', 'Password changed successfully.');
+
+        $user->refresh();
+
+        $this->assertSame(hash('sha256', 'NewPassword123!'), $user->password);
+        $this->assertNull($user->md5);
+
+        $this->assertDatabaseHas('rs_history_password', [
+            'user_id' => $user->user_id,
+            'password' => hash('sha256', 'NewPassword123!'),
+        ]);
+    }
+
+    public function test_authenticated_user_cannot_reuse_a_previous_password(): void
+    {
+        $this->fakeHCaptchaVerification();
+
+        $user = User::factory()->create([
+            'user_name' => 'jane',
+            'password' => hash('sha256', 'OldPassword123!'),
+            'md5' => null,
+        ]);
+
+        $user->passwordHistories()->create([
+            'password' => hash('sha256', 'OldPassword123!'),
+            'modidate' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->postJson('/api/auth/ganti-password', [
+                'password' => 'OldPassword123!',
+                'password_confirmation' => 'OldPassword123!',
+                'hcaptcha_token' => 'test-hcaptcha-token',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonPath('ok', false)
+            ->assertJsonPath('status_code', 422)
+            ->assertJsonPath('message', 'Password baru tidak boleh sama dengan password sebelumnya.')
+            ->assertJsonPath('errors.password.0', 'Password baru tidak boleh sama dengan password sebelumnya.');
+
+        $this->assertSame(hash('sha256', 'OldPassword123!'), $user->refresh()->password);
     }
 
     public function test_user_can_logout(): void

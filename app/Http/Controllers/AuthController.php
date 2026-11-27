@@ -197,6 +197,65 @@ class AuthController extends Controller
     }
 
     #[OA\Operation\Post(
+        path: '/api/auth/ganti-password',
+        operationId: 'authChangeOwnPassword',
+        tags: ['Auth'],
+        summary: 'Change the authenticated user password',
+        description: 'Changes the password of the currently authenticated user. Passwords previously used by the user are rejected.',
+        security: [new OA\Security\Requirement(scheme: 'sanctum')],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType\Json(
+                required: ['password', 'password_confirmation', 'hcaptcha_token'],
+                properties: [
+                    'password' => new OA\Schema(type: 'string', format: 'password', example: 'NewPassword123!'),
+                    'password_confirmation' => new OA\Schema(type: 'string', format: 'password', example: 'NewPassword123!'),
+                    'hcaptcha_token' => new OA\Schema(type: 'string', example: 'hcaptcha-token'),
+                ],
+            ),
+        ),
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Password changed successfully.',
+                content: new OA\MediaType\Json(
+                    properties: [
+                        'ok' => new OA\Schema(type: 'boolean', example: true),
+                        'status_code' => new OA\Schema(type: 'integer', example: 200),
+                        'message' => new OA\Schema(type: 'string', example: 'Password changed successfully.'),
+                        'data' => new OA\Schema(type: 'object', nullable: true, example: null),
+                        'meta' => new OA\Schema(type: 'object', example: []),
+                    ],
+                ),
+            ),
+            new OA\Response(
+                response: 401,
+                description: 'Unauthenticated.',
+                content: new OA\MediaType\Json(ref: '#/components/schemas/ErrorResponse'),
+            ),
+            new OA\Response(
+                response: 422,
+                description: 'Validation error or password already used.',
+                content: new OA\MediaType\Json(ref: '#/components/schemas/ErrorResponse'),
+            ),
+        ],
+    )]
+    public function changeOwnPassword(Request $request): SuccessResponse
+    {
+        $validated = $request->validate([
+            'password' => ['required', 'string', 'confirmed', Password::defaults()],
+            'hcaptcha_token' => ['required', 'string', new HCaptcha],
+        ]);
+
+        $this->authService->changePassword([
+            'username' => $request->user()->user_name,
+            'password' => $validated['password'],
+        ]);
+
+        return SuccessResponse::make(message: 'Password changed successfully.');
+    }
+
+    #[OA\Operation\Post(
         path: '/api/auth/logout',
         operationId: 'authLogout',
         tags: ['Auth'],

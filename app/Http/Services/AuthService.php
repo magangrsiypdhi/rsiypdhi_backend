@@ -52,6 +52,11 @@ class AuthService
 
             $this->recordLogin($user, $ip);
 
+            $user->passwordHistories()->create([
+                'password' => $passwordHash,
+                'modidate' => now(),
+            ]);
+
             return $user;
         });
     }
@@ -159,13 +164,30 @@ class AuthService
             );
         }
 
-        $user->forceFill([
-            'password' => $this->passwordHasher->hash($data['password']),
-            'md5' => null,
-            'password_date' => now(),
-            'change_password' => '0',
-            'lock_status' => '0',
-        ])->save();
+        $passwordHash = $this->passwordHasher->hash($data['password']);
+
+        if ($this->usesPreviousPassword($user, $data['password'], $passwordHash)) {
+            throw ServiceException::make(
+                message: 'Password baru tidak boleh sama dengan password sebelumnya.',
+                statusCode: 422,
+                errors: ['password' => ['Password baru tidak boleh sama dengan password sebelumnya.']],
+            );
+        }
+
+        DB::transaction(function () use ($user, $passwordHash): void {
+            $user->forceFill([
+                'password' => $passwordHash,
+                'md5' => null,
+                'password_date' => now(),
+                'change_password' => '0',
+                'lock_status' => '0',
+            ])->save();
+
+            $user->passwordHistories()->create([
+                'password' => $passwordHash,
+                'modidate' => now(),
+            ]);
+        });
 
         Cache::forget($this->attemptKey($data['username']));
 
@@ -214,6 +236,44 @@ class AuthService
 
         // Some legacy rows store the MD5 digest directly in the password column.
         return filled($user->password) && hash_equals(mb_strtolower($user->password), $digest);
+    }
+
+    /**
+     * Determine whether the plain password matches the current or any previous password.
+     */
+    private function usesPreviousPassword(User $user, string $plain, string $newHash): bool
+    {
+        if ($this->isSdmwsHash($user->password)) {
+            if (hash_equals($user->password, $newHash)) {
+                return true;
+            }
+        } elseif ($this->passwordMatches($user, $plain)) {
+            return true;
+        }
+
+        foreach ($user->passwordHistories()->get() as $history) {
+            if ($this->isBcryptHash($history->password)) {
+                if (Hash::check($plain, $history->password)) {
+                    return true;
+                }
+
+                continue;
+            }
+
+            if ($this->isMd5Hash($history->password)) {
+                if (hash_equals(mb_strtolower($history->password), md5($plain))) {
+                    return true;
+                }
+
+                continue;
+            }
+
+            if (hash_equals($history->password, $newHash)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

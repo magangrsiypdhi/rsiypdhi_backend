@@ -118,6 +118,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Get the password histories for the user.
+     */
+    public function passwordHistories(): HasMany
+    {
+        return $this->hasMany(RsHistoryPassword::class, 'user_id', 'user_id');
+    }
+
+    /**
      * Get the login histories for the user.
      */
     public function logLogins(): HasMany

@@ -12,6 +12,7 @@ Route::prefix('auth')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/current-user', [AuthController::class, 'currentUser']);
         Route::post('/logout', [AuthController::class, 'logout']);
+        Route::post('/ganti-password', [AuthController::class, 'changeOwnPassword']);
     });
 });
 

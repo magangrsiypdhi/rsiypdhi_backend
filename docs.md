@@ -97,6 +97,7 @@ routes/
 - Login masih mendukung fallback bcrypt dan MD5 legacy. Setelah login berhasil, hash legacy otomatis di-upgrade ke hash SDMWS jika layanan tersedia.
 - Akun terkunci setelah 3 percobaan login gagal (counter disimpan di cache, lalu `lock_status = 1`).
 - Login sukses mengisi `login_status` dan `last_login`, serta mencatat log ke `rs_log_login`.
+- Riwayat password disimpan di `rs_history_password` (`user_id`, `password`, `modidate`). Registrasi langsung menyimpan password awal sebagai history pertama, dan setiap perubahan password menambah entry baru. Password yang sama dengan password saat ini atau history sebelumnya ditolak.
 - Otorisasi memakai `rs_user.group_id` yang mengarah ke tabel `rs_group`.
 - Akses menu per group dapat dipetakan melalui tabel pivot `rs_group_menu` (`group_id`, `menu_id`).
 - Middleware `role` (`EnsureUserHasRole`) membatasi route berdasarkan `group_id`, contoh pemakaian: `role:admin,dokter,perawat`.
@@ -121,8 +122,9 @@ Base URL: `http://localhost:8000/api`
 | Method | Endpoint | Auth | Keterangan |
 | --- | --- | --- | --- |
 | POST | `/auth/register` | - | Registrasi user |
-| POST | `/auth/login` | - | Login + reCAPTCHA |
-| POST | `/auth/change-password` | - | Ubah password |
+| POST | `/auth/login` | - | Login + hCaptcha |
+| POST | `/auth/change-password` | - | Ubah password berdasarkan username (lupa password) |
+| POST | `/auth/ganti-password` | sanctum | Ubah password user yang sedang login |
 | GET | `/auth/current-user` | sanctum | User aktif + group/roles |
 | POST | `/auth/logout` | sanctum | Logout |
 
