@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('auth')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
     Route::post('/login', [AuthController::class, 'login']);
-    Route::post('/change-password', [AuthController::class, 'changePassword']);
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/current-user', [AuthController::class, 'currentUser']);

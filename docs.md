@@ -123,7 +123,6 @@ Base URL: `http://localhost:8000/api`
 | --- | --- | --- | --- |
 | POST | `/auth/register` | - | Registrasi user |
 | POST | `/auth/login` | - | Login + hCaptcha |
-| POST | `/auth/change-password` | - | Ubah password berdasarkan username (lupa password) |
 | POST | `/auth/ganti-password` | sanctum | Ubah password user yang sedang login |
 | GET | `/auth/current-user` | sanctum | User aktif + group/roles |
 | POST | `/auth/logout` | sanctum | Logout |

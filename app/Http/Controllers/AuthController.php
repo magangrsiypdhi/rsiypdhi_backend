@@ -144,59 +144,6 @@ class AuthController extends Controller
     }
 
     #[OA\Operation\Post(
-        path: '/api/auth/change-password',
-        operationId: 'authChangePassword',
-        tags: ['Auth'],
-        summary: 'Change password',
-        description: 'Changes the password for the given username without requiring approval. The username column is unique, so it identifies a single user.',
-        requestBody: new OA\RequestBody(
-            required: true,
-            content: new OA\MediaType\Json(
-                required: ['username', 'password', 'password_confirmation', 'hcaptcha_token'],
-                properties: [
-                    'username' => new OA\Schema(type: 'string', example: 'jane'),
-                    'password' => new OA\Schema(type: 'string', format: 'password', example: 'NewPassword123!'),
-                    'password_confirmation' => new OA\Schema(type: 'string', format: 'password', example: 'NewPassword123!'),
-                    'hcaptcha_token' => new OA\Schema(type: 'string', example: 'hcaptcha-token'),
-                ],
-            ),
-        ),
-        responses: [
-            new OA\Response(
-                response: 200,
-                description: 'Password changed successfully.',
-                content: new OA\MediaType\Json(
-                    properties: [
-                        'ok' => new OA\Schema(type: 'boolean', example: true),
-                        'status_code' => new OA\Schema(type: 'integer', example: 200),
-                        'message' => new OA\Schema(type: 'string', example: 'Password changed successfully.'),
-                        'data' => new OA\Schema(type: 'object', nullable: true, example: null),
-                        'meta' => new OA\Schema(type: 'object', example: []),
-                    ],
-                ),
-            ),
-            new OA\Response(
-                response: 422,
-                description: 'Validation error or unknown username.',
-                content: new OA\MediaType\Json(ref: '#/components/schemas/ErrorResponse'),
-            ),
-        ],
-    )]
-    public function changePassword(Request $request): SuccessResponse
-    {
-        $validated = $request->validate([
-            'username' => ['required', 'string', Rule::exists('rs_user', 'user_name')],
-            'password' => ['required', 'string', 'confirmed', Password::defaults()],
-            'hcaptcha_token' => ['required', 'string', new HCaptcha],
-        ]);
-
-        $this->authService->changePassword($validated);
-        $request->session()->invalidate();
-
-        return SuccessResponse::make(message: 'Password changed successfully.');
-    }
-
-    #[OA\Operation\Post(
         path: '/api/auth/ganti-password',
         operationId: 'authChangeOwnPassword',
         tags: ['Auth'],
@@ -251,6 +198,10 @@ class AuthController extends Controller
             'username' => $request->user()->user_name,
             'password' => $validated['password'],
         ]);
+
+        // // logout via frontend
+        // $request->session()->invalidate();
+        // $request->session()->regenerateToken();
 
         return SuccessResponse::make(message: 'Password changed successfully.');
     }
@@ -323,8 +274,10 @@ class AuthController extends Controller
     )]
     public function currentUser(Request $request): SuccessResponse
     {
+        $user = $request->user();
+
         return SuccessResponse::make(
-            data: $request->user()->load('group'),
+            data: $user,
             message: 'User retrieved successfully.',
         );
     }
