@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
             GroupSeeder::class,
             UserSeeder::class,
             RsMenuSeeder::class,
+            GroupMenuSeeder::class,
         ]);
     }
 }

@@ -9,11 +9,6 @@ use Illuminate\Support\Facades\Log;
 
 class SdmwsPasswordHasher
 {
-    /**
-     * Hash a plain password using the SDMWS encryption service.
-     *
-     * @throws ServiceException
-     */
     public function hash(string $plain): string
     {
         try {
@@ -51,15 +46,5 @@ class SdmwsPasswordHasher
         }
 
         return $hash;
-    }
-
-    /**
-     * Compare a plain password with a hash from the SDMWS service.
-     *
-     * @throws ServiceException
-     */
-    public function check(string $plain, string $hash): bool
-    {
-        return hash_equals($hash, $this->hash($plain));
     }
 }

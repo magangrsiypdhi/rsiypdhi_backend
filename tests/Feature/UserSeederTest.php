@@ -61,5 +61,40 @@ class UserSeederTest extends TestCase
                 'password' => '20445520820448522620452522220447521110008',
             ]);
         }
+
+        $this->assertDatabaseHas('rs_user', [
+            'user_id' => 'agus',
+            'group_id' => 'rinap',
+            'user_name' => 'Agus',
+            'password' => '20445520820448522620452522220447521110008',
+            'login_status' => '1',
+            'last_login' => '2024-05-18 19:59:45',
+            'lock_status' => '1',
+            'change_password' => '1',
+            'password_date' => '2017-09-29 09:04:51',
+            'modiby' => 'agus',
+            'md5' => null,
+        ]);
+
+        $this->assertDatabaseHas('rs_user', [
+            'user_id' => 'ok_agus',
+            'group_id' => 'rjalan',
+            'user_name' => 'Agus',
+            'password' => '20445520820448522620452522220447521110008',
+            'login_status' => '1',
+            'last_login' => '2024-05-18 19:59:45',
+            'lock_status' => '1',
+            'change_password' => '1',
+            'password_date' => '2017-07-26 07:59:14',
+            'modiby' => 'nashrul',
+            'md5' => null,
+        ]);
+
+        foreach (User::query()->whereIn('user_id', ['agus', 'ok_agus'])->get() as $user) {
+            $this->assertDatabaseHas('rs_history_password', [
+                'user_id' => $user->user_id,
+                'password' => '20445520820448522620452522220447521110008',
+            ]);
+        }
     }
 }

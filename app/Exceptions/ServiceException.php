@@ -10,9 +10,6 @@ use Throwable;
 
 class ServiceException extends Exception implements Responsable
 {
-    /**
-     * @param  array<string, array<int, string>>  $errors
-     */
     public function __construct(
         string $message = 'Service error.',
         public int $statusCode = 400,
@@ -22,9 +19,6 @@ class ServiceException extends Exception implements Responsable
         parent::__construct($message, $statusCode, $previous);
     }
 
-    /**
-     * @param  array<string, array<int, string>>  $errors
-     */
     public static function make(
         string $message = 'Service error.',
         int $statusCode = 400,
@@ -33,9 +27,6 @@ class ServiceException extends Exception implements Responsable
         return new self($message, $statusCode, $errors);
     }
 
-    /**
-     * Create an HTTP response that represents the object.
-     */
     public function toResponse($request): JsonResponse
     {
         return ErrorResponse::make(

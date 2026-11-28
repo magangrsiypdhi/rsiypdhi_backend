@@ -1,6 +1,7 @@
 <?php
 
-use App\Http\Middleware\EnsureUserHasRole;
+use App\Http\Middleware\EnsureUser;
+use App\Http\Middleware\EnsureUserHasGroups;
 use App\Http\Responses\ErrorResponse;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -15,12 +16,15 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
         $middleware->alias([
-            'role' => EnsureUserHasRole::class,
+            'currentUserMiddleware' => EnsureUser::class,
+            'groupsMiddleware' => EnsureUserHasGroups::class,
         ]);
     })
+
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),

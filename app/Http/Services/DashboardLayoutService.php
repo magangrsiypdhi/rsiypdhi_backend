@@ -2,20 +2,23 @@
 
 namespace App\Http\Services;
 
+use App\Models\GroupMenu;
 use App\Models\RsMenu;
 
 class DashboardLayoutService
 {
-    /**
-     * Get the active menus, optionally formatted as a tree.
-     *
-     * @return array<int, array<string, mixed>>
-     */
-    public function getMenuListItems(string $formatter = 'tree'): array
+    public function getMenuListItems(mixed $currentUser, string $formatter = 'tree'): array
     {
+
+        $userGroupIds = array_map(fn ($group) => $group['id'], $currentUser['groups']);
+
+        $rsGroupMenuIds = GroupMenu::query()
+            ->whereIn('group_id', $userGroupIds)
+            ->pluck('menu_id')
+            ->toArray();
+
         $menuList = RsMenu::query()
-            ->where('active_status', '=', 1)
-            ->orderBy('menu_no')
+            ->whereIn('menu_id', $rsGroupMenuIds)
             ->get([
                 'menu_id', 'menu_name', 'parent_menu', 'menu_form', 'menu_url', 'menu_no', 'menu_image',
                 'menu_level', 'active_status', 'dir', 'setting_user',
@@ -26,29 +29,18 @@ class DashboardLayoutService
             return $menuList;
         }
 
-        return $this->parseDashboardMenu($menuList);
-    }
-
-    /**
-     * Build the menu tree from parent_menu references.
-     *
-     * @param  array<int, array<string, mixed>>  $data
-     * @return array<int, array<string, mixed>>
-     */
-    private function parseDashboardMenu(array $data): array
-    {
         $menuMap = [];
         $childrenMap = [];
         $rootIds = [];
 
-        foreach ($data as $item) {
+        foreach ($menuList as $item) {
             $item['children'] = [];
 
             $menuMap[$item['menu_id']] = $item;
             $childrenMap[$item['menu_id']] = [];
         }
 
-        foreach ($data as $item) {
+        foreach ($menuList as $item) {
             $menuId = $item['menu_id'];
             $parentId = $item['parent_menu'];
 

@@ -15,7 +15,9 @@ class DashboardLayoutController
     public function menuListItems(Request $request): SuccessResponse
     {
         $formatter = $request->input('formatter', 'tree');
-        $data = $this->dashboardLayoutServive->getMenuListItems($formatter);
+
+        $currentUser = $request->attributes->get('currentUser');
+        $data = $this->dashboardLayoutServive->getMenuListItems($currentUser, $formatter);
 
         return SuccessResponse::make(
             data: $data,

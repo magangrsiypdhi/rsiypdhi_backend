@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\GroupName;
+use App\Models\RsHistoryPassword;
 use App\Models\User;
 use Database\Seeders\GroupSeeder;
 use GuzzleHttp\Promise\PromiseInterface;
@@ -75,12 +76,12 @@ class AuthTest extends TestCase
     /**
      * Build a valid login payload.
      *
-     * @return array{username: string, password: string, hcaptcha_token: string}
+     * @return array{user_id: string, password: string, hcaptcha_token: string}
      */
-    private function loginPayload(string $username, string $password = 'Password123!'): array
+    private function loginPayload(string $userId, string $password = 'Password123!'): array
     {
         return [
-            'username' => $username,
+            'user_id' => $userId,
             'password' => $password,
             'hcaptcha_token' => 'test-hcaptcha-token',
         ];
@@ -121,7 +122,7 @@ class AuthTest extends TestCase
             && $request['value'] === 'Password123!');
 
         $this->assertDatabaseHas('rs_log_login', [
-            'username' => 'jane',
+            'username' => $user->user_id,
             'ip_address' => '127.0.0.1',
         ]);
     }
@@ -184,13 +185,13 @@ class AuthTest extends TestCase
 
         $this->withHeader('User-Agent', 'AuthTestAgent');
 
-        $response = $this->postJson('/api/auth/login', $this->loginPayload($user->user_name));
+        $response = $this->postJson('/api/auth/login', $this->loginPayload($user->user_id));
 
         $response->assertOk()
             ->assertJsonPath('ok', true)
             ->assertJsonPath('status_code', 200)
             ->assertJsonPath('message', 'Logged in successfully.')
-            ->assertJsonPath('data.id', $user->id)
+            ->assertJsonPath('data.id', $user->user_id)
             ->assertJsonPath('data.roles.0.slug', GroupName::Dokter->value);
 
         $this->assertAuthenticatedAs($user);
@@ -204,9 +205,27 @@ class AuthTest extends TestCase
             && $request['value'] === 'Password123!');
 
         $this->assertDatabaseHas('rs_log_login', [
-            'username' => $user->user_name,
+            'username' => $user->user_id,
             'ip_address' => '127.0.0.1',
         ]);
+    }
+
+    public function test_user_can_login_with_legacy_md5_password(): void
+    {
+        $this->fakeHCaptchaVerification();
+
+        $user = User::factory()->create([
+            'password' => md5('Password123!'),
+            'md5' => null,
+        ]);
+
+        $this->postJson('/api/auth/login', $this->loginPayload($user->user_id))
+            ->assertOk()
+            ->assertJsonPath('data.id', $user->user_id);
+
+        $this->assertAuthenticatedAs($user);
+
+        $this->assertSame(hash('sha256', 'Password123!'), $user->refresh()->password);
     }
 
     public function test_user_can_login_with_sdmws_password_hash(): void
@@ -218,9 +237,9 @@ class AuthTest extends TestCase
             'md5' => null,
         ]);
 
-        $this->postJson('/api/auth/login', $this->loginPayload($user->user_name))
+        $this->postJson('/api/auth/login', $this->loginPayload($user->user_id))
             ->assertOk()
-            ->assertJsonPath('data.id', $user->id);
+            ->assertJsonPath('data.id', $user->user_id);
 
         $this->assertAuthenticatedAs($user);
 
@@ -237,10 +256,10 @@ class AuthTest extends TestCase
             'md5' => null,
         ]);
 
-        $this->postJson('/api/auth/login', $this->loginPayload($user->user_name, 'wrong-password'))
+        $this->postJson('/api/auth/login', $this->loginPayload($user->user_id, 'wrong-password'))
             ->assertUnprocessable()
             ->assertJsonPath('ok', false)
-            ->assertJsonPath('message', 'Username atau password salah.');
+            ->assertJsonPath('message', 'User ID atau password salah.');
 
         $this->assertGuest('web');
     }
@@ -257,7 +276,7 @@ class AuthTest extends TestCase
 
         $user = User::factory()->create(['password' => Hash::make('Password123!')]);
 
-        $this->postJson('/api/auth/login', $this->loginPayload($user->user_name))
+        $this->postJson('/api/auth/login', $this->loginPayload($user->user_id))
             ->assertUnprocessable()
             ->assertJsonPath('ok', false)
             ->assertJsonPath('status_code', 422)
@@ -271,17 +290,17 @@ class AuthTest extends TestCase
     {
         $this->fakeHCaptchaVerification();
 
-        User::factory()->create(['user_name' => 'jane']);
+        $user = User::factory()->create(['user_name' => 'jane']);
 
         $response = $this->postJson(
             '/api/auth/login',
-            $this->loginPayload('jane', 'wrong-password'),
+            $this->loginPayload($user->user_id, 'wrong-password'),
         );
 
         $response->assertUnprocessable()
             ->assertJsonPath('ok', false)
             ->assertJsonPath('status_code', 422)
-            ->assertJsonPath('message', 'Username atau password salah.')
+            ->assertJsonPath('message', 'User ID atau password salah.')
             ->assertJsonPath('errors', []);
 
         $this->assertGuest('web');
@@ -292,32 +311,32 @@ class AuthTest extends TestCase
     {
         $this->fakeHCaptchaVerification();
 
-        User::factory()->create([
+        $user = User::factory()->create([
             'user_name' => 'jane',
             'password' => Hash::make('Password123!'),
         ]);
 
-        $unknownUsername = $this->postJson(
+        $unknownUser = $this->postJson(
             '/api/auth/login',
             $this->loginPayload('missing', 'Password123!'),
         );
 
         $wrongPassword = $this->postJson(
             '/api/auth/login',
-            $this->loginPayload('jane', 'wrong-password'),
+            $this->loginPayload($user->user_id, 'wrong-password'),
         );
 
-        $unknownUsername->assertUnprocessable()
+        $unknownUser->assertUnprocessable()
             ->assertJsonPath('ok', false)
             ->assertJsonPath('status_code', 422)
-            ->assertJsonPath('message', 'Username atau password salah.');
+            ->assertJsonPath('message', 'User ID atau password salah.');
 
         $wrongPassword->assertUnprocessable()
             ->assertJsonPath('ok', false)
             ->assertJsonPath('status_code', 422)
-            ->assertJsonPath('message', 'Username atau password salah.');
+            ->assertJsonPath('message', 'User ID atau password salah.');
 
-        $this->assertSame($unknownUsername->json('message'), $wrongPassword->json('message'));
+        $this->assertSame($unknownUser->json('message'), $wrongPassword->json('message'));
         $this->assertGuest('web');
     }
 
@@ -333,25 +352,25 @@ class AuthTest extends TestCase
         foreach (range(1, 2) as $attempt) {
             $this->postJson(
                 '/api/auth/login',
-                $this->loginPayload('perawat', 'wrong-password'),
+                $this->loginPayload($user->user_id, 'wrong-password'),
             )->assertUnprocessable()
-                ->assertJsonPath('message', 'Username atau password salah.');
+                ->assertJsonPath('message', 'User ID atau password salah.');
         }
 
         $this->postJson(
             '/api/auth/login',
-            $this->loginPayload('perawat', 'wrong-password'),
+            $this->loginPayload($user->user_id, 'wrong-password'),
         )->assertStatus(423)
             ->assertJsonPath('ok', false)
             ->assertJsonPath('status_code', 423)
             ->assertJsonPath('message', 'Akun Anda terkunci karena terlalu banyak percobaan login.')
-            ->assertJsonPath('errors.username.0', 'Akun Anda terkunci karena terlalu banyak percobaan login.');
+            ->assertJsonPath('errors.user_id.0', 'Akun Anda terkunci karena terlalu banyak percobaan login.');
 
         $this->assertSame('1', $user->refresh()->lock_status);
 
         $this->postJson(
             '/api/auth/login',
-            $this->loginPayload('perawat'),
+            $this->loginPayload($user->user_id),
         )->assertStatus(423)
             ->assertJsonPath('message', 'Akun Anda terkunci karena terlalu banyak percobaan login.');
 
@@ -368,7 +387,7 @@ class AuthTest extends TestCase
             'password' => Hash::make('Password123!'),
         ]);
 
-        $this->postJson('/api/auth/login', $this->loginPayload('jane'))
+        $this->postJson('/api/auth/login', $this->loginPayload($user->user_id))
             ->assertOk();
 
         $user->refresh();
@@ -377,12 +396,28 @@ class AuthTest extends TestCase
         $this->assertNotNull($user->last_login);
     }
 
+    public function test_login_requires_user_id_instead_of_username(): void
+    {
+        $this->fakeHCaptchaVerification();
+
+        $this->postJson('/api/auth/login', [
+            'username' => 'jane',
+            'password' => 'Password123!',
+            'hcaptcha_token' => 'test-hcaptcha-token',
+        ])->assertUnprocessable()
+            ->assertJsonPath('ok', false)
+            ->assertJsonPath('status_code', 422)
+            ->assertJsonStructure(['errors' => ['user_id']]);
+
+        $this->assertGuest('web');
+    }
+
     public function test_login_requires_hcaptcha_token(): void
     {
         $user = User::factory()->create(['password' => Hash::make('Password123!')]);
 
         $this->postJson('/api/auth/login', [
-            'username' => $user->user_name,
+            'user_id' => $user->user_id,
             'password' => 'Password123!',
         ])->assertUnprocessable()
             ->assertJsonPath('ok', false)
@@ -401,7 +436,7 @@ class AuthTest extends TestCase
 
         $user = User::factory()->create(['password' => Hash::make('Password123!')]);
 
-        $this->postJson('/api/auth/login', $this->loginPayload($user->user_name))
+        $this->postJson('/api/auth/login', $this->loginPayload($user->user_id))
             ->assertUnprocessable()
             ->assertJsonPath('ok', false)
             ->assertJsonPath('status_code', 422)
@@ -469,7 +504,8 @@ class AuthTest extends TestCase
             'md5' => null,
         ]);
 
-        $user->passwordHistories()->create([
+        RsHistoryPassword::create([
+            'user_id' => $user->user_id,
             'password' => hash('sha256', 'OldPassword123!'),
             'modidate' => now(),
         ]);
@@ -506,7 +542,8 @@ class AuthTest extends TestCase
             'md5' => null,
         ]);
 
-        $user->passwordHistories()->create([
+        RsHistoryPassword::create([
+            'user_id' => $user->user_id,
             'password' => hash('sha256', 'OldPassword123!'),
             'modidate' => now(),
         ]);
@@ -541,7 +578,7 @@ class AuthTest extends TestCase
 
         $user = User::factory()->create(['password' => Hash::make('Password123!')]);
 
-        $this->postJson('/api/auth/login', $this->loginPayload($user->user_name))->assertOk();
+        $this->postJson('/api/auth/login', $this->loginPayload($user->user_id))->assertOk();
 
         $this->postJson('/api/auth/logout')
             ->assertOk()
@@ -581,7 +618,22 @@ class AuthTest extends TestCase
             ->assertOk()
             ->assertJsonPath('ok', true)
             ->assertJsonPath('status_code', 200)
-            ->assertJsonPath('data.id', $user->id)
-            ->assertJsonPath('data.roles.0.slug', 'dokter');
+            ->assertJsonPath('data.user_id', $user->user_id)
+            ->assertJsonPath('data.user_name', $user->user_name)
+            ->assertJsonPath('data.groups.0.id', GroupName::Dokter->value)
+            ->assertJsonPath('data.groups.0.name', 'Dokter');
+    }
+
+    public function test_authenticated_user_without_group_has_empty_groups(): void
+    {
+        $user = User::factory()->create(['group_id' => null]);
+
+        $this->actingAs($user)
+            ->getJson('/api/auth/current-user')
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('status_code', 200)
+            ->assertJsonPath('data.user_id', $user->user_id)
+            ->assertJsonPath('data.groups', []);
     }
 }

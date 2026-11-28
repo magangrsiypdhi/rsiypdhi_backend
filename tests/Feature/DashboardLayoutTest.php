@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Enums\GroupName;
+use App\Models\GroupMenu;
 use App\Models\RsMenu;
 use App\Models\User;
+use Database\Seeders\GroupMenuSeeder;
 use Database\Seeders\GroupSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -19,6 +21,7 @@ class DashboardLayoutTest extends TestCase
 
         $this->seed(GroupSeeder::class);
         $this->seedMenus();
+        $this->seed(GroupMenuSeeder::class);
     }
 
     private function seedMenus(): void
@@ -53,15 +56,16 @@ class DashboardLayoutTest extends TestCase
             ->assertUnauthorized();
     }
 
-    public function test_user_without_group_is_forbidden(): void
+    public function test_user_without_group_receives_empty_menu_list(): void
     {
         $user = User::factory()->create(['group_id' => null]);
 
         $this->actingAs($user)
             ->getJson('/api/dashboard/layout/menu-items?formatter=tree')
-            ->assertForbidden()
-            ->assertJsonPath('ok', false)
-            ->assertJsonPath('status_code', 403);
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('status_code', 200)
+            ->assertJsonPath('data', []);
     }
 
     public function test_admin_group_can_see_all_root_menus(): void
@@ -100,7 +104,24 @@ class DashboardLayoutTest extends TestCase
         );
     }
 
-    public function test_list_formatter_returns_all_menus_without_role_filtering(): void
+    public function test_menu_list_is_filtered_by_the_user_group(): void
+    {
+        GroupMenu::query()
+            ->where('group_id', GroupName::Dokter->value)
+            ->whereIn('menu_id', ['APO', 'APO01'])
+            ->delete();
+
+        $response = $this->actingAs($this->userWithGroup(GroupName::Dokter))
+            ->getJson('/api/dashboard/layout/menu-items?formatter=tree')
+            ->assertOk();
+
+        $this->assertEqualsCanonicalizing(
+            ['FRO', 'SYS'],
+            collect($response->json('data'))->pluck('menu_id')->all(),
+        );
+    }
+
+    public function test_list_formatter_returns_mapped_menus_without_children(): void
     {
         $response = $this->actingAs($this->userWithGroup(GroupName::Dokter))
             ->getJson('/api/dashboard/layout/menu-items?formatter=list')
