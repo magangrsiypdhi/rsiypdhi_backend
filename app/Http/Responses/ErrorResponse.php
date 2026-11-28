@@ -13,18 +13,12 @@ use Throwable;
 
 class ErrorResponse implements Responsable
 {
-    /**
-     * Create a new error response instance.
-     */
     public function __construct(
         public int $statusCode = 500,
         public string $message = 'Server Error.',
         public array $errors = [],
     ) {}
 
-    /**
-     * Create a new error response instance.
-     */
     public static function make(
         int $statusCode = 500,
         string $message = 'Server Error.',
@@ -33,9 +27,6 @@ class ErrorResponse implements Responsable
         return new static($statusCode, $message, $errors);
     }
 
-    /**
-     * Create an error response from the given exception.
-     */
     public static function from(Throwable $e): static
     {
         return match (true) {
@@ -64,9 +55,6 @@ class ErrorResponse implements Responsable
         };
     }
 
-    /**
-     * Create an HTTP response that represents the object.
-     */
     public function toResponse($request): JsonResponse
     {
         return response()->json([

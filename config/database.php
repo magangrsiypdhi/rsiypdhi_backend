@@ -42,6 +42,9 @@ return [
             'journal_mode' => null,
             'synchronous' => null,
             'transaction_mode' => 'DEFERRED',
+            'options' => [
+                PDO::ATTR_CASE => PDO::CASE_LOWER,
+            ],
         ],
 
         'mysql' => [
@@ -112,6 +115,9 @@ return [
             'prefix_indexes' => true,
             'encrypt' => env('DB_ENCRYPT', 'yes'),
             'trust_server_certificate' => env('DB_TRUST_SERVER_CERTIFICATE', 'false'),
+            'options' => [
+                PDO::ATTR_CASE => PDO::CASE_LOWER,
+            ],
         ],
 
     ],

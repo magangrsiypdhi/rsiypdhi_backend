@@ -36,7 +36,7 @@ class RsLogLogin extends Model
      */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'username', 'user_name');
+        return $this->belongsTo(User::class, 'username', 'user_id');
     }
 
     /**

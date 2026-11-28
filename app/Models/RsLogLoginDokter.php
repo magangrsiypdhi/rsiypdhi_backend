@@ -2,14 +2,11 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\HasUppercaseUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class RsLogLoginDokter extends Model
 {
-    use HasUppercaseUuids;
-
     /**
      * The table associated with the model.
      *
@@ -29,14 +26,14 @@ class RsLogLoginDokter extends Model
      *
      * @var bool
      */
-    public $incrementing = false;
+    public $incrementing = true;
 
     /**
      * The "type" of the primary key ID.
      *
      * @var string
      */
-    protected $keyType = 'string';
+    protected $keyType = 'int';
 
     /**
      * Indicates if the model should be timestamped.

@@ -8,12 +8,8 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
-class Recaptcha implements ValidationRule
+class HCaptcha implements ValidationRule
 {
-    public function __construct(
-        protected string $action,
-    ) {}
-
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         if (! is_string($value) || $value === '') {
@@ -25,13 +21,14 @@ class Recaptcha implements ValidationRule
         try {
             $response = Http::asForm()
                 ->timeout(5)
-                ->post('https://www.google.com/recaptcha/api/siteverify', [
-                    'secret' => config('services.recaptcha.secret_key'),
+                ->post('https://api.hcaptcha.com/siteverify', [
+                    'secret' => config('services.hcaptcha.secret_key'),
+                    'sitekey' => config('services.hcaptcha.site_key'),
                     'response' => $value,
                     'remoteip' => request()->ip(),
                 ]);
         } catch (ConnectionException $e) {
-            Log::warning('reCAPTCHA verification unavailable', ['error' => $e->getMessage()]);
+            Log::warning('hCaptcha verification unavailable', ['error' => $e->getMessage()]);
             $fail('We could not verify the request. Please try again.');
 
             return;
@@ -39,14 +36,8 @@ class Recaptcha implements ValidationRule
 
         $result = $response->json();
 
-        $passed = ($result['success'] ?? false) === true
-            && ($result['action'] ?? null) === $this->action
-            && ($result['score'] ?? 0) >= config('services.recaptcha.min_score');
-
-        if (! $passed) {
-            Log::info('reCAPTCHA rejected', [
-                'action' => $result['action'] ?? null,
-                'score' => $result['score'] ?? null,
+        if (($result['success'] ?? false) !== true) {
+            Log::info('hCaptcha rejected', [
                 'errors' => $result['error-codes'] ?? [],
             ]);
 

@@ -2,84 +2,98 @@
 
 namespace App\Http\Services;
 
-use App\Enums\RoleName;
+use App\Enums\GroupName;
 use App\Exceptions\ServiceException;
-use App\Models\Role;
+use App\Models\RsHistoryPassword;
 use App\Models\RsLogLogin;
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class AuthService
 {
-    /**
-     * Maximum number of failed login attempts before the account is locked.
-     */
     private const MAX_ATTEMPTS = 3;
 
-    /**
-     * Number of minutes a failed login attempt is remembered.
-     */
     private const ATTEMPT_WINDOW_MINUTES = 15;
 
-    /**
-     * Register a new user with the default roles.
-     *
-     * @param  array{username: string, password: string}  $data
-     */
+    public function __construct(
+        private readonly SdmwsPasswordHasher $passwordHasher,
+    ) {}
+
     public function register(array $data, ?string $ip = null, ?string $userAgent = null): User
     {
-        return DB::transaction(function () use ($data, $ip): User {
+        $passwordHash = $this->passwordHasher->hash($data['password']);
+
+        return DB::transaction(function () use ($data, $ip, $passwordHash): User {
             $user = User::create([
+                'user_id' => strtoupper(Str::random(20)),
                 'user_name' => $data['username'],
-                'group_id' => RoleName::defaults()[0]->value,
-                'password' => $data['password'],
+                'group_id' => GroupName::defaults()[0]->value,
+                'password' => $passwordHash,
                 'login_status' => '0',
                 'lock_status' => '0',
                 'change_password' => '0',
                 'password_date' => now(),
                 'user_rule' => '1111',
-                'md5' => md5($data['password']),
+                'md5' => null,
             ]);
 
-            $user->roles()->attach(
-                Role::query()
-                    ->whereIn('name', RoleName::defaults())
-                    ->pluck('id')
-                    ->all(),
-            );
+            RsLogLogin::create([
+                'username' => $user->user_id,
+                'jam_login' => now(),
+                'versi_simrs' => config('app.version', '1.0.0'),
+                'ip_address' => $ip,
+            ]);
 
-            $this->recordLogin($user, $ip);
+            RsHistoryPassword::create([
+                'user_id' => $user->user_id,
+                'password' => $passwordHash,
+                'modidate' => now(),
+            ]);
 
             return $user;
         });
     }
 
-    /**
-     * Attempt to authenticate the user.
-     *
-     * The account is locked once the user reaches the maximum number of
-     * failed login attempts.
-     *
-     * @param  array{username: string, password: string}  $credentials
-     *
-     * @throws ServiceException
-     */
     public function login(array $credentials, bool $remember = false, ?string $ip = null, ?string $userAgent = null): User
     {
         $user = User::query()
-            ->where('user_name', $credentials['username'])
+            ->where('user_id', $credentials['user_id'])
             ->first();
 
-        if ($user?->isLocked()) {
-            throw $this->lockedException();
+        if ($user && in_array(strtolower((string) $user->lock_status), ['1', 'true', 'locked', 'y'], true)) {
+            throw ServiceException::make(
+                message: 'Akun Anda terkunci karena terlalu banyak percobaan login.',
+                statusCode: 423,
+                errors: ['user_id' => ['Akun Anda terkunci karena terlalu banyak percobaan login.']],
+            );
         }
 
-        $attemptKey = $this->attemptKey($credentials['username']);
+        $attemptKey = 'login-attempts:'.mb_strtolower($credentials['user_id']);
 
-        if (! $user || ! $this->passwordMatches($user, $credentials['password'])) {
+        $storedPassword = $user?->password;
+        $isBcryptHash = is_string($storedPassword) && preg_match('/^\$2[aby]\$/', $storedPassword) === 1;
+        $isMd5Hash = is_string($storedPassword) && preg_match('/^[a-f0-9]{32}$/i', $storedPassword) === 1;
+        $isSdmwsHash = is_string($storedPassword) && $storedPassword !== '' && ! $isBcryptHash && ! $isMd5Hash;
+
+        if (! $user) {
+            $passwordMatches = false;
+        } elseif ($isBcryptHash) {
+            $passwordMatches = Hash::check($credentials['password'], $storedPassword);
+        } elseif ($isSdmwsHash) {
+            $passwordMatches = hash_equals($storedPassword, $this->passwordHasher->hash($credentials['password']));
+        } else {
+            $digest = md5($credentials['password']);
+            $passwordMatches = (filled($user->md5) && hash_equals(mb_strtoupper($user->md5), mb_strtoupper($digest)))
+                || (filled($storedPassword) && hash_equals(mb_strtolower($storedPassword), $digest));
+        }
+
+        if (! $user || ! $passwordMatches) {
             if ($user) {
                 $attempts = ((int) Cache::get($attemptKey, 0)) + 1;
                 Cache::put($attemptKey, $attempts, now()->addMinutes(self::ATTEMPT_WINDOW_MINUTES));
@@ -88,12 +102,16 @@ class AuthService
                     $user->forceFill(['lock_status' => '1'])->save();
                     Cache::forget($attemptKey);
 
-                    throw $this->lockedException();
+                    throw ServiceException::make(
+                        message: 'Akun Anda terkunci karena terlalu banyak percobaan login.',
+                        statusCode: 423,
+                        errors: ['user_id' => ['Akun Anda terkunci karena terlalu banyak percobaan login.']],
+                    );
                 }
             }
 
             throw ServiceException::make(
-                message: 'Username atau password salah.',
+                message: 'User ID atau password salah.',
                 statusCode: 422,
             );
         }
@@ -105,70 +123,124 @@ class AuthService
             'last_login' => now(),
         ];
 
-        if (! $this->isBcryptHash($user->password)) {
-            $attributes['password'] = $credentials['password'];
-            $attributes['md5'] = md5($credentials['password']);
+        if (! $isSdmwsHash) {
+            try {
+                $attributes['password'] = $this->passwordHasher->hash($credentials['password']);
+                $attributes['md5'] = null;
+            } catch (ServiceException $exception) {
+                Log::warning('Unable to upgrade legacy password hash.', [
+                    'user_id' => $user->user_id,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
         }
 
         $user->forceFill($attributes)->save();
 
         Auth::guard('web')->login($user, $remember);
 
-        $this->recordLogin($user, $ip);
-
-        return $user;
-    }
-
-    /**
-     * Record a successful login for the user.
-     */
-    private function recordLogin(User $user, ?string $ip): void
-    {
         RsLogLogin::create([
-            'username' => $user->user_name,
+            'username' => $user->user_id,
             'jam_login' => now(),
             'versi_simrs' => config('app.version', '1.0.0'),
             'ip_address' => $ip,
         ]);
-    }
-
-    /**
-     * Change the password for the given username without requiring approval.
-     *
-     * @param  array{username: string, password: string}  $data
-     *
-     * @throws ServiceException
-     */
-    public function changePassword(array $data): User
-    {
-        $user = User::query()
-            ->where('user_name', $data['username'])
-            ->first();
-
-        if (! $user) {
-            throw ServiceException::make(
-                message: 'Username tidak ditemukan.',
-                statusCode: 422,
-                errors: ['username' => ['Username tidak ditemukan.']],
-            );
-        }
-
-        $user->forceFill([
-            'password' => $data['password'],
-            'md5' => md5($data['password']),
-            'password_date' => now(),
-            'change_password' => '0',
-            'lock_status' => '0',
-        ])->save();
-
-        Cache::forget($this->attemptKey($data['username']));
 
         return $user;
     }
 
-    /**
-     * Log the authenticated user out.
-     */
+    public function changeOwnPassword(array $data): User
+    {
+        $user = User::query()
+            ->where('user_id', $data['user_id'])
+            ->first();
+
+        if (! $user) {
+            throw ServiceException::make(
+                message: 'User ID tidak ditemukan.',
+                statusCode: 422,
+                errors: ['user_id' => ['User ID tidak ditemukan.']],
+            );
+        }
+
+        $passwordHash = $this->passwordHasher->hash($data['password']);
+
+        $storedPassword = $user->password;
+        $isBcryptHash = is_string($storedPassword) && preg_match('/^\$2[aby]\$/', $storedPassword) === 1;
+        $isMd5Hash = is_string($storedPassword) && preg_match('/^[a-f0-9]{32}$/i', $storedPassword) === 1;
+        $isSdmwsHash = is_string($storedPassword) && $storedPassword !== '' && ! $isBcryptHash && ! $isMd5Hash;
+
+        if ($isSdmwsHash) {
+            $usedBefore = hash_equals($storedPassword, $passwordHash);
+        } elseif ($isBcryptHash) {
+            $usedBefore = Hash::check($data['password'], $storedPassword);
+        } else {
+            $digest = md5($data['password']);
+            $usedBefore = (filled($user->md5) && hash_equals(mb_strtoupper($user->md5), mb_strtoupper($digest)))
+                || (filled($storedPassword) && hash_equals(mb_strtolower($storedPassword), $digest));
+        }
+
+        if (! $usedBefore) {
+            foreach (RsHistoryPassword::query()->where('user_id', $user->user_id)->get() as $history) {
+                $historyPassword = $history->password;
+
+                if (is_string($historyPassword) && preg_match('/^\$2[aby]\$/', $historyPassword) === 1) {
+                    if (Hash::check($data['password'], $historyPassword)) {
+                        $usedBefore = true;
+
+                        break;
+                    }
+
+                    continue;
+                }
+
+                if (is_string($historyPassword) && preg_match('/^[a-f0-9]{32}$/i', $historyPassword) === 1) {
+                    if (hash_equals(mb_strtolower($historyPassword), md5($data['password']))) {
+                        $usedBefore = true;
+
+                        break;
+                    }
+
+                    continue;
+                }
+
+                if (hash_equals((string) $historyPassword, $passwordHash)) {
+                    $usedBefore = true;
+
+                    break;
+                }
+            }
+        }
+
+        if ($usedBefore) {
+            throw ServiceException::make(
+                message: 'Password baru tidak boleh sama dengan password sebelumnya.',
+                statusCode: 422,
+                errors: ['password' => ['Password baru tidak boleh sama dengan password sebelumnya.']],
+            );
+        }
+
+        DB::transaction(function () use ($user, $passwordHash): void {
+            $user->forceFill([
+                'password' => $passwordHash,
+                'md5' => null,
+                'password_date' => now(),
+                'change_password' => '0',
+                'lock_status' => '0',
+            ])->save();
+
+            RsHistoryPassword::create([
+                'user_id' => $user->user_id,
+                'password' => $passwordHash,
+                'modidate' => now(),
+            ]);
+        });
+
+        Cache::forget('login-attempts:'.mb_strtolower($data['user_id']));
+
+        return $user;
+    }
+
     public function logout(): void
     {
         $user = Auth::guard('web')->user();
@@ -177,7 +249,7 @@ class AuthService
             $user->forceFill(['login_status' => '0'])->save();
 
             RsLogLogin::query()
-                ->where('username', $user->user_name)
+                ->where('username', $user->user_id)
                 ->whereNull('jam_logout')
                 ->latest('jam_login')
                 ->first()
@@ -187,50 +259,27 @@ class AuthService
         Auth::guard('web')->logout();
     }
 
-    /**
-     * Determine whether the plain password matches the stored legacy or bcrypt hash.
-     */
-    private function passwordMatches(User $user, string $plain): bool
+    public function currentUser(Request $request): array
     {
-        if ($this->isBcryptHash($user->password)) {
-            return Hash::check($plain, $user->password);
+        $user = $request->user();
+        if (! $user) {
+            throw ServiceException::make(
+                message: 'Unauthenticated.',
+                statusCode: 401,
+            );
         }
 
-        $digest = md5($plain);
+        $data = $user->attributesToArray();
+        $data['id'] = $user->user_id;
+        $data['username'] = $user->user_name;
+        $data['groups'] = $user->group ? [[
+            'id' => $user->group->group_id,
+            'name' => $user->group->group_name,
+            'description' => $user->group->group_name,
+            'modiby' => $user->group->modiby,
+            'modidate' => $user->group->modidate,
+        ]] : [];
 
-        if (filled($user->md5) && hash_equals(mb_strtoupper($user->md5), mb_strtoupper($digest))) {
-            return true;
-        }
-
-        // Some legacy rows store the MD5 digest directly in the password column.
-        return filled($user->password) && hash_equals(mb_strtolower($user->password), $digest);
-    }
-
-    /**
-     * Determine whether the stored hash is a bcrypt hash.
-     */
-    private function isBcryptHash(?string $hash): bool
-    {
-        return is_string($hash) && preg_match('/^\$2[aby]\$/', $hash) === 1;
-    }
-
-    /**
-     * Build the cache key used to count failed login attempts.
-     */
-    private function attemptKey(string $username): string
-    {
-        return 'login-attempts:'.mb_strtolower($username);
-    }
-
-    /**
-     * Build the exception thrown for a locked account.
-     */
-    private function lockedException(): ServiceException
-    {
-        return ServiceException::make(
-            message: 'Akun Anda terkunci karena terlalu banyak percobaan login.',
-            statusCode: 423,
-            errors: ['username' => ['Akun Anda terkunci karena terlalu banyak percobaan login.']],
-        );
+        return $data;
     }
 }

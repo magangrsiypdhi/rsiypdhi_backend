@@ -2,15 +2,13 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\HasUppercaseUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class RsPasien extends Model
 {
-    use HasUppercaseUuids;
-
     /**
      * The table associated with the model.
      *
@@ -91,6 +89,18 @@ class RsPasien extends Model
     public function opnameTerakhir(): BelongsTo
     {
         return $this->belongsTo(RsPasienOpname::class, 'opname_id_akhir_ranap', 'opname_id');
+    }
+
+    /**
+     * Generate the primary key when it is not provided.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (Model $model): void {
+            if (blank($model->pasien_id)) {
+                $model->pasien_id = strtoupper(Str::random(12));
+            }
+        });
     }
 
     /**

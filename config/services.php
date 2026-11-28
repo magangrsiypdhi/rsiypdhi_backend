@@ -35,10 +35,13 @@ return [
         ],
     ],
 
-    'recaptcha' => [
-        'site_key' => env('RECAPTCHA_SITE_KEY'),
-        'secret_key' => env('RECAPTCHA_SECRET_KEY'),
-        'min_score' => (float) env('RECAPTCHA_MIN_SCORE', 0.5),
+    'hcaptcha' => [
+        'site_key' => env('HCAPTCHA_SITE_KEY'),
+        'secret_key' => env('HCAPTCHA_SECRET_KEY'),
+    ],
+
+    'sdmws' => [
+        'encrypt_url' => env('SDMWS_ENCRYPT_URL', 'http://192.168.1.225:8072/sdmws/webservice/encrypt'),
     ],
 
 ];

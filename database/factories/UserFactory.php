@@ -2,10 +2,11 @@
 
 namespace Database\Factories;
 
-use App\Enums\RoleName;
+use App\Enums\GroupName;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 /**
  * @extends Factory<User>
@@ -27,7 +28,8 @@ class UserFactory extends Factory
         $password = static::$password ??= Hash::make('password');
 
         return [
-            'group_id' => RoleName::Perawat->value,
+            'user_id' => strtoupper(Str::random(20)),
+            'group_id' => GroupName::Perawat->value,
             'user_name' => fake()->unique()->userName(),
             'password' => $password,
             'login_status' => '0',

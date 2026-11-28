@@ -2,54 +2,40 @@
 
 namespace App\Enums;
 
-enum RoleName: string
+enum GroupName: string
 {
     case Admin = 'admin';
     case Dokter = 'dokter';
     case Perawat = 'perawat';
+    case Rinap = 'rinap';
+    case Rjalan = 'rjalan';
 
-    /**
-     * Get the human readable label for the role.
-     */
     public function label(): string
     {
         return match ($this) {
             self::Admin => 'Admin',
             self::Dokter => 'Dokter',
             self::Perawat => 'Perawat',
+            self::Rinap => 'Rawat Inap',
+            self::Rjalan => 'Rawat Jalan',
         };
     }
 
-    /**
-     * Get the roles assigned to newly registered users.
-     *
-     * @return list<self>
-     */
     public static function defaults(): array
     {
         return [self::Perawat];
     }
 
-    /**
-     * Get all the role values.
-     *
-     * @return list<string>
-     */
     public static function values(): array
     {
         return array_column(self::cases(), 'value');
     }
 
-    /**
-     * Get all the roles as value/label options.
-     *
-     * @return array<string, string>
-     */
     public static function options(): array
     {
         return array_reduce(
             self::cases(),
-            fn (array $options, self $role) => $options + [$role->value => $role->label()],
+            fn (array $options, self $group) => $options + [$group->value => $group->label()],
             [],
         );
     }

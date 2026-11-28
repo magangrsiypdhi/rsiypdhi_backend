@@ -7,10 +7,10 @@ use OpenApi\Spec as OA;
 #[OA\Schema(
     component: 'Role',
     type: 'object',
-    description: 'A role that can be assigned to a user.',
+    description: 'A group-derived role exposed for frontend compatibility.',
     required: ['id', 'name', 'slug'],
     properties: [
-        'id' => new OA\Schema(type: 'string', format: 'uuid', example: '01A1F7AD-4D1B-770E-BE45-00D06C64254D'),
+        'id' => new OA\Schema(type: 'string', maxLength: 10, example: 'admin'),
         'name' => new OA\Schema(type: 'string', enum: ['admin', 'dokter', 'perawat'], example: 'admin'),
         'slug' => new OA\Schema(type: 'string', example: 'admin'),
         'description' => new OA\Schema(type: 'string', nullable: true, example: 'Admin'),
