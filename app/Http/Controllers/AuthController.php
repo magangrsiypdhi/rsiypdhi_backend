@@ -119,7 +119,7 @@ class AuthController extends Controller
         return SuccessResponse::make(message: 'Logged out successfully.');
     }
 
-    public function currentUser(Request $request): SuccessResponse
+    public function getCurrentUser(Request $request): SuccessResponse
     {
         return SuccessResponse::make(
             data: $request->attributes->get('currentUser'),

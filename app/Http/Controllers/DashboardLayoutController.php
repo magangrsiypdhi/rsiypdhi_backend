@@ -12,7 +12,7 @@ class DashboardLayoutController
         private readonly DashboardLayoutService $dashboardLayoutServive
     ) {}
 
-    public function menuListItems(Request $request): SuccessResponse
+    public function getMenuListItems(Request $request): SuccessResponse
     {
         $formatter = $request->input('formatter', 'tree');
 
