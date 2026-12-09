@@ -16,17 +16,17 @@ class UserSeeder extends Seeder
     ) {}
 
     /**
-     * Default password used for demo accounts that do not define their own.
+     * Default password used for accounts that do not define their own.
      */
     private const DEFAULT_PASSWORD = 'password';
 
     /**
-     * Cached SDMWS hash for the default demo password.
+     * Cached SDMWS hash for the default password.
      */
     private const DEFAULT_PASSWORD_HASH = '20445520820448522620452522220447521110008';
 
     /**
-     * Demo accounts seeded into the application.
+     * Accounts seeded into the application.
      *
      * @var array<int, array{
      *     user_id?: string,
@@ -53,69 +53,16 @@ class UserSeeder extends Seeder
      */
     private const USERS = [
         [
-            'user_name' => 'admin',
-            'group_id' => 'admin',
-            'lock_status' => '0',
-            'change_password' => '0',
-        ],
-        [
-            'user_name' => 'dokter',
+            'user_id' => 'dr_alip',
             'group_id' => 'dokter',
+            'user_name' => 'dr_alip',
             'lock_status' => '0',
             'change_password' => '0',
-        ],
-        [
-            'user_name' => 'perawat',
-            'group_id' => 'perawat',
-            'lock_status' => '0',
-            'change_password' => '0',
-        ],
-        [
-            'user_id' => 'agus',
-            'group_id' => 'rinap',
-            'user_name' => 'Agus',
-            'login_status' => '1',
-            'last_login' => '2024-05-18 19:59:45',
-            'lock_status' => '1',
-            'change_password' => '1',
-            'password_date' => '2017-09-29 09:04:51',
-            'user_rule' => '1111',
-            'modiby' => 'agus',
-            'modidate' => '2017-09-29 09:04:51',
-            'default_poli' => '',
-            'default_bangsal' => '',
-            'dr_id' => '',
-            'perawat_id' => '',
-            'md5' => null,
-            'nik_karyawan' => null,
-            'user_asli' => null,
-            'menu_user' => null,
-        ],
-        [
-            'user_id' => 'ok_agus',
-            'group_id' => 'rjalan',
-            'user_name' => 'Agus',
-            'login_status' => '1',
-            'last_login' => '2024-05-18 19:59:45',
-            'lock_status' => '1',
-            'change_password' => '1',
-            'password_date' => '2017-07-26 07:59:14',
-            'user_rule' => '1111',
-            'modiby' => 'nashrul',
-            'modidate' => '2017-07-26 07:59:14',
-            'default_poli' => '',
-            'default_bangsal' => '',
-            'dr_id' => '',
-            'perawat_id' => '',
-            'md5' => null,
-            'nik_karyawan' => null,
-            'user_asli' => null,
-            'menu_user' => null,
         ],
     ];
 
     /**
-     * Seed the application's demo users.
+     * Seed the application's users.
      */
     public function run(): void
     {

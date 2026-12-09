@@ -2,28 +2,68 @@
 
 namespace App\Http\Services;
 
-use App\Models\GroupMenu;
-use App\Models\RsMenu;
+use Illuminate\Support\Facades\DB;
 
 class DashboardLayoutService
 {
+    /**
+     * Get the authenticated user's accessible menus.
+     *
+     * @param  array<string, mixed>  $currentUser
+     * @return array<int, array<string, mixed>>
+     */
     public function getMenuListItems(mixed $currentUser, string $formatter = 'tree'): array
     {
+        $userId = $currentUser['user_id'] ?? $currentUser['id'] ?? null;
 
-        $userGroupIds = array_map(fn ($group) => $group['id'], $currentUser['groups']);
+        if (blank($userId)) {
+            return [];
+        }
 
-        $rsGroupMenuIds = GroupMenu::query()
-            ->whereIn('group_id', $userGroupIds)
-            ->pluck('menu_id')
-            ->toArray();
+        $menuList = array_map(
+            fn (object $menu): array => (array) $menu,
+            DB::select(<<<'SQL'
+                SELECT
+                    -- rs_group
+                    rs_group.group_id AS group_id,
+                    rs_group.group_name AS group_name,
 
-        $menuList = RsMenu::query()
-            ->whereIn('menu_id', $rsGroupMenuIds)
-            ->get([
-                'menu_id', 'menu_name', 'parent_menu', 'menu_form', 'menu_url', 'menu_no', 'menu_image',
-                'menu_level', 'active_status', 'dir', 'setting_user',
-            ])
-            ->toArray();
+                    -- rs_group_menu
+                    rs_group_menu.menu_id AS menu_id,
+
+                    -- rs_menu
+                    rs_menu.parent_menu AS parent_menu,
+                    rs_menu.menu_name AS menu_name,
+                    rs_menu.menu_form AS menu_form,
+                    rs_menu.menu_url AS menu_url,
+                    rs_menu.menu_level AS menu_level,
+                    rs_menu.active_status AS menu_active_status,
+                    rs_menu.setting_user AS menu_setting_user,
+                    rs_menu.dir AS menu_dir,
+                    rs_menu.modidate AS menu_modidate,
+                    rs_menu.modiby AS menu_modiby,
+                    rs_menu.menu_image AS menu_image,
+                    rs_menu.menu_no AS menu_no
+
+                FROM rs_user
+                    LEFT JOIN rs_group
+                        ON rs_group.group_id = rs_user.group_id
+
+                    LEFT JOIN rs_group_menu
+                        ON rs_group_menu.group_id = rs_group.group_id
+
+                    LEFT JOIN rs_menu
+                        ON rs_menu.menu_id = rs_group_menu.menu_id
+
+                WHERE rs_user.user_id = ?
+                ORDER BY rs_menu.menu_level ASC
+                SQL, [$userId]),
+        );
+
+        $menuList = array_values(array_filter(
+            $menuList,
+            fn (array $menu): bool => filled($menu['menu_id'] ?? null),
+        ));
 
         if ($formatter !== 'tree') {
             return $menuList;
@@ -42,7 +82,7 @@ class DashboardLayoutService
 
         foreach ($menuList as $item) {
             $menuId = $item['menu_id'];
-            $parentId = $item['parent_menu'];
+            $parentId = $item['parent_menu'] ?? null;
 
             if (
                 empty($parentId) ||
