@@ -36,14 +36,15 @@ RUN docker-php-ext-install -j"$(nproc)" \
     pcntl \
     zip
 
-# Install Microsoft SQL Server PHP drivers using PIE
+# Install SQL Server PHP drivers
 RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin/pie \
-    pie install --no-cache microsoft/sqlsrv \
-    && pie install --no-cache microsoft/pdo_sqlsrv
+    pie install microsoft/sqlsrv \
+    && pie install microsoft/pdo_sqlsrv \
+    && docker-php-ext-enable sqlsrv pdo_sqlsrv
 
-# Verify SQL Server drivers
-RUN php -m | grep -i sqlsrv \
-    && php -r "var_export(PDO::getAvailableDrivers());"
+# Verify extensions are loaded
+RUN php --ri sqlsrv \
+    && php --ri pdo_sqlsrv
 
 # Apache configuration
 RUN a2enmod rewrite headers
