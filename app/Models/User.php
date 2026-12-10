@@ -2,17 +2,16 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\HasUppercaseUuids;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 #[Fillable([
+    'user_id',
     'group_id',
     'user_name',
     'password',
@@ -37,7 +36,7 @@ use Illuminate\Notifications\Notifiable;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasUppercaseUuids, Notifiable;
+    use HasFactory, Notifiable;
 
     /**
      * The table associated with the model.
@@ -82,73 +81,11 @@ class User extends Authenticatable
     protected $rememberTokenName = null;
 
     /**
-     * The accessors to append to the model's array form.
-     *
-     * @var array<int, string>
+     * Get the group assigned to the user.
      */
-    protected $appends = ['id'];
-
-    /**
-     * Get the roles assigned to the user.
-     */
-    public function roles(): BelongsToMany
+    public function group(): BelongsTo
     {
-        return $this->belongsToMany(Role::class, 'user_roles', 'user_id', 'role_id')
-            ->using(UserRole::class)
-            ->withTimestamps();
-    }
-
-    /**
-     * Get the login histories for the user.
-     */
-    public function logLogins(): HasMany
-    {
-        return $this->hasMany(RsLogLogin::class, 'username', 'user_name');
-    }
-
-    /**
-     * Get the doctor login histories for the user.
-     */
-    public function logLoginDokter(): HasMany
-    {
-        return $this->hasMany(RsLogLoginDokter::class, 'user_id', 'user_id');
-    }
-
-    /**
-     * Backwards-compatible alias for the authentication logs.
-     */
-    public function authLogs(): HasMany
-    {
-        return $this->logLogins();
-    }
-
-    /**
-     * Get the user's primary key under the legacy `id` name.
-     */
-    public function getIdAttribute(): string
-    {
-        return $this->user_id;
-    }
-
-    /**
-     * Add the legacy `username` alias to the serialized attributes.
-     *
-     * @return array<string, mixed>
-     */
-    public function attributesToArray(): array
-    {
-        $attributes = parent::attributesToArray();
-        $attributes['username'] = $attributes['user_name'] ?? null;
-
-        return $attributes;
-    }
-
-    /**
-     * Determine whether the account is locked.
-     */
-    public function isLocked(): bool
-    {
-        return in_array(strtolower((string) $this->lock_status), ['1', 'true', 'locked', 'y'], true);
+        return $this->belongsTo(Group::class, 'group_id', 'group_id');
     }
 
     /**
@@ -162,7 +99,6 @@ class User extends Authenticatable
             'last_login' => 'datetime',
             'password_date' => 'datetime',
             'modidate' => 'datetime',
-            'password' => 'hashed',
         ];
     }
 }

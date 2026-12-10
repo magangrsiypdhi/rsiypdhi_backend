@@ -12,14 +12,16 @@ class DashboardLayoutController
         private readonly DashboardLayoutService $dashboardLayoutServive
     ) {}
 
-    public function menuListItems(Request $request): SuccessResponse
+    public function getMenuListItems(Request $request): SuccessResponse
     {
-        $formatter = $request->input("formatter");
-        $data = $this->dashboardLayoutServive->getMenuListItems($formatter);
+        $formatter = $request->input('formatter', 'tree');
+
+        $currentUser = $request->attributes->get('currentUser');
+        $data = $this->dashboardLayoutServive->getMenuListItems($currentUser, $formatter);
 
         return SuccessResponse::make(
             data: $data,
-            message: "Get menu list items successful",
+            message: 'Get menu list items successful',
         );
     }
 }

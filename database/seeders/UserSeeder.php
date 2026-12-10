@@ -2,84 +2,119 @@
 
 namespace Database\Seeders;
 
-use App\Enums\RoleName;
-use App\Models\Role;
+use App\Exceptions\ServiceException;
+use App\Http\Services\SdmwsPasswordHasher;
+use App\Models\RsHistoryPassword;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class UserSeeder extends Seeder
 {
+    public function __construct(
+        private readonly SdmwsPasswordHasher $passwordHasher,
+    ) {}
+
     /**
-     * Default password used for demo accounts that do not define their own.
+     * Default password used for accounts that do not define their own.
      */
     private const DEFAULT_PASSWORD = 'password';
 
     /**
-     * Demo accounts seeded into the application.
+     * Cached SDMWS hash for the default password.
+     */
+    private const DEFAULT_PASSWORD_HASH = '20445520820448522620452522220447521110008';
+
+    /**
+     * Accounts seeded into the application.
      *
-     * `user_name` is the login username; `user_id` is generated as a UUID.
-     *
-     * @var array<string, array{group_id: string, roles: list<RoleName>, password?: string, lock_status?: string, change_password?: string}>
+     * @var array<int, array{
+     *     user_id?: string,
+     *     group_id: string,
+     *     user_name: string,
+     *     password?: string,
+     *     login_status?: string,
+     *     last_login?: string|null,
+     *     lock_status?: string,
+     *     change_password?: string,
+     *     password_date?: string|null,
+     *     user_rule?: string,
+     *     modiby?: string|null,
+     *     modidate?: string|null,
+     *     default_poli?: string|null,
+     *     default_bangsal?: string|null,
+     *     dr_id?: string|null,
+     *     perawat_id?: string|null,
+     *     md5?: string|null,
+     *     nik_karyawan?: string|null,
+     *     user_asli?: string|null,
+     *     menu_user?: string|null,
+     * }>
      */
     private const USERS = [
-        'admin' => [
-            'group_id' => 'admin',
-            'roles' => [RoleName::Admin],
-            'lock_status' => '0',
-            'change_password' => '0',
-        ],
-        'dokter' => [
+        [
+            'user_id' => 'dr_alip',
             'group_id' => 'dokter',
-            'roles' => [RoleName::Dokter],
-            'lock_status' => '0',
-            'change_password' => '0',
-        ],
-        'perawat' => [
-            'group_id' => 'perawat',
-            'roles' => [RoleName::Perawat],
+            'user_name' => 'dr_alip',
             'lock_status' => '0',
             'change_password' => '0',
         ],
     ];
 
     /**
-     * Seed the application's demo users.
+     * Seed the application's users.
      */
     public function run(): void
     {
-        $roles = Role::query()->get()->keyBy('slug');
-
-        foreach (self::USERS as $username => $data) {
+        foreach (self::USERS as $data) {
             $password = $data['password'] ?? self::DEFAULT_PASSWORD;
 
-            $user = User::firstOrCreate(
-                ['user_name' => $username],
-                [
-                    'group_id' => $data['group_id'],
-                    'password' => $password,
-                    'login_status' => '0',
-                    'lock_status' => '0',
-                    'change_password' => '0',
-                    'password_date' => now(),
-                    'user_rule' => '1111',
-                    'md5' => md5($password),
-                ],
-            );
+            $user = isset($data['user_id'])
+                ? User::query()->firstOrNew(['user_id' => $data['user_id']])
+                : User::query()->firstOrNew(['user_name' => $data['user_name']]);
 
-            $user->forceFill([
+            if (! $user->exists && ! isset($data['user_id'])) {
+                $user->user_id = strtoupper(Str::random(20));
+            }
+
+            try {
+                $passwordHash = $this->passwordHasher->hash($password);
+            } catch (ServiceException $exception) {
+                if ($password !== self::DEFAULT_PASSWORD) {
+                    throw $exception;
+                }
+
+                $passwordHash = self::DEFAULT_PASSWORD_HASH;
+            }
+
+            $user->fill([
+                'user_name' => $data['user_name'],
                 'group_id' => $data['group_id'],
-                'login_status' => '0',
+                'password' => $passwordHash,
+                'login_status' => $data['login_status'] ?? '0',
+                'last_login' => $data['last_login'] ?? null,
                 'lock_status' => $data['lock_status'] ?? '0',
                 'change_password' => $data['change_password'] ?? '0',
-                'user_rule' => '1111',
-                'md5' => md5($password),
+                'password_date' => $data['password_date'] ?? now(),
+                'user_rule' => $data['user_rule'] ?? '1111',
+                'modiby' => $data['modiby'] ?? null,
+                'modidate' => $data['modidate'] ?? null,
+                'default_poli' => $data['default_poli'] ?? null,
+                'default_bangsal' => $data['default_bangsal'] ?? null,
+                'dr_id' => $data['dr_id'] ?? null,
+                'perawat_id' => $data['perawat_id'] ?? null,
+                'md5' => $data['md5'] ?? null,
+                'nik_karyawan' => $data['nik_karyawan'] ?? null,
+                'user_asli' => $data['user_asli'] ?? null,
+                'menu_user' => $data['menu_user'] ?? null,
             ])->save();
 
-            $user->roles()->sync(
-                array_map(
-                    fn (RoleName $role) => $roles->get($role->value)->id,
-                    $data['roles'],
-                ),
+            RsHistoryPassword::query()->firstOrCreate(
+                [
+                    'user_id' => $user->user_id,
+                    'password' => $passwordHash,
+                ],
+                ['modidate' => $data['password_date'] ?? now()],
             );
         }
     }

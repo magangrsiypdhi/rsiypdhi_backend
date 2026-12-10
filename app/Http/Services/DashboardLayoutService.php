@@ -2,61 +2,101 @@
 
 namespace App\Http\Services;
 
-use App\Models\RsMenu;
+use Illuminate\Support\Facades\DB;
 
 class DashboardLayoutService
 {
-    public function getMenuListItems(String $formatter)
+    /**
+     * Get the authenticated user's accessible menus.
+     *
+     * @param  array<string, mixed>  $currentUser
+     * @return array<int, array<string, mixed>>
+     */
+    public function getMenuListItems(mixed $currentUser, string $formatter = 'tree'): array
     {
-        $menuList = RsMenu::query()
-        ->where("active_status", "=", 1)
-        ->get([
-            "menu_id", "menu_name", "parent_menu", "menu_form", "menu_url", "menu_no", "menu_image",
-	        "menu_level", "active_status", "dir", "setting_user"])
-        ->toArray();
+        $userId = $currentUser['user_id'] ?? $currentUser['id'] ?? null;
 
-
-        if ($formatter === 'tree') {
-            $parsedMenuLsit = $this->parseDashboardMenu($menuList);
-            return $parsedMenuLsit;
+        if (blank($userId)) {
+            return [];
         }
 
-        return $menuList;
+        $menuList = array_map(
+            fn (object $menu): array => (array) $menu,
+            DB::select(<<<'SQL'
+                SELECT
+                    -- rs_group
+                    rs_group.group_id AS group_id,
+                    rs_group.group_name AS group_name,
 
-    }
+                    -- rs_group_menu
+                    rs_group_menu.menu_id AS menu_id,
 
-    private function parseDashboardMenu(array $data): array
-    {
+                    -- rs_menu
+                    rs_menu.parent_menu AS parent_menu,
+                    rs_menu.menu_name AS menu_name,
+                    rs_menu.menu_form AS menu_form,
+                    rs_menu.menu_url AS menu_url,
+                    rs_menu.menu_level AS menu_level,
+                    rs_menu.active_status AS menu_active_status,
+                    rs_menu.setting_user AS menu_setting_user,
+                    rs_menu.dir AS menu_dir,
+                    rs_menu.modidate AS menu_modidate,
+                    rs_menu.modiby AS menu_modiby,
+                    rs_menu.menu_image AS menu_image,
+                    rs_menu.menu_no AS menu_no
+
+                FROM rs_user
+                    LEFT JOIN rs_group
+                        ON rs_group.group_id = rs_user.group_id
+
+                    LEFT JOIN rs_group_menu
+                        ON rs_group_menu.group_id = rs_group.group_id
+
+                    LEFT JOIN rs_menu
+                        ON rs_menu.menu_id = rs_group_menu.menu_id
+
+                WHERE rs_user.user_id = ?
+                ORDER BY rs_menu.menu_level ASC
+                SQL, [$userId]),
+        );
+
+        $menuList = array_values(array_filter(
+            $menuList,
+            fn (array $menu): bool => filled($menu['menu_id'] ?? null),
+        ));
+
+        if ($formatter !== 'tree') {
+            return $menuList;
+        }
+
         $menuMap = [];
         $childrenMap = [];
         $rootIds = [];
 
-        // 1. Buat map berdasarkan menu_id
-        foreach ($data as $item) {
+        foreach ($menuList as $item) {
             $item['children'] = [];
 
             $menuMap[$item['menu_id']] = $item;
             $childrenMap[$item['menu_id']] = [];
         }
 
-        // 2. Kelompokkan ID parent dan child
-        foreach ($data as $item) {
+        foreach ($menuList as $item) {
             $menuId = $item['menu_id'];
-            $parentId = $item['parent_menu'];
+            $parentId = $item['parent_menu'] ?? null;
 
             if (
                 empty($parentId) ||
-                !isset($menuMap[$parentId]) ||
-                (int) $item['menu_level'] !== (int) $menuMap[$parentId]['menu_level'] + 1
+                $parentId === $menuId ||
+                ! isset($menuMap[$parentId])
             ) {
                 $rootIds[] = $menuId;
+
                 continue;
             }
 
             $childrenMap[$parentId][] = $menuId;
         }
 
-        // 3. Susun tree secara recursive
         $buildTree = function (string $menuId) use (&$buildTree, &$menuMap, &$childrenMap): array {
             $menu = $menuMap[$menuId];
 
@@ -67,7 +107,6 @@ class DashboardLayoutService
             return $menu;
         };
 
-        // 4. Bangun root beserta seluruh turunannya
         $result = [];
 
         foreach ($rootIds as $rootId) {

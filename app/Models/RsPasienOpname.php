@@ -2,15 +2,13 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\HasUppercaseUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class RsPasienOpname extends Model
 {
-    use HasUppercaseUuids;
-
     /**
      * The table associated with the model.
      *
@@ -83,6 +81,18 @@ class RsPasienOpname extends Model
     public function detail(): HasMany
     {
         return $this->hasMany(RsOpnameDetail::class, 'opname_id', 'opname_id');
+    }
+
+    /**
+     * Generate the primary key when it is not provided.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (Model $model): void {
+            if (blank($model->opname_id)) {
+                $model->opname_id = strtoupper(Str::random(25));
+            }
+        });
     }
 
     /**
