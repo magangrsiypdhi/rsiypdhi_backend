@@ -36,11 +36,17 @@ RUN docker-php-ext-install -j"$(nproc)" \
     pcntl \
     zip
 
-# Install SQL Server PHP drivers
-RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin/pie \
-    pie install microsoft/sqlsrv \
+# Install PIE (PHP Installer for Extensions)
+RUN curl -fL \
+    https://github.com/php/pie/releases/latest/download/pie.phar \
+    -o /usr/local/bin/pie \
+    && chmod +x /usr/local/bin/pie
+
+# Install Microsoft SQL Server PHP drivers
+RUN pie install microsoft/sqlsrv \
     && pie install microsoft/pdo_sqlsrv \
-    && docker-php-ext-enable sqlsrv pdo_sqlsrv
+    && php --ri sqlsrv \
+    && php --ri pdo_sqlsrv
 
 # Verify extensions are loaded
 RUN php --ri sqlsrv \
