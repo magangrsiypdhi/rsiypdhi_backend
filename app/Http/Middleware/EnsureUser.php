@@ -23,8 +23,8 @@ class EnsureUser
             )->toResponse($request);
         }
 
-        $currentUser = $this->authService->currentUser($request);
-        $request->attributes->set('currentUser', $currentUser);
+        $currentUser = $this->authService->getCurrentUser($request);
+        $request->attributes->set('getCurrentUser', $currentUser);
 
         return $next($request);
     }

@@ -16,7 +16,7 @@ class DashboardLayoutController
     {
         $formatter = $request->input('formatter', 'tree');
 
-        $currentUser = $request->attributes->get('currentUser');
+        $currentUser = $request->attributes->get('getCurrentUser');
         $data = $this->dashboardLayoutServive->getMenuListItems($currentUser, $formatter);
 
         return SuccessResponse::make(
