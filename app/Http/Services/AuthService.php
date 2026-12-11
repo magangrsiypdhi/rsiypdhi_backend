@@ -243,10 +243,13 @@ class AuthService
 
     public function logout(): void
     {
+        /** @var User|null $user */
         $user = Auth::guard('web')->user();
 
         if ($user) {
-            $user->forceFill(['login_status' => '0'])->save();
+            $user->forceFill([
+                'login_status' => '0',
+            ])->save();
 
             RsLogLogin::query()
                 ->where('username', $user->user_id)
@@ -259,7 +262,7 @@ class AuthService
         Auth::guard('web')->logout();
     }
 
-    public function currentUser(Request $request): array
+    public function getCurrentUser(Request $request): array
     {
         $user = $request->user();
         if (! $user) {
