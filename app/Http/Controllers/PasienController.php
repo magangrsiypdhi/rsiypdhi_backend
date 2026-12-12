@@ -15,7 +15,14 @@ class PasienController
     public function getPasienList(Request $request)
     {
         $statusPeriksa = $request->status_periksa;
-        $data = $this->pasienService->getPasienList($statusPeriksa);
+        $page = $request->page;
+        $perPage = $request->per_page;
+
+        $data = $this->pasienService->getPasienList([
+            'statusPeriksa' => $statusPeriksa,
+            'page' => $page,
+            'per_page' => $perPage
+        ]);
 
         return SuccessResponse::make($data, "get pasien list successful");
     }
