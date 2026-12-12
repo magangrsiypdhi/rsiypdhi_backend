@@ -21,8 +21,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
         $middleware->alias([
-            'currentUserMiddleware' => EnsureUser::class,
-            'groupsMiddleware' => EnsureUserHasGroups::class,
+            'ensureUserMiddleware' => EnsureUser::class,
+            'ensureUserHasGroupMiddleware' => EnsureUserHasGroups::class,
         ]);
     })
 

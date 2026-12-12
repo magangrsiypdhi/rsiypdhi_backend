@@ -5,9 +5,9 @@ namespace App\Http\Services;
 class PasienService
 {
 
-    public function getPasienList(mixed $by)
+    public function getPasienList(string $statusPeriksa)
     {
         // belum | sudah | mutasi | semua
-        return $by;
+        return $statusPeriksa;
     }
 }

@@ -16,15 +16,15 @@ class EnsureUser
 
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->user()) {
+        if (!$request->user()) {
             return ErrorResponse::make(
                 statusCode: 401,
                 message: 'Unauthenticated.',
             )->toResponse($request);
         }
 
-        $currentUser = $this->authService->currentUser($request);
-        $request->attributes->set('currentUser', $currentUser);
+        $currentUser = $this->authService->getCurrentUser($request);
+        $request->attributes->set('getCurrentUser', $currentUser);
 
         return $next($request);
     }

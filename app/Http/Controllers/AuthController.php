@@ -27,7 +27,6 @@ class AuthController extends Controller
         $user = $this->authService->register($validated, $request->ip(), $request->userAgent());
 
         Auth::guard('web')->login($user);
-
         $request->session()->regenerate();
 
         $user->load('group');
@@ -35,15 +34,13 @@ class AuthController extends Controller
         $data = $user->attributesToArray();
         $data['id'] = $user->user_id;
         $data['username'] = $user->user_name;
-        $data['roles'] = $user->group ? [[
+        $data['groups'] = $user->group ? [[
             'id' => $user->group->group_id,
             'name' => $user->group->group_name,
-            'slug' => $user->group->group_id,
             'description' => $user->group->group_name,
-            'created_at' => null,
-            'updated_at' => null,
+            'modiby' => $user->group->modiby,
+            'modidate' => $user->group->modidate,
         ]] : [];
-        $data['group'] = $user->group;
 
         return SuccessResponse::make(
             data: $data,
@@ -62,11 +59,11 @@ class AuthController extends Controller
 
         $user = $this->authService->login(
             $credentials,
-            $request->boolean('remember'),
             $request->ip(),
             $request->userAgent(),
         );
 
+        Auth::guard('web')->login($user, $request->boolean('remember'));
         $request->session()->regenerate();
 
         $user->load('group');
@@ -74,15 +71,13 @@ class AuthController extends Controller
         $data = $user->attributesToArray();
         $data['id'] = $user->user_id;
         $data['username'] = $user->user_name;
-        $data['roles'] = $user->group ? [[
+        $data['groups'] = $user->group ? [[
             'id' => $user->group->group_id,
             'name' => $user->group->group_name,
-            'slug' => $user->group->group_id,
             'description' => $user->group->group_name,
-            'created_at' => null,
-            'updated_at' => null,
+            'modiby' => $user->group->modiby,
+            'modidate' => $user->group->modidate,
         ]] : [];
-        $data['group'] = $user->group;
 
         return SuccessResponse::make(
             data: $data,
@@ -102,17 +97,19 @@ class AuthController extends Controller
             'password' => $validated['password'],
         ]);
 
-        // // LOGOUT VIA FRONTEND
+        // LOGOUT VIA BACKEND IS DISABLED FOR NOW, SO LOGOUT VIA FRONTEND
         // $request->session()->invalidate();
         // $request->session()->regenerateToken();
-
         return SuccessResponse::make(message: 'Password changed successfully.');
     }
 
     public function logout(Request $request): SuccessResponse
     {
-        $this->authService->logout();
+        if ($user = Auth::guard('web')->user()) {
+            $this->authService->logout($user);
+        }
 
+        Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
@@ -121,8 +118,10 @@ class AuthController extends Controller
 
     public function getCurrentUser(Request $request): SuccessResponse
     {
+        $currentUser = $request->attributes->get('getCurrentUser');
+
         return SuccessResponse::make(
-            data: $request->attributes->get('currentUser'),
+            data: $currentUser,
             message: 'User retrieved successfully.',
         );
     }

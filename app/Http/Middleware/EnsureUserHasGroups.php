@@ -16,25 +16,17 @@ class EnsureUserHasGroups
 
     public function handle(Request $request, Closure $next, string ...$groups): Response
     {
-        if (! $request->user()) {
-            return ErrorResponse::make(
-                statusCode: 401,
-                message: 'Unauthenticated.',
-            )->toResponse($request);
-        }
-
-        $currentUser = $this->authService->currentUser($request);
+        $currentUser = $request->attributes->get('getCurrentUser');
         $userGroupIds = array_map('strval', array_column($currentUser['groups'], 'id'));
 
-        if (! array_intersect($groups, $userGroupIds)) {
+        if (!array_intersect($groups, $userGroupIds)) {
             return ErrorResponse::make(
                 statusCode: 403,
                 message: 'Anda tidak memiliki akses.',
             )->toResponse($request);
         }
 
-        $request->attributes->set('currentUser', $currentUser);
-
+        $request->attributes->set('getCurrentUser', $currentUser);
         return $next($request);
     }
 }

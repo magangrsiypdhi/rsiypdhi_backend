@@ -33,7 +33,7 @@ class SdmwsPasswordHasher
         $code = $response->json('metadata.code');
         $hash = $response->json('metadata.data');
 
-        if (! $response->successful() || (int) $code !== 200 || ! is_string($hash) || $hash === '') {
+        if (!$response->successful() || (int) $code !== 200 || ! is_string($hash) || $hash === '') {
             Log::error('SDMWS password encryption returned an invalid response.', [
                 'status' => $response->status(),
                 'code' => $code,
