@@ -8,7 +8,6 @@ use App\Models\RsHistoryPassword;
 use App\Models\RsLogLogin;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -18,7 +17,6 @@ use Illuminate\Support\Str;
 class AuthService
 {
     private const MAX_ATTEMPTS = 3;
-
     private const ATTEMPT_WINDOW_MINUTES = 15;
 
     public function __construct(
@@ -60,11 +58,9 @@ class AuthService
         });
     }
 
-    public function login(array $credentials, bool $remember = false, ?string $ip = null, ?string $userAgent = null): User
+    public function login(array $credentials, ?string $ip = null, ?string $userAgent = null): User
     {
-        $user = User::query()
-            ->where('user_id', $credentials['user_id'])
-            ->first();
+        $user = User::query()->where('user_id', $credentials['user_id'])->first();
 
         if ($user && in_array(strtolower((string) $user->lock_status), ['1', 'true', 'locked', 'y'], true)) {
             throw ServiceException::make(
@@ -76,24 +72,24 @@ class AuthService
 
         $attemptKey = 'login-attempts:'.mb_strtolower($credentials['user_id']);
 
-        $storedPassword = $user?->password;
-        $isBcryptHash = is_string($storedPassword) && preg_match('/^\$2[aby]\$/', $storedPassword) === 1;
-        $isMd5Hash = is_string($storedPassword) && preg_match('/^[a-f0-9]{32}$/i', $storedPassword) === 1;
-        $isSdmwsHash = is_string($storedPassword) && $storedPassword !== '' && ! $isBcryptHash && ! $isMd5Hash;
+        $stored = (string) $user?->password;
+        $isBcrypt = preg_match('/^\$2[aby]\$/', $stored) === 1;
+        $isMd5 = preg_match('/^[a-f0-9]{32}$/i', $stored) === 1;
+        $isSdmws = $stored !== '' && !$isBcrypt && !$isMd5;
 
-        if (! $user) {
+        if (!$user) {
             $passwordMatches = false;
-        } elseif ($isBcryptHash) {
-            $passwordMatches = Hash::check($credentials['password'], $storedPassword);
-        } elseif ($isSdmwsHash) {
-            $passwordMatches = hash_equals($storedPassword, $this->passwordHasher->hash($credentials['password']));
+        } else if ($isBcrypt) {
+            $passwordMatches = Hash::check($credentials['password'], $stored);
+        } else if ($isSdmws) {
+            $passwordMatches = hash_equals($stored, $this->passwordHasher->hash($credentials['password']));
         } else {
             $digest = md5($credentials['password']);
             $passwordMatches = (filled($user->md5) && hash_equals(mb_strtoupper($user->md5), mb_strtoupper($digest)))
-                || (filled($storedPassword) && hash_equals(mb_strtolower($storedPassword), $digest));
+                || (filled($stored) && hash_equals(mb_strtolower($stored), $digest));
         }
 
-        if (! $user || ! $passwordMatches) {
+        if (!$passwordMatches) {
             if ($user) {
                 $attempts = ((int) Cache::get($attemptKey, 0)) + 1;
                 Cache::put($attemptKey, $attempts, now()->addMinutes(self::ATTEMPT_WINDOW_MINUTES));
@@ -123,7 +119,8 @@ class AuthService
             'last_login' => now(),
         ];
 
-        if (! $isSdmwsHash) {
+        // Upgrade md5 / bcrypt hashes to the SDMWS format
+        if (!$isSdmws) {
             try {
                 $attributes['password'] = $this->passwordHasher->hash($credentials['password']);
                 $attributes['md5'] = null;
@@ -136,8 +133,6 @@ class AuthService
         }
 
         $user->forceFill($attributes)->save();
-
-        Auth::guard('web')->login($user, $remember);
 
         RsLogLogin::create([
             'username' => $user->user_id,
@@ -155,7 +150,7 @@ class AuthService
             ->where('user_id', $data['user_id'])
             ->first();
 
-        if (! $user) {
+        if (!$user) {
             throw ServiceException::make(
                 message: 'User ID tidak ditemukan.',
                 statusCode: 422,
@@ -163,50 +158,39 @@ class AuthService
             );
         }
 
-        $passwordHash = $this->passwordHasher->hash($data['password']);
+        $plain = $data['password'];
+        $passwordHash = $this->passwordHasher->hash($plain);
 
-        $storedPassword = $user->password;
-        $isBcryptHash = is_string($storedPassword) && preg_match('/^\$2[aby]\$/', $storedPassword) === 1;
-        $isMd5Hash = is_string($storedPassword) && preg_match('/^[a-f0-9]{32}$/i', $storedPassword) === 1;
-        $isSdmwsHash = is_string($storedPassword) && $storedPassword !== '' && ! $isBcryptHash && ! $isMd5Hash;
+        // Compare with the current password
+        $stored = (string) $user->password;
+        $isBcrypt = preg_match('/^\$2[aby]\$/', $stored) === 1;
+        $isMd5 = preg_match('/^[a-f0-9]{32}$/i', $stored) === 1;
+        $isSdmws = $stored !== '' && !$isBcrypt && !$isMd5;
 
-        if ($isSdmwsHash) {
-            $usedBefore = hash_equals($storedPassword, $passwordHash);
-        } elseif ($isBcryptHash) {
-            $usedBefore = Hash::check($data['password'], $storedPassword);
+        if ($isSdmws) {
+            $usedBefore = hash_equals($stored, $passwordHash);
+        } else if ($isBcrypt) {
+            $usedBefore = Hash::check($plain, $stored);
         } else {
-            $digest = md5($data['password']);
+            $digest = md5($plain);
             $usedBefore = (filled($user->md5) && hash_equals(mb_strtoupper($user->md5), mb_strtoupper($digest)))
-                || (filled($storedPassword) && hash_equals(mb_strtolower($storedPassword), $digest));
+                || (filled($stored) && hash_equals(mb_strtolower($stored), $digest));
         }
 
-        if (! $usedBefore) {
+        // Compare with previous passwords
+        if (!$usedBefore) {
             foreach (RsHistoryPassword::query()->where('user_id', $user->user_id)->get() as $history) {
-                $historyPassword = $history->password;
+                $old = (string) $history->password;
 
-                if (is_string($historyPassword) && preg_match('/^\$2[aby]\$/', $historyPassword) === 1) {
-                    if (Hash::check($data['password'], $historyPassword)) {
-                        $usedBefore = true;
-
-                        break;
-                    }
-
-                    continue;
+                if (preg_match('/^\$2[aby]\$/', $old) === 1) {
+                    $usedBefore = Hash::check($plain, $old);
+                } else if (preg_match('/^[a-f0-9]{32}$/i', $old) === 1) {
+                    $usedBefore = hash_equals(mb_strtolower($old), md5($plain));
+                } else {
+                    $usedBefore = hash_equals($old, $passwordHash);
                 }
 
-                if (is_string($historyPassword) && preg_match('/^[a-f0-9]{32}$/i', $historyPassword) === 1) {
-                    if (hash_equals(mb_strtolower($historyPassword), md5($data['password']))) {
-                        $usedBefore = true;
-
-                        break;
-                    }
-
-                    continue;
-                }
-
-                if (hash_equals((string) $historyPassword, $passwordHash)) {
-                    $usedBefore = true;
-
+                if ($usedBefore) {
                     break;
                 }
             }
@@ -241,31 +225,36 @@ class AuthService
         return $user;
     }
 
-    public function logout(): void
+    public function logout(User $user): void
     {
-        /** @var User|null $user */
-        $user = Auth::guard('web')->user();
+        $user->forceFill(['login_status' => '0'])->save();
 
-        if ($user) {
-            $user->forceFill([
-                'login_status' => '0',
-            ])->save();
-
-            RsLogLogin::query()
-                ->where('username', $user->user_id)
-                ->whereNull('jam_logout')
-                ->latest('jam_login')
-                ->first()
-                ?->update(['jam_logout' => now()]);
-        }
-
-        Auth::guard('web')->logout();
+        RsLogLogin::query()
+            ->where('username', $user->user_id)
+            ->whereNull('jam_logout')
+            ->latest('jam_login')
+            ->first()
+            ?->update(['jam_logout' => now()]);
     }
 
+        /**
+     * @return array<string, mixed>&array{
+     *     id: int,
+     *     username: string,
+     *     groups: list<array{
+     *         id: int,
+     *         name: string,
+     *         description: string,
+     *         modiby: string|null,
+     *         modidate: string|null,
+     *     }>,
+     * }
+     */
     public function getCurrentUser(Request $request): array
     {
         $user = $request->user();
-        if (! $user) {
+
+        if (!$user) {
             throw ServiceException::make(
                 message: 'Unauthenticated.',
                 statusCode: 401,

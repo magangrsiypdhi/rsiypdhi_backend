@@ -16,7 +16,7 @@ class EnsureUser
 
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->user()) {
+        if (!$request->user()) {
             return ErrorResponse::make(
                 statusCode: 401,
                 message: 'Unauthenticated.',

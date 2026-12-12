@@ -28,7 +28,7 @@ class AuthController extends Controller
 
         Auth::guard('web')->login($user);
         $request->session()->regenerate();
-        
+
         $user->load('group');
 
         $data = $user->attributesToArray();
@@ -59,12 +59,13 @@ class AuthController extends Controller
 
         $user = $this->authService->login(
             $credentials,
-            $request->boolean('remember'),
             $request->ip(),
             $request->userAgent(),
         );
 
+        Auth::guard('web')->login($user, $request->boolean('remember'));
         $request->session()->regenerate();
+
         $user->load('group');
 
         $data = $user->attributesToArray();
@@ -96,7 +97,7 @@ class AuthController extends Controller
             'password' => $validated['password'],
         ]);
 
-        // // LGOOUT VIA BACKEND IS DISABLED FOR NOW, SO LOGOUT VIA FRONTEND 
+        // LOGOUT VIA BACKEND IS DISABLED FOR NOW, SO LOGOUT VIA FRONTEND
         // $request->session()->invalidate();
         // $request->session()->regenerateToken();
         return SuccessResponse::make(message: 'Password changed successfully.');
@@ -104,7 +105,11 @@ class AuthController extends Controller
 
     public function logout(Request $request): SuccessResponse
     {
-        $this->authService->logout();
+        if ($user = Auth::guard('web')->user()) {
+            $this->authService->logout($user);
+        }
+
+        Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
@@ -113,8 +118,10 @@ class AuthController extends Controller
 
     public function getCurrentUser(Request $request): SuccessResponse
     {
+        $currentUser = $request->attributes->get('getCurrentUser');
+
         return SuccessResponse::make(
-            data: $request->attributes->get('getCurrentUser'),
+            data: $currentUser,
             message: 'User retrieved successfully.',
         );
     }

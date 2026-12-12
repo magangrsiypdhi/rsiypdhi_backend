@@ -19,7 +19,7 @@ class EnsureUserHasGroups
         $currentUser = $request->attributes->get('getCurrentUser');
         $userGroupIds = array_map('strval', array_column($currentUser['groups'], 'id'));
 
-        if (! array_intersect($groups, $userGroupIds)) {
+        if (!array_intersect($groups, $userGroupIds)) {
             return ErrorResponse::make(
                 statusCode: 403,
                 message: 'Anda tidak memiliki akses.',
