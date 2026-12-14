@@ -41,5 +41,6 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             return ErrorResponse::from($e)->toResponse($request);
+            
         });
     })->create();
