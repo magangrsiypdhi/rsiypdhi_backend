@@ -12,7 +12,7 @@ class RsLogLoginDokter extends Model
      *
      * @var string
      */
-    protected $table = 'rs_log_login_dokter';
+    protected $table = 'RS_LOG_LOGIN_DOKTER';
 
     /**
      * The primary key associated with the table.
@@ -50,14 +50,6 @@ class RsLogLoginDokter extends Model
     protected $guarded = [];
 
     /**
-     * Get the user (doctor) that logged in.
-     */
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'user_id', 'user_id');
-    }
-
-    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -66,9 +58,15 @@ class RsLogLoginDokter extends Model
     {
         return [
             'jam_login' => 'datetime',
-            'jadwal_mulai' => 'datetime',
-            'jadwal_selesai' => 'datetime',
             'modidate' => 'datetime',
         ];
+    }
+
+    /**
+     * Get the user relation.
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id', 'user_id');
     }
 }
