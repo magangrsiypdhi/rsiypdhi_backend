@@ -14,6 +14,6 @@ Route::get('/', function () {
  * The SPA fetches this endpoint instead and sends the token back through the
  * X-CSRF-TOKEN header.
  */
-Route::get('/webservice/csrf-token', function () {
+Route::get('/api/csrf-token', function () {
     return response()->json(['token' => csrf_token()]);
 });

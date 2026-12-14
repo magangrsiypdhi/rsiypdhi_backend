@@ -31,14 +31,8 @@ Route::prefix('dashboard')->group(function () {
 Route::prefix('rawat-jalan')->group(function () {
     Route::prefix('/pasien')->group(function () {
         Route::get('/list', [PasienController::class, 'getPasienList']);
-
-        // Riwayat Kunjungan & Rekam Medis Pasien
-        Route::prefix('/{pasienId}/riwayat-kunjungan')->group(function () {
-            Route::get('/', [RiwayatKunjunganController::class, 'index']);
-            Route::get('/{trxId}/resume-inap', [RiwayatKunjunganController::class, 'resumeInap'])
-                ->where('trxId', '[A-Za-z0-9\-_]+');
-            Route::get('/{trxId}', [RiwayatKunjunganController::class, 'show'])
-                ->where('trxId', '[A-Za-z0-9\-_]+');
+        Route::prefix("/:rm-id")->group(function () {
+            Route::get("/riwayat-kunjungan", [PasienController::class, 'getRiwayatKunjungan']);
         });
     });
 });
