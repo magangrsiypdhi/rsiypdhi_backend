@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class RsMenu extends Model
@@ -13,7 +14,7 @@ class RsMenu extends Model
      *
      * @var string
      */
-    protected $table = 'rs_menu';
+    protected $table = 'RS_MENU';
 
     /**
      * The primary key associated with the table.
@@ -51,7 +52,19 @@ class RsMenu extends Model
     protected $guarded = [];
 
     /**
-     * Get the parent menu.
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'modidate' => 'datetime',
+        ];
+    }
+
+    /**
+     * Get the parent relation.
      */
     public function parent(): BelongsTo
     {
@@ -59,10 +72,19 @@ class RsMenu extends Model
     }
 
     /**
-     * Get the child menus.
+     * Get the children relation.
      */
     public function children(): HasMany
     {
         return $this->hasMany(self::class, 'parent_menu', 'menu_id');
+    }
+
+    /**
+     * Get the groups relation.
+     */
+    public function groups(): BelongsToMany
+    {
+        return $this->belongsToMany(Group::class, 'rs_group_menu', 'menu_id', 'group_id')
+            ->using(GroupMenu::class);
     }
 }

@@ -12,7 +12,7 @@ class RsMedicalRecord extends Model
      *
      * @var string
      */
-    protected $table = 'rs_medical_record';
+    protected $table = 'RS_MEDICAL_RECORD';
 
     /**
      * The model has a composite primary key.
@@ -43,14 +43,6 @@ class RsMedicalRecord extends Model
     protected $guarded = [];
 
     /**
-     * Get the patient that owns the medical record.
-     */
-    public function pasien(): BelongsTo
-    {
-        return $this->belongsTo(RsPasien::class, 'pasien_id', 'pasien_id');
-    }
-
-    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -61,5 +53,13 @@ class RsMedicalRecord extends Model
             'dt_record' => 'datetime',
             'modidate' => 'datetime',
         ];
+    }
+
+    /**
+     * Get the pasien relation.
+     */
+    public function pasien(): BelongsTo
+    {
+        return $this->belongsTo(RsPasien::class, 'pasien_id', 'pasien_id');
     }
 }

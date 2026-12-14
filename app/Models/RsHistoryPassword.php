@@ -14,7 +14,7 @@ class RsHistoryPassword extends Model
      *
      * @var string
      */
-    protected $table = 'rs_history_password';
+    protected $table = 'RS_HISTORY_PASSWORD';
 
     /**
      * The primary key associated with the table.

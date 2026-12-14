@@ -5,7 +5,6 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Str;
 
 class RsPasienOpname extends Model
 {
@@ -14,7 +13,7 @@ class RsPasienOpname extends Model
      *
      * @var string
      */
-    protected $table = 'rs_pasien_opname';
+    protected $table = 'RS_PASIEN_OPNAME';
 
     /**
      * The primary key associated with the table.
@@ -52,50 +51,6 @@ class RsPasienOpname extends Model
     protected $guarded = [];
 
     /**
-     * Get the patient for this inpatient visit.
-     */
-    public function pasien(): BelongsTo
-    {
-        return $this->belongsTo(RsPasien::class, 'pasien_id', 'pasien_id');
-    }
-
-    /**
-     * Get the outpatient visit linked to this inpatient visit.
-     */
-    public function medis(): BelongsTo
-    {
-        return $this->belongsTo(RsPasienMedis::class, 'medis_id', 'medis_id');
-    }
-
-    /**
-     * Get the actions performed during this inpatient visit.
-     */
-    public function tindakan(): HasMany
-    {
-        return $this->hasMany(RsOpnameTindakan::class, 'opname_id', 'opname_id');
-    }
-
-    /**
-     * Get the details recorded for this inpatient visit.
-     */
-    public function detail(): HasMany
-    {
-        return $this->hasMany(RsOpnameDetail::class, 'opname_id', 'opname_id');
-    }
-
-    /**
-     * Generate the primary key when it is not provided.
-     */
-    protected static function booted(): void
-    {
-        static::creating(function (Model $model): void {
-            if (blank($model->opname_id)) {
-                $model->opname_id = strtoupper(Str::random(25));
-            }
-        });
-    }
-
-    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -107,13 +62,67 @@ class RsPasienOpname extends Model
             'datetime_out' => 'datetime',
             'datetime_move' => 'datetime',
             'dt_condolence' => 'datetime',
+            'modidate' => 'datetime',
             'tgl_rencana_pulang' => 'datetime',
             'tgl_verif_verifikator' => 'datetime',
             'datetime_boleh_pulang' => 'datetime',
             'update_tgl_pulang' => 'datetime',
-            'modidate' => 'datetime',
-            'total_perawatan' => 'decimal:2',
-            'total_inacbg' => 'decimal:2',
         ];
+    }
+
+    /**
+     * Get the pasien relation.
+     */
+    public function pasien(): BelongsTo
+    {
+        return $this->belongsTo(RsPasien::class, 'pasien_id', 'pasien_id');
+    }
+
+    /**
+     * Get the medis relation.
+     */
+    public function medis(): BelongsTo
+    {
+        return $this->belongsTo(RsPasienMedis::class, 'medis_id', 'medis_id');
+    }
+
+    /**
+     * Get the dokterMasuk relation.
+     */
+    public function dokterMasuk(): BelongsTo
+    {
+        return $this->belongsTo(RsDokter::class, 'dr_in', 'dr_id');
+    }
+
+    /**
+     * Get the dokterKeluar relation.
+     */
+    public function dokterKeluar(): BelongsTo
+    {
+        return $this->belongsTo(RsDokter::class, 'dr_out', 'dr_id');
+    }
+
+    /**
+     * Get the tindakan relation.
+     */
+    public function tindakan(): HasMany
+    {
+        return $this->hasMany(RsOpnameTindakan::class, 'opname_id', 'opname_id');
+    }
+
+    /**
+     * Get the detail relation.
+     */
+    public function detail(): HasMany
+    {
+        return $this->hasMany(RsOpnameDetail::class, 'opname_id', 'opname_id');
+    }
+
+    /**
+     * Get the pesanKontrol relation.
+     */
+    public function pesanKontrol(): HasMany
+    {
+        return $this->hasMany(RsPesanKontrol::class, 'opname_id', 'opname_id');
     }
 }

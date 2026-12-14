@@ -15,7 +15,7 @@ class Group extends Model
      *
      * @var string
      */
-    protected $table = 'rs_group';
+    protected $table = 'RS_GROUP';
 
     /**
      * The primary key associated with the table.
@@ -46,6 +46,13 @@ class Group extends Model
     public $timestamps = false;
 
     /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
+    protected $guarded = [];
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -58,7 +65,7 @@ class Group extends Model
     }
 
     /**
-     * Get the users that belong to this group.
+     * Get the users relation.
      */
     public function users(): HasMany
     {
@@ -66,7 +73,7 @@ class Group extends Model
     }
 
     /**
-     * Get the menus assigned to this group.
+     * Get the menus relation.
      */
     public function menus(): BelongsToMany
     {

@@ -14,7 +14,21 @@ class GroupMenu extends Pivot
      *
      * @var string
      */
-    protected $table = 'rs_group_menu';
+    protected $table = 'RS_GROUP_MENU';
+
+    /**
+     * The model has a composite primary key.
+     *
+     * @var string|null
+     */
+    protected $primaryKey = null;
+
+    /**
+     * Indicates if the IDs are auto-incrementing.
+     *
+     * @var bool
+     */
+    public $incrementing = false;
 
     /**
      * Indicates if the model should be timestamped.
@@ -36,7 +50,7 @@ class GroupMenu extends Pivot
     }
 
     /**
-     * Get the group assigned to this menu.
+     * Get the group relation.
      */
     public function group(): BelongsTo
     {
@@ -44,7 +58,7 @@ class GroupMenu extends Pivot
     }
 
     /**
-     * Get the menu assigned to this group.
+     * Get the menu relation.
      */
     public function menu(): BelongsTo
     {
