@@ -30,5 +30,8 @@ Route::prefix('dashboard')->group(function () {
 Route::prefix('rawat-jalan')->group(function (){
     Route::prefix('/pasien')->group(function () {
         Route::get('/list', [PasienController::class, 'getPasienList']);
+        Route::prefix("/:rm-id")->group(function () {
+            Route::get("/riwayat-kunjungan", [PasienController::class, 'getRiwayatKunjungan']);
+        });
     });
 });
