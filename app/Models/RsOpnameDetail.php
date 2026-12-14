@@ -12,7 +12,7 @@ class RsOpnameDetail extends Model
      *
      * @var string
      */
-    protected $table = 'rs_opname_detail';
+    protected $table = 'RS_OPNAME_DETAIL';
 
     /**
      * The model has a composite primary key.
@@ -43,14 +43,6 @@ class RsOpnameDetail extends Model
     protected $guarded = [];
 
     /**
-     * Get the inpatient visit this detail belongs to.
-     */
-    public function opname(): BelongsTo
-    {
-        return $this->belongsTo(RsPasienOpname::class, 'opname_id', 'opname_id');
-    }
-
-    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -59,7 +51,15 @@ class RsOpnameDetail extends Model
     {
         return [
             'modidate' => 'datetime',
-            'harga' => 'decimal:2',
+            'harga' => 'decimal:0',
         ];
+    }
+
+    /**
+     * Get the opname relation.
+     */
+    public function opname(): BelongsTo
+    {
+        return $this->belongsTo(RsPasienOpname::class, 'opname_id', 'opname_id');
     }
 }

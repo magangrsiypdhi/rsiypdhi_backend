@@ -12,7 +12,7 @@ class RsMedisTindakan extends Model
      *
      * @var string
      */
-    protected $table = 'rs_medis_tindakan';
+    protected $table = 'RS_MEDIS_TINDAKAN';
 
     /**
      * The model has a composite primary key.
@@ -43,14 +43,6 @@ class RsMedisTindakan extends Model
     protected $guarded = [];
 
     /**
-     * Get the visit this action belongs to.
-     */
-    public function medis(): BelongsTo
-    {
-        return $this->belongsTo(RsPasienMedis::class, 'medis_id', 'medis_id');
-    }
-
-    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -59,8 +51,24 @@ class RsMedisTindakan extends Model
     {
         return [
             'date_time' => 'datetime',
+            'harga' => 'decimal:0',
             'modidate' => 'datetime',
-            'harga' => 'decimal:2',
         ];
+    }
+
+    /**
+     * Get the medis relation.
+     */
+    public function medis(): BelongsTo
+    {
+        return $this->belongsTo(RsPasienMedis::class, 'medis_id', 'medis_id');
+    }
+
+    /**
+     * Get the tindakan relation.
+     */
+    public function tindakan(): BelongsTo
+    {
+        return $this->belongsTo(RsTindakan::class, 'tindakan_id', 'tindakan_id');
     }
 }

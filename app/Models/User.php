@@ -7,31 +7,11 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable([
-    'user_id',
-    'group_id',
-    'user_name',
-    'password',
-    'login_status',
-    'last_login',
-    'lock_status',
-    'change_password',
-    'password_date',
-    'user_rule',
-    'modiby',
-    'modidate',
-    'default_poli',
-    'default_bangsal',
-    'dr_id',
-    'perawat_id',
-    'md5',
-    'nik_karyawan',
-    'user_asli',
-    'menu_user',
-])]
+#[Fillable(['user_id', 'group_id', 'user_name', 'password', 'login_status', 'last_login', 'lock_status', 'change_password', 'password_date', 'user_rule', 'modiby', 'modidate', 'default_poli', 'default_bangsal', 'dr_id', 'perawat_id', 'md5', 'nik_karyawan', 'user_asli', 'menu_user'])]
 #[Hidden(['password', 'md5', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -43,7 +23,7 @@ class User extends Authenticatable
      *
      * @var string
      */
-    protected $table = 'rs_user';
+    protected $table = 'RS_USER';
 
     /**
      * The primary key associated with the table.
@@ -81,14 +61,6 @@ class User extends Authenticatable
     protected $rememberTokenName = null;
 
     /**
-     * Get the group assigned to the user.
-     */
-    public function group(): BelongsTo
-    {
-        return $this->belongsTo(Group::class, 'group_id', 'group_id');
-    }
-
-    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -100,5 +72,37 @@ class User extends Authenticatable
             'password_date' => 'datetime',
             'modidate' => 'datetime',
         ];
+    }
+
+    /**
+     * Get the group relation.
+     */
+    public function group(): BelongsTo
+    {
+        return $this->belongsTo(Group::class, 'group_id', 'group_id');
+    }
+
+    /**
+     * Get the logLogin relation.
+     */
+    public function logLogin(): HasMany
+    {
+        return $this->hasMany(RsLogLogin::class, 'username', 'user_id');
+    }
+
+    /**
+     * Get the logLoginDokter relation.
+     */
+    public function logLoginDokter(): HasMany
+    {
+        return $this->hasMany(RsLogLoginDokter::class, 'user_id', 'user_id');
+    }
+
+    /**
+     * Get the historyPassword relation.
+     */
+    public function historyPassword(): HasMany
+    {
+        return $this->hasMany(RsHistoryPassword::class, 'user_id', 'user_id');
     }
 }
