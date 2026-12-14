@@ -91,9 +91,13 @@ class PasienController
             ];
         };
 
-        $counts = ($search === '')
-            ? Cache::remember("pasien_counts_all_range:{$startDate}:{$endDate}:{$poliId}:{$drId}", 60, $calculateCounts)
-            : $calculateCounts();
+       $counts = ($search === '')
+    ? Cache::store('database')->remember(
+        "pasien_counts_all_range:{$startDate}:{$endDate}:{$poliId}:{$drId}",
+        60,
+        $calculateCounts
+    )
+    : $calculateCounts();
 
         if ($statusPeriksa === 'belum') {
             $baseQuery->where(function ($q) {

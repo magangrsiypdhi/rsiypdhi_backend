@@ -42,3 +42,11 @@ Route::prefix('rawat-jalan')->group(function () {
         });
     });
 });
+
+
+
+Route::prefix('pasien/{pasienId}/riwayat-kunjungan')->group(function () {
+    Route::get('/', [RiwayatKunjunganController::class, 'index']);
+    Route::get('/{trxId}', [RiwayatKunjunganController::class, 'show']);
+    Route::get('/{trxId}/resume-inap', [RiwayatKunjunganController::class, 'resumeInap']);
+});
