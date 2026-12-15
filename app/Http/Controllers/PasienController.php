@@ -17,22 +17,22 @@ class PasienController
     {
         $validated = Validator::make($request->query(), [
             'status_periksa' => ['nullable', 'string', 'in:belum,sudah,mutasi_ranap,semua'],
-            'tanggal'        => ['nullable', 'date_format:Y-m-d'],
-            'poli_id'        => ['nullable', 'string'],
-            'dr_id'          => ['nullable', 'string'],
+            'tanggal'        => ['required', 'date_format:Y-m-d'],
+            'poli_id'        => ['required', 'string'],
+            'dr_id'          => ['required', 'string'],
             'search'         => ['nullable', 'string', 'max:100'],
             'page'           => ['nullable', 'integer', 'min:1'],
             'per_page'       => ['nullable', 'integer', 'min:1', 'max:100'],
         ])->validate();
 
         $data = $this->pasienService->getPasienList([
-            'statusPeriksa' => $validated['status_periksa'] ?? 'belum',
-            'tanggal'       => $validated['tanggal'] ?? now()->format('Y-m-d'),
-            'poli_id'       => $validated['poli_id'] ?? null,
-            'dr_id'         => $validated['dr_id'] ?? null,
+            'statusPeriksa' => (string) ($validated['status_periksa'] ?? 'belum'),
+            'tanggal'       => (string) $validated['tanggal'],
+            'poli_id'       => (string) $validated['poli_id'],
+            'dr_id'         => (string) $validated['dr_id'],
             'search'        => $validated['search'] ?? null,
-            'page'          => $validated['page'] ?? 1,
-            'per_page'      => $validated['per_page'] ?? 10,
+            'page'          => (int) ($validated['page'] ?? 1),
+            'per_page'      => (int) ($validated['per_page'] ?? 10),
         ]);
 
         return SuccessResponse::make($data['data'], 'get pasien list successful', 200, $data['meta']);
