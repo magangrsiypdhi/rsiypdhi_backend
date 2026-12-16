@@ -284,6 +284,7 @@ class PasienService
             ->where('PASIEN_ID', $pasienId)
             ->first();
 
+        // _HARDCODED IN STORE PROCEDURE / FUNCTION
         $penunjangLain = DB::select(
             'EXEC dbo.SP_GET_RME_PENUNJANG_LAIN ?',
             [$trxId]
@@ -320,6 +321,7 @@ class PasienService
             ? 'Q.OPNAME_ID'
             : 'Q.MEDIS_ID';
 
+        // _HARDCODED PERAWAT_NAME
         $rows = DB::table('dbo.RS_RADIOLOGI AS P')
             ->join($detailTable, 'P.RADIO_ID', '=', 'Q.DETAIL_CODE')
             ->leftJoin('dbo.RS_DOKTER AS DR', 'Q.DR_ID', '=', 'DR.DR_ID')
@@ -356,6 +358,7 @@ class PasienService
             ? 'Q.OPNAME_ID'
             : 'Q.MEDIS_ID';
 
+        // _HARDCODED PERAWAT_NAME
         $rows = DB::table('dbo.RS_LAB_ITEM AS P')
             ->join($detailTable, 'P.LAB_CODE', '=', 'Q.DETAIL_CODE')
             ->leftJoin('dbo.RS_DOKTER AS DR', 'Q.DR_ID', '=', 'DR.DR_ID')
