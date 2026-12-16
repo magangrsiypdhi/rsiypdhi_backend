@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Http\Services;
+namespace App\Http\Helpers;
 
 use App\Exceptions\ServiceException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
-class SdmwsPasswordHasher
+class SdmwsPasswordHasherHelper
 {
     public function hash(string $plain): string
     {

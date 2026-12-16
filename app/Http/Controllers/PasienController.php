@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Responses\SuccessResponse;
 use App\Http\Services\PasienService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
 class PasienController
@@ -39,8 +40,72 @@ class PasienController
     }
 
 
-    public function getRiwayatPasien(Request $request)
+    public function getRiwayatKunjunganPasien(Request $request, string $pasien_id)
     {
-        return SuccessResponse::make(['data' => 'data'], 'get riwayat kunjungan succesful');
+        $validated = Validator::make($request->query(), [
+            'dr_id'     => ['nullable', 'string'],
+            'page'           => ['nullable', 'integer', 'min:1'],
+            'per_page'       => ['nullable', 'integer', 'min:1', 'max:100'],
+        ])->validate();
+
+        $data = $this->pasienService->getRiwayatKunjunganPasien([
+            'dr_id'     => (string) ($validated['dr_id'] ?? ''),
+            'pasien_id' => $pasien_id,
+            'page'      => (int) ($validated['page'] ?? 1),
+            'per_page'  => (int) ($validated['per_page'] ?? 10),
+        ]);
+
+        return SuccessResponse::make($data['data'], 'get riwayat kunjungan succesful', 200, $data['meta']);
+    }
+
+    public function getDetailRiwayatKunjunganPasien(
+        Request $request,
+        string $pasien_id,
+        string $trx_id
+    ) {
+        $validated = Validator::make($request->query(), [
+            'dr_id' => ['nullable', 'string'],
+            'rawat' => ['required', 'in:RJ,RI'],
+        ])->validate();
+
+        $data = $this->pasienService->getDetailRiwayatKunjunganPasien([
+            'trx_id' => $trx_id,
+            'pasien_id' => $pasien_id,
+            'dr_id' => (string) ($validated['dr_id'] ?? ''),
+            'rawat' => $validated['rawat'],
+        ]);
+
+        return SuccessResponse::make(
+            $data,
+            'get detail riwayat kunjungan successful'
+        );
+    }
+
+    public function getLabRadiologi(
+        Request $request,
+        string $pasien_id,
+        string $trx_id
+    )
+    {
+        Log::info('pasien_id', ['pasien_id' => $pasien_id]);    
+    
+        $validated = Validator::make($request->query(), [
+            'rawat' => ['required', 'string'],
+        ])->validate();
+
+        $labData = $this->pasienService->getLab([
+            'rawat' => $validated['rawat'],
+            'trxId' => $trx_id 
+        ]);
+
+        $radiologiData = $this->pasienService->getLab([
+            'rawat' => $validated['rawat'],
+            'trxId' => $trx_id 
+        ]);
+
+        return SuccessResponse::make([
+            'lab'       => $labData['data'],
+            'radiologi' => $radiologiData['data']
+        ], 'get lab & radiologi successful');
     }
 }
