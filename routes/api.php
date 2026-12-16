@@ -32,8 +32,13 @@ Route::prefix('rawat-jalan')->group(function (){
         Route::get('/list', [PasienController::class, 'getPasienList']);
 
         // TODO: BESOK INSYAALLAH
-        Route::prefix("/:rm-id")->group(function () {
-            Route::get("/riwayat-kunjungan", [PasienController::class, 'getRiwayatKunjungan']);
+        Route::prefix('{pasien_id}')->group(function () {
+            Route::get('/riwayat-kunjungan', [PasienController::class, 'getRiwayatKunjunganPasien']);
+
+            Route::prefix('{trx_id}')->group(function () {
+                Route::get('/detail-kunjungan', [PasienController::class, 'getDetailRiwayatKunjunganPasien']);
+                Route::get('/lab-radiologi', [PasienController::class, 'getLabRadiologi']);
+            });
         });
     });
 });

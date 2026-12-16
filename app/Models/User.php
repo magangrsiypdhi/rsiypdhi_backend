@@ -83,6 +83,22 @@ class User extends Authenticatable
     }
 
     /**
+     * Get the dokter relation.
+     */
+    public function dokter(): BelongsTo
+    {
+        return $this->belongsTo(RsDokter::class, 'dr_id', 'dr_id');
+    }
+
+    /**
+     * Get the poliklinik relation.
+     */
+    public function poliklinik(): BelongsTo
+    {
+        return $this->belongsTo(RsPoliklinik::class, 'default_poli', 'poli_id');
+    }
+
+    /**
      * Get the logLogin relation.
      */
     public function logLogin(): HasMany

@@ -70,6 +70,14 @@ class RsPoliklinik extends Model
     }
 
     /**
+     * Get the users relation.
+     */
+    public function users(): HasMany
+    {
+        return $this->hasMany(User::class, 'default_poli', 'poli_id');
+    }
+
+    /**
      * Get the pesanKontrol relation.
      */
     public function pesanKontrol(): HasMany
