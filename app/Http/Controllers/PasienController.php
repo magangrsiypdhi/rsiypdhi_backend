@@ -61,15 +61,15 @@ class PasienController
     public function getDetailRiwayatKunjunganPasien(
         Request $request,
         string $pasien_id,
-        string $trx_id
     ) {
         $validated = Validator::make($request->query(), [
+            'trx_id' => ['required', 'string'],
             'dr_id' => ['nullable', 'string'],
             'rawat' => ['required', 'in:RJ,RI'],
         ])->validate();
 
         $data = $this->pasienService->getDetailRiwayatKunjunganPasien([
-            'trx_id' => $trx_id,
+            'trx_id' => $validated['trx_id'],
             'pasien_id' => $pasien_id,
             'dr_id' => (string) ($validated['dr_id'] ?? ''),
             'rawat' => $validated['rawat'],
@@ -84,23 +84,23 @@ class PasienController
     public function getLabRadiologi(
         Request $request,
         string $pasien_id,
-        string $trx_id
     )
     {
         Log::info('pasien_id', ['pasien_id' => $pasien_id]);    
     
         $validated = Validator::make($request->query(), [
+            'trx_id' => ['required', 'string'],
             'rawat' => ['required', 'string'],
         ])->validate();
 
         $labData = $this->pasienService->getLab([
             'rawat' => $validated['rawat'],
-            'trxId' => $trx_id 
+            'trxId' => $validated['trx_id'] 
         ]);
 
         $radiologiData = $this->pasienService->getLab([
             'rawat' => $validated['rawat'],
-            'trxId' => $trx_id 
+            'trxId' => $validated['trx_id'] 
         ]);
 
         return SuccessResponse::make([

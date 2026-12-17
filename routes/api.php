@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardLayoutController;
+use App\Http\Controllers\EntryPemeriksaanController;
 use App\Http\Controllers\PasienController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,13 +32,20 @@ Route::prefix('rawat-jalan')->group(function (){
     Route::prefix('/pasien')->group(function () {
         Route::get('/list', [PasienController::class, 'getPasienList']);
 
-        // TODO: BESOK INSYAALLAH
+        // PASIEN
         Route::prefix('{pasien_id}')->group(function () {
-            Route::get('/riwayat-kunjungan', [PasienController::class, 'getRiwayatKunjunganPasien']);
-
-            Route::prefix('{trx_id}')->group(function () {
+            
+            // REKAM MEDIS
+            Route::prefix('rekam-medis')->group(function () {
+                Route::get('/riwayat-kunjungan', [PasienController::class, 'getRiwayatKunjunganPasien']);
                 Route::get('/detail-kunjungan', [PasienController::class, 'getDetailRiwayatKunjunganPasien']);
                 Route::get('/lab-radiologi', [PasienController::class, 'getLabRadiologi']);
+            });
+            
+            // ENTRY PEMERIKSAAN
+            Route::prefix('/entry-pemeriksaan')->group(function () {
+                Route::get('/anamnesa', [EntryPemeriksaanController::class, 'getAnamnesa']);
+                Route::post('/anamnesa', [EntryPemeriksaanController::class, 'saveAnamnesa']);
             });
         });
     });
