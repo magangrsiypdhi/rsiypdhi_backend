@@ -13,13 +13,14 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
-        apiPrefix: 'api',
+        apiPrefix: 'webservice',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
 
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('webservice/*') ? null : route('login'));
         $middleware->alias([
             'ensureUserMiddleware' => EnsureUser::class,
             'ensureUserHasGroupMiddleware' => EnsureUserHasGroups::class,
@@ -28,7 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+            fn (Request $request) => $request->is('webservice/*') || $request->expectsJson(),
         );
 
         $exceptions->render(function (Throwable $e, Request $request) {
@@ -36,11 +37,10 @@ return Application::configure(basePath: dirname(__DIR__))
                 return $e->getResponse();
             }
 
-            if (! $request->is('api/*') && ! $request->expectsJson()) {
+            if (! $request->is('webservice/*') && ! $request->expectsJson()) {
                 return null;
             }
 
             return ErrorResponse::from($e)->toResponse($request);
-            
         });
     })->create();
