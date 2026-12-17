@@ -55,6 +55,20 @@ class AuthService
                 'modidate' => now(),
             ]);
 
+            $user->load('group');
+            $data = $user->attributesToArray();
+            $data['id'] = $user->user_id;
+            $data['username'] = $user->user_name;
+            $data['roles'] = $user->group ? [[
+                'id' => $user->group->group_id,
+                'name' => $user->group->group_name,
+                'slug' => $user->group->group_id,
+                'description' => $user->group->group_name,
+                'created_at' => null,
+                'updated_at' => null,
+            ]] : [];
+            $data['group'] = $user->group;  
+
             return $user;
         });
     }
@@ -141,6 +155,20 @@ class AuthService
             'versi_simrs' => config('app.version', '1.0.0'),
             'ip_address' => $ip,
         ]);
+
+        $user->load('group');
+        $data = $user->attributesToArray();
+        $data['id'] = $user->user_id;
+        $data['username'] = $user->user_name;
+        $data['roles'] = $user->group ? [[
+            'id' => $user->group->group_id,
+            'name' => $user->group->group_name,
+            'slug' => $user->group->group_id,
+            'description' => $user->group->group_name,
+            'created_at' => null,
+            'updated_at' => null,
+        ]] : [];
+        $data['group'] = $user->group; 
 
         return $user;
     }

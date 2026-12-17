@@ -28,9 +28,9 @@ class AuthController extends Controller
 
         Auth::guard('web')->login($user);
         $request->session()->regenerate();
-
+        
         return SuccessResponse::make(
-            data: $this->authService->formatUser($user),
+            data: $user,
             message: 'Registration successful.',
             statusCode: 201,
         );
@@ -54,7 +54,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         return SuccessResponse::make(
-            data: $this->authService->formatUser($user),
+            data: $user,
             message: 'Logged in successfully.',
         );
     }
