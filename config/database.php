@@ -115,9 +115,11 @@ return [
             'prefix_indexes' => true,
             'encrypt' => env('DB_ENCRYPT', 'yes'),
             'trust_server_certificate' => env('DB_TRUST_SERVER_CERTIFICATE', 'false'),
-            'options' => [
+            'options' => extension_loaded('pdo_sqlsrv') ? [
                 PDO::ATTR_CASE => PDO::CASE_LOWER,
-            ],
+                PDO::ATTR_STRINGIFY_FETCHES => false,
+                PDO::SQLSRV_ATTR_FETCHES_NUMERIC_TYPE => true,
+            ] : [],
         ],
 
         'sqlsrv_b' => [

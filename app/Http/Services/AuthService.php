@@ -4,6 +4,7 @@ namespace App\Http\Services;
 
 use App\Enums\GroupName;
 use App\Exceptions\ServiceException;
+use App\Http\Helpers\SdmwsPasswordHasherHelper;
 use App\Models\RsHistoryPassword;
 use App\Models\RsLogLogin;
 use App\Models\User;
@@ -20,7 +21,7 @@ class AuthService
     private const ATTEMPT_WINDOW_MINUTES = 15;
 
     public function __construct(
-        private readonly SdmwsPasswordHasher $passwordHasher,
+        private readonly SdmwsPasswordHasherHelper $passwordHasher,
     ) {}
 
     public function register(array $data, ?string $ip = null, ?string $userAgent = null): User
@@ -53,6 +54,20 @@ class AuthService
                 'password' => $passwordHash,
                 'modidate' => now(),
             ]);
+
+            $user->load('group');
+            $data = $user->attributesToArray();
+            $data['id'] = $user->user_id;
+            $data['username'] = $user->user_name;
+            $data['roles'] = $user->group ? [[
+                'id' => $user->group->group_id,
+                'name' => $user->group->group_name,
+                'slug' => $user->group->group_id,
+                'description' => $user->group->group_name,
+                'created_at' => null,
+                'updated_at' => null,
+            ]] : [];
+            $data['group'] = $user->group;  
 
             return $user;
         });
@@ -140,6 +155,20 @@ class AuthService
             'versi_simrs' => config('app.version', '1.0.0'),
             'ip_address' => $ip,
         ]);
+
+        $user->load('group');
+        $data = $user->attributesToArray();
+        $data['id'] = $user->user_id;
+        $data['username'] = $user->user_name;
+        $data['roles'] = $user->group ? [[
+            'id' => $user->group->group_id,
+            'name' => $user->group->group_name,
+            'slug' => $user->group->group_id,
+            'description' => $user->group->group_name,
+            'created_at' => null,
+            'updated_at' => null,
+        ]] : [];
+        $data['group'] = $user->group; 
 
         return $user;
     }
@@ -237,29 +266,15 @@ class AuthService
             ?->update(['jam_logout' => now()]);
     }
 
-        /**
-     * @return array<string, mixed>&array{
-     *     id: int,
-     *     username: string,
-     *     groups: list<array{
-     *         id: int,
-     *         name: string,
-     *         description: string,
-     *         modiby: string|null,
-     *         modidate: string|null,
-     *     }>,
-     * }
-     */
     public function getCurrentUser(Request $request): array
     {
         $user = $request->user();
 
         if (!$user) {
-            throw ServiceException::make(
-                message: 'Unauthenticated.',
-                statusCode: 401,
-            );
+            throw ServiceException::make(message: 'Unauthenticated.', statusCode: 401);
         }
+
+        $user->loadMissing(['group', 'dokter', 'poliklinik']);
 
         $data = $user->attributesToArray();
         $data['id'] = $user->user_id;
@@ -271,6 +286,8 @@ class AuthService
             'modiby' => $user->group->modiby,
             'modidate' => $user->group->modidate,
         ]] : [];
+        $data['dokter'] = $user->dokter?->toArray();
+        $data['poliklinik'] = $user->dokter?->poliklinik?->toArray();
 
         return $data;
     }

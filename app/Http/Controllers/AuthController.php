@@ -28,22 +28,9 @@ class AuthController extends Controller
 
         Auth::guard('web')->login($user);
         $request->session()->regenerate();
-
-        $user->load('group');
-
-        $data = $user->attributesToArray();
-        $data['id'] = $user->user_id;
-        $data['username'] = $user->user_name;
-        $data['groups'] = $user->group ? [[
-            'id' => $user->group->group_id,
-            'name' => $user->group->group_name,
-            'description' => $user->group->group_name,
-            'modiby' => $user->group->modiby,
-            'modidate' => $user->group->modidate,
-        ]] : [];
-
+        
         return SuccessResponse::make(
-            data: $data,
+            data: $user,
             message: 'Registration successful.',
             statusCode: 201,
         );
@@ -66,21 +53,8 @@ class AuthController extends Controller
         Auth::guard('web')->login($user, $request->boolean('remember'));
         $request->session()->regenerate();
 
-        $user->load('group');
-
-        $data = $user->attributesToArray();
-        $data['id'] = $user->user_id;
-        $data['username'] = $user->user_name;
-        $data['groups'] = $user->group ? [[
-            'id' => $user->group->group_id,
-            'name' => $user->group->group_name,
-            'description' => $user->group->group_name,
-            'modiby' => $user->group->modiby,
-            'modidate' => $user->group->modidate,
-        ]] : [];
-
         return SuccessResponse::make(
-            data: $data,
+            data: $user,
             message: 'Logged in successfully.',
         );
     }
