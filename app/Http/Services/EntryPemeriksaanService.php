@@ -46,6 +46,11 @@ class EntryPemeriksaanService
             ->first();
 
         if ($periksa !== null) {
+            $keluhanRaw = (string) ($periksa->keluhan_utama ?? $periksa->KELUHAN_UTAMA ?? '');
+            $rpsRaw = (string) ($periksa->rps ?? $periksa->RPS ?? '');
+            $rpdRaw = (string) ($periksa->rpd ?? $periksa->RPD ?? '');
+            $rpkRaw = (string) ($periksa->rpk ?? $periksa->RPK ?? '');
+            $infoRaw = (string) ($periksa->informasi_lain ?? $periksa->INFORMASI_LAIN ?? '');
             $kepalaRaw = (string) ($periksa->pf_kepala ?? $periksa->PF_KEPALA ?? '');
             $leherRaw = (string) ($periksa->pf_leher ?? $periksa->PF_LEHER ?? '');
             $thoraxRaw = (string) ($periksa->pf_thorax ?? $periksa->PF_THORAX ?? '');
@@ -60,11 +65,11 @@ class EntryPemeriksaanService
             return [
                 'source' => 'periksa',
                 'trx_id' => $periksa->trx_id ?? $periksa->TRX_ID ?? $trxId,
-                'keluhan_utama' => trim(explode(': ', (string) ($periksa->keluhan_utama ?? $periksa->KELUHAN_UTAMA ?? ''), 2)[1] ?? (string) ($periksa->keluhan_utama ?? $periksa->KELUHAN_UTAMA ?? '')),
-                'rps' => trim(explode(': ', (string) ($periksa->rps ?? $periksa->RPS ?? ''), 2)[1] ?? (string) ($periksa->rps ?? $periksa->RPS ?? '')),
-                'rpd' => trim(explode(': ', (string) ($periksa->rpd ?? $periksa->RPD ?? ''), 2)[1] ?? (string) ($periksa->rpd ?? $periksa->RPD ?? '')),
-                'rpk' => trim(explode(': ', (string) ($periksa->rpk ?? $periksa->RPK ?? ''), 2)[1] ?? (string) ($periksa->rpk ?? $periksa->RPK ?? '')),
-                'informasi_lain' => trim(explode(': ', (string) ($periksa->informasi_lain ?? $periksa->INFORMASI_LAIN ?? ''), 2)[1] ?? (string) ($periksa->informasi_lain ?? $periksa->INFORMASI_LAIN ?? '')),
+                'keluhan_utama' => trim(explode(': ', $keluhanRaw, 2)[1] ?? $keluhanRaw),
+                'rps' => trim(explode(': ', $rpsRaw, 2)[1] ?? $rpsRaw),
+                'rpd' => trim(explode(': ', $rpdRaw, 2)[1] ?? $rpdRaw),
+                'rpk' => trim(explode(': ', $rpkRaw, 2)[1] ?? $rpkRaw),
+                'informasi_lain' => trim(explode(': ', $infoRaw, 2)[1] ?? $infoRaw),
                 'kepala' => trim(explode(': ', $kepalaRaw, 2)[1] ?? $kepalaRaw),
                 'leher' => trim(explode(': ', $leherRaw, 2)[1] ?? $leherRaw),
                 'thorax' => trim(explode(': ', $thoraxRaw, 2)[1] ?? $thoraxRaw),
@@ -122,11 +127,8 @@ class EntryPemeriksaanService
         ];
     }
 
-    public function saveAnamnesa(
-        string $trxId,
-        string $drId,
-        array $payload
-    ): array {
+    public function saveAnamnesa(string $trxId, string $drId, array $payload): array 
+    {
         if (trim($trxId) === '') {
             throw new InvalidArgumentException('TRX_ID tidak boleh kosong.');
         }
@@ -269,6 +271,218 @@ class EntryPemeriksaanService
             'status_lokalis' => trim(explode(': ', $statusLokalis, 2)[1] ?? $statusLokalis),
             'pemeriksaan_lain' => trim(explode(': ', $pemeriksaanLain, 2)[1] ?? $pemeriksaanLain),
             'status_mental' => trim(explode(': ', $statusMental, 2)[1] ?? $statusMental),
+        ];
+    }
+
+    public function getVitalSign(string $trxId): array
+    {
+        if (trim($trxId) === '') {
+            throw new InvalidArgumentException('TRX_ID tidak boleh kosong.');
+        }
+
+        // Poin 1: Ambil dari RS_PERIKSA LEFT JOIN RS_ASS_RAWAT_JALAN
+        $periksa = DB::table('dbo.RS_PERIKSA as A')
+            ->leftJoin('dbo.RS_ASS_RAWAT_JALAN as B', 'A.TRX_ID', '=', 'B.TRX_ID')
+            ->select([
+                'A.TRX_ID',
+                'A.TENSI',
+                'A.SUHU',
+                'A.NADI',
+                'A.RESP',
+                'A.BB',
+                'A.TB',
+                'A.LK',
+                'A.SPO2',
+                'A.NYERI',
+                'A.KEADAAN_UMUM',
+                'A.KESADARAN',
+                'B.NILAI_NYERI',
+            ])
+            ->where('A.TRX_ID', $trxId)
+            ->first();
+
+        if ($periksa !== null) {
+            $tensi = trim((string) ($periksa->tensi ?? $periksa->TENSI ?? ''));
+            $suhu = trim((string) ($periksa->suhu ?? $periksa->SUHU ?? ''));
+            $nadi = trim((string) ($periksa->nadi ?? $periksa->NADI ?? ''));
+            $resp = trim((string) ($periksa->resp ?? $periksa->RESP ?? ''));
+            $ku = trim((string) ($periksa->keadaan_umum ?? $periksa->KEADAAN_UMUM ?? ''));
+            $bb = trim((string) ($periksa->bb ?? $periksa->BB ?? ''));
+            $tb = trim((string) ($periksa->tb ?? $periksa->TB ?? ''));
+            $lk = trim((string) ($periksa->lk ?? $periksa->LK ?? ''));
+            $kesadaran = trim((string) ($periksa->kesadaran ?? $periksa->KESADARAN ?? ''));
+            $saturasi = trim((string) ($periksa->spo2 ?? $periksa->SPO2 ?? ''));
+
+            // Prioritas: RS_PERIKSA.NYERI dulu, baru fallback ke RS_ASS_RAWAT_JALAN.NILAI_NYERI
+            $nyeriPeriksa = trim((string) ($periksa->nyeri ?? $periksa->NYERI ?? ''));
+            $nilaiNyeri = trim((string) ($periksa->nilai_nyeri ?? $periksa->NILAI_NYERI ?? ''));
+            $nyeriVal = $nyeriPeriksa !== '' ? $nyeriPeriksa : $nilaiNyeri;
+
+            $hasAnyVital = $tensi !== ''
+                || $suhu !== ''
+                || $nadi !== ''
+                || $resp !== ''
+                || $ku !== ''
+                || $bb !== ''
+                || $tb !== ''
+                || $nyeriVal !== ''
+                || $lk !== ''
+                || $kesadaran !== ''
+                || $saturasi !== '';
+
+            if ($hasAnyVital) {
+                return [
+                    'source' => 'periksa',
+                    'trx_id' => (string) ($periksa->trx_id ?? $periksa->TRX_ID ?? $trxId),
+                    'tensi' => $tensi,
+                    'suhu' => $suhu,
+                    'nadi' => $nadi,
+                    'resp' => $resp,
+                    'ku' => $ku,
+                    'bb' => $bb,
+                    'tb' => $tb,
+                    'nyeri' => $nyeriVal,
+                    'lk' => $lk,
+                    'kesadaran' => $kesadaran,
+                    'saturasi' => $saturasi,
+                ];
+            }
+        }
+
+        // Poin 2: Prefill dari RS_TRIASE jika RS_PERIKSA belum ada atau vital sign masih kosong
+        $triase = DB::table('dbo.RS_TRIASE as A')
+            ->select([
+                'A.MEDIS_ID',
+                'A.TEKANAN_DARAH',
+                'A.Temperatur',
+                'A.nadi',
+                'A.PERNAPASAN',
+                'A.bb',
+                'A.tB',
+                'A.nyeri',
+                'A.SATURASI',
+            ])
+            ->where('A.MEDIS_ID', $trxId)
+            ->first();
+
+        if ($triase !== null) {
+            return [
+                'source' => 'triase',
+                'trx_id' => $trxId,
+                'tensi' => trim((string) ($triase->tekanan_darah ?? $triase->TEKANAN_DARAH ?? '')),
+                'suhu' => trim((string) ($triase->temperatur ?? $triase->Temperatur ?? $triase->TEMPERATUR ?? '')),
+                'nadi' => trim((string) ($triase->nadi ?? $triase->NADI ?? '')),
+                'resp' => trim((string) ($triase->pernapasan ?? $triase->PERNAPASAN ?? '')),
+                'ku' => '',
+                'bb' => trim((string) ($triase->bb ?? $triase->BB ?? '')),
+                'tb' => trim((string) ($triase->tb ?? $triase->tB ?? $triase->TB ?? '')),
+                'nyeri' => trim((string) ($triase->nyeri ?? $triase->NYERI ?? '')),
+                'lk' => '',
+                'kesadaran' => '',
+                'saturasi' => trim((string) ($triase->saturasi ?? $triase->SATURASI ?? '')),
+            ];
+        }
+
+        return [
+            'source' => 'empty',
+            'trx_id' => $trxId,
+            'tensi' => '',
+            'suhu' => '',
+            'nadi' => '',
+            'resp' => '',
+            'ku' => '',
+            'bb' => '',
+            'tb' => '',
+            'nyeri' => '',
+            'lk' => '',
+            'kesadaran' => '',
+            'saturasi' => '',
+        ];
+    }
+
+    public function saveVitalSign(string $trxId, string $drId, array $payload): array
+    {
+        if (trim($trxId) === '') {
+            throw new InvalidArgumentException('TRX_ID tidak boleh kosong.');
+        }
+
+        $tensi = trim((string) ($payload['tensi'] ?? ''));
+        $suhu = trim((string) ($payload['suhu'] ?? ''));
+        $nadi = trim((string) ($payload['nadi'] ?? ''));
+        $resp = trim((string) ($payload['resp'] ?? ''));
+        $ku = trim((string) ($payload['ku'] ?? ''));
+        $bb = trim((string) ($payload['bb'] ?? ''));
+        $tb = trim((string) ($payload['tb'] ?? ''));
+        $nyeri = trim((string) ($payload['nyeri'] ?? ''));
+        $lk = trim((string) ($payload['lk'] ?? ''));
+        $kesadaran = trim((string) ($payload['kesadaran'] ?? ''));
+        $saturasi = trim((string) ($payload['saturasi'] ?? ''));
+
+        // 1. Update ke RS_PASIEN_MEDIS (seperti updateVS di VB)
+        DB::table('dbo.RS_PASIEN_MEDIS')
+            ->where('MEDIS_ID', $trxId)
+            ->update([
+                'TENSI' => $tensi,
+                'NADI' => $nadi,
+                'SUHU' => $suhu,
+                'RESPIRASI' => $resp,
+                'BB' => $bb,
+                'TB' => $tb,
+                'NYERI' => $nyeri,
+                'LK' => $lk,
+            ]);
+
+        // 2. Insert/Update ke RS_PERIKSA (seperti isiPeriksa di VB)
+        $periksaData = [
+            'TENSI' => $tensi,
+            'SUHU' => $suhu,
+            'NADI' => $nadi,
+            'RESP' => $resp,
+            'KEADAAN_UMUM' => $ku,
+            'BB' => $bb,
+            'TB' => $tb,
+            'NYERI' => $nyeri,
+            'LK' => $lk,
+            'KESADARAN' => $kesadaran,
+            'SPO2' => $saturasi,
+            'DT_PERIKSA' => now()->format('Y-m-d H:i:s'),
+            'DR_ID' => $drId,
+        ];
+
+        $exists = DB::table('dbo.RS_PERIKSA')
+            ->where('TRX_ID', $trxId)
+            ->exists();
+
+        if ($exists) {
+            DB::table('dbo.RS_PERIKSA')
+                ->where('TRX_ID', $trxId)
+                ->update($periksaData);
+
+            $action = 'updated';
+        } else {
+            DB::table('dbo.RS_PERIKSA')->insert([
+                'TRX_ID' => $trxId,
+                'SEQ' => 1,
+                ...$periksaData,
+            ]);
+
+            $action = 'inserted';
+        }
+
+        return [
+            'action' => $action,
+            'trx_id' => $trxId,
+            'tensi' => $tensi,
+            'suhu' => $suhu,
+            'nadi' => $nadi,
+            'resp' => $resp,
+            'ku' => $ku,
+            'bb' => $bb,
+            'tb' => $tb,
+            'nyeri' => $nyeri,
+            'lk' => $lk,
+            'kesadaran' => $kesadaran,
+            'saturasi' => $saturasi,
         ];
     }
 }

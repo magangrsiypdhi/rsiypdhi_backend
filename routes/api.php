@@ -46,6 +46,9 @@ Route::prefix('rawat-jalan')->group(function (){
             Route::prefix('/entry-pemeriksaan')->group(function () {
                 Route::get('/anamnesa', [EntryPemeriksaanController::class, 'getAnamnesa']);
                 Route::post('/anamnesa', [EntryPemeriksaanController::class, 'saveAnamnesa']);
+
+                Route::get('/vital-sign', [EntryPemeriksaanController::class, 'getVitalSign']);
+                Route::post('/vital-sign', [EntryPemeriksaanController::class, 'saveVitalSign']);
             });
         });
     });

@@ -13,16 +13,15 @@ class EntryPemeriksaanController
         private readonly EntryPemeriksaanService $entryPemeriksaanService,
     ) {}
 
-    public function getAnamnesa(Request $request)
+    public function getAnamnesa(Request $request, string $pasien_id)
     {
         $validated = Validator::make($request->query(), [
             'trx_id'    => ['required', 'string'],
-            'pasien_id' => ['required', 'string'],
         ])->validate();
 
         $data = $this->entryPemeriksaanService->getAnamnesa(
             (string) $validated['trx_id'],
-            (string) $validated['pasien_id'],
+            (string) $pasien_id,
         );
 
         return SuccessResponse::make($data, 'get anamnesa successful');
@@ -83,5 +82,67 @@ class EntryPemeriksaanController
         );
 
         return SuccessResponse::make($data, 'save anamnesa successful');
+    }
+
+    public function getVitalSign(Request $request)
+    {
+        $validated = Validator::make($request->query(), [
+            'trx_id' => ['required', 'string'],
+        ])->validate();
+
+        $data = $this->entryPemeriksaanService->getVitalSign(
+            (string) $validated['trx_id'],
+        );
+
+        return SuccessResponse::make($data, 'get vital sign successful');
+    }
+
+    public function saveVitalSign(Request $request)
+    {
+        $validatedQuery = Validator::make($request->query(), [
+            'trx_id' => ['required', 'string'],
+        ])->validate();
+
+        $validated = Validator::make($request->all(), [
+            'tensi'     => ['nullable', 'string'],
+            'suhu'      => ['nullable', 'string'],
+            'nadi'      => ['nullable', 'string'],
+            'resp'      => ['nullable', 'string'],
+            'ku'        => ['nullable', 'string'],
+            'bb'        => ['nullable', 'string'],
+            'tb'        => ['nullable', 'string'],
+            'nyeri'     => ['nullable', 'string'],
+            'lk'        => ['nullable', 'string'],
+            'kesadaran' => ['nullable', 'string'],
+            'saturasi'  => ['nullable', 'string'],
+        ])->validate();
+
+        $currentUser = $request->attributes->get('getCurrentUser');
+        $drId = (string) (
+            data_get($currentUser, 'dr_id')
+            ?? data_get($currentUser, 'dokter.dr_id')
+            ?? data_get($currentUser, 'user_id')
+            ?? ''
+        );
+
+        $data = $this->entryPemeriksaanService->saveVitalSign(
+            (string) $validatedQuery['trx_id'],
+            $drId,
+            [
+                'tensi'     => $validated['tensi'] ?? null,
+                'suhu'      => $validated['suhu'] ?? null,
+                'nadi'      => $validated['nadi'] ?? null,
+                'resp'      => $validated['resp'] ?? null,
+                'ku'        => $validated['ku'] ?? null,
+                'bb'        => $validated['bb'] ?? null,
+                'tb'        => $validated['tb'] ?? null,
+                'nyeri'     => $validated['nyeri'] ?? null,
+                'lk'        => $validated['lk'] ?? null,
+                'kesadaran' => $validated['kesadaran'] ?? null,
+                'saturasi'  => $validated['saturasi'] ?? null,
+            ],
+        );
+
+        return SuccessResponse::make($data, 'save vital sign successful');
     }
 }
