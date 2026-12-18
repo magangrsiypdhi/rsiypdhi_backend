@@ -12,9 +12,9 @@ Route::prefix('auth')->group(function () {
     Route::post('/login', [AuthController::class, 'login']);
 
     Route::middleware(['auth:sanctum', 'ensureUserMiddleware'])->group(function () {
-        Route::get('/current-user', [AuthController::class, 'getCurrentUser']);
+        Route::get('/current_user', [AuthController::class, 'getCurrentUser']);
         Route::post('/logout', [AuthController::class, 'logout']);
-        Route::post('/ganti-password', [AuthController::class, 'changeOwnPassword']);
+        Route::post('/ganti_password', [AuthController::class, 'changeOwnPassword']);
     });
 });
 
@@ -22,33 +22,57 @@ Route::prefix('auth')->group(function () {
 Route::prefix('dashboard')->group(function () {
     Route::prefix('/layout')->group(function () {
         Route::middleware(['auth:sanctum', 'ensureUserMiddleware'])->group(function () {
-            Route::get('/menu-items', [DashboardLayoutController::class, 'getMenuListItems']);
+            Route::get('/menu_items', [DashboardLayoutController::class, 'getMenuListItems']);
         });
     });
 });
 
 /** RAWAT JALAN */
-Route::prefix('rawat-jalan')->group(function (){
+Route::prefix('rawat_jalan')->group(function () {
     Route::prefix('/pasien')->group(function () {
         Route::get('/list', [PasienController::class, 'getPasienList']);
 
         // PASIEN
         Route::prefix('{pasien_id}')->group(function () {
-            
+
             // REKAM MEDIS
-            Route::prefix('rekam-medis')->group(function () {
-                Route::get('/riwayat-kunjungan', [PasienController::class, 'getRiwayatKunjunganPasien']);
-                Route::get('/detail-kunjungan', [PasienController::class, 'getDetailRiwayatKunjunganPasien']);
-                Route::get('/lab-radiologi', [PasienController::class, 'getLabRadiologi']);
+            Route::prefix('rekam_medis')->group(function () {
+                Route::get('/riwayat_kunjungan', [PasienController::class, 'getRiwayatKunjunganPasien']);
+                Route::get('/detail_kunjungan', [PasienController::class, 'getDetailRiwayatKunjunganPasien']);
+                Route::get('/lab_radiologi', [PasienController::class, 'getLabRadiologi']);
             });
-            
+
             // ENTRY PEMERIKSAAN
-            Route::prefix('/entry-pemeriksaan')->group(function () {
+            Route::prefix('/entry_pemeriksaan')->group(function () {
+                
+                // ANAMNESA
                 Route::get('/anamnesa', [EntryPemeriksaanController::class, 'getAnamnesa']);
                 Route::post('/anamnesa', [EntryPemeriksaanController::class, 'saveAnamnesa']);
+                Route::post('/anamnesa/riwayat/delete', [EntryPemeriksaanController::class, 'deleteListRiwayatAnamnesa']);
 
-                Route::get('/vital-sign', [EntryPemeriksaanController::class, 'getVitalSign']);
-                Route::post('/vital-sign', [EntryPemeriksaanController::class, 'saveVitalSign']);
+                // VITAL SIGN
+                Route::get('/vital_sign', [EntryPemeriksaanController::class, 'getVitalSign']);
+                Route::post('/vital_sign', [EntryPemeriksaanController::class, 'saveVitalSign']);
+                Route::post('/vital_sign/riwayat/delete', [EntryPemeriksaanController::class, 'deleteListRiwayatVitalSign']);
+
+                // PERMASALAHAN MEDIS & SASARAN
+                Route::get('/permasalahan_medis/search', [EntryPemeriksaanController::class, 'searchMasalahMedis']);
+                Route::get('/permasalahan_medis', [EntryPemeriksaanController::class, 'getMasalahMedis']);
+                Route::post('/permasalahan_medis', [EntryPemeriksaanController::class, 'saveMasalahMedis']);
+                Route::post('/permasalahan_medis/delete', [EntryPemeriksaanController::class, 'deleteMasalahMedis']);
+
+                // DIAGNOSA & KASUS
+                Route::get('/diagnosa', [EntryPemeriksaanController::class, 'getDiagnosa']);
+                Route::get('/diagnosa/master', [EntryPemeriksaanController::class, 'searchDiagnosaMaster']);
+                Route::post('/diagnosa', [EntryPemeriksaanController::class, 'saveDiagnosa']);
+                Route::post('/diagnosa/kasus', [EntryPemeriksaanController::class, 'updateStatusKasus']);
+                Route::post('/diagnosa/delete', [EntryPemeriksaanController::class, 'deleteDiagnosa']);
+
+                // PROSEDUR (ICD-9 CM)
+                Route::get('/prosedur', [EntryPemeriksaanController::class, 'getProsedur']);
+                Route::get('/prosedur/master', [EntryPemeriksaanController::class, 'searchProsedurMaster']);
+                Route::post('/prosedur', [EntryPemeriksaanController::class, 'saveProsedur']);
+                Route::post('/prosedur/delete', [EntryPemeriksaanController::class, 'deleteProsedur']);
             });
         });
     });

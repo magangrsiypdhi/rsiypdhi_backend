@@ -13,6 +13,7 @@ class EntryPemeriksaanController
         private readonly EntryPemeriksaanService $entryPemeriksaanService,
     ) {}
 
+    // ANAMNESA
     public function getAnamnesa(Request $request, string $pasien_id)
     {
         $validated = Validator::make($request->query(), [
@@ -95,6 +96,20 @@ class EntryPemeriksaanController
         return SuccessResponse::make($data, 'save anamnesa successful');
     }
 
+    public function deleteListRiwayatAnamnesa(Request $request)
+    {
+        $validated = Validator::make($request->all(), [
+            'trx_id' => ['required', 'string'],
+        ])->validate();
+
+        $result = $this->entryPemeriksaanService->deleteListRiwayatAnamnesa(
+            (string) $validated['trx_id']
+        );
+
+        return SuccessResponse::make($result, 'delete riwayat anamnesa successful');
+    }
+
+    // VITAL SIGN
     public function getVitalSign(Request $request, string $pasien_id)
     {
         $validated = Validator::make($request->query(), [
@@ -166,4 +181,240 @@ class EntryPemeriksaanController
 
         return SuccessResponse::make($data, 'save vital sign successful');
     }
+
+    public function deleteListRiwayatVitalSign(Request $request)
+    {
+        $validated = Validator::make($request->all(), [
+            'trx_id' => ['required', 'string'],
+        ])->validate();
+
+        $result = $this->entryPemeriksaanService->deleteListRiwayatVitalSign(
+            (string) $validated['trx_id']
+        );
+
+        return SuccessResponse::make($result, 'delete riwayat vital sign successful');
+    }
+
+    // PERMASALAHAN MEDIS
+    public function searchMasalahMedis(Request $request)
+    {
+        $validated = Validator::make($request->query(), [
+            'keyword' => ['nullable', 'string'],
+        ])->validate();
+
+        $data = $this->entryPemeriksaanService->searchMasalahMedis(
+            (string) ($validated['keyword'] ?? '')
+        );
+
+        return SuccessResponse::make($data, 'search masalah medis successful');
+    }
+
+    public function getMasalahMedis(Request $request)
+    {
+        $validated = Validator::make($request->query(), [
+            'trx_id' => ['required', 'string'],
+        ])->validate();
+
+        $data = $this->entryPemeriksaanService->getMasalahMedis(
+            (string) $validated['trx_id']
+        );
+
+        return SuccessResponse::make($data, 'get masalah medis successful');
+    }
+
+    public function saveMasalahMedis(Request $request)
+    {
+        $validatedQuery = Validator::make($request->query(), [
+            'trx_id' => ['required', 'string'],
+        ])->validate();
+
+        $validated = Validator::make($request->all(), [
+            'id'           => ['nullable', 'integer'],
+            'nama_masalah' => ['required', 'string'],
+            'sasaran'      => ['nullable', 'string'],
+        ])->validate();
+
+        $currentUser = $request->attributes->get('getCurrentUser');
+
+        $drId = (string) (
+            data_get($currentUser, 'dr_id')
+            ?? data_get($currentUser, 'dokter.dr_id')
+            ?? data_get($currentUser, 'user_id')
+            ?? ''
+        );
+
+        $userId = (string) (
+            data_get($currentUser, 'user_id')
+            ?? data_get($currentUser, 'id')
+            ?? $drId
+        );
+
+        $data = $this->entryPemeriksaanService->saveMasalahMedis(
+            (string) $validatedQuery['trx_id'],
+            $drId,
+            $userId,
+            [
+                'id'           => $validated['id'] ?? null,
+                'nama_masalah' => (string) $validated['nama_masalah'],
+                'sasaran'      => $validated['sasaran'] ?? null,
+            ],
+        );
+
+        return SuccessResponse::make($data, 'save masalah medis successful');
+    }
+
+    public function deleteMasalahMedis(Request $request)
+    {
+        $validated = Validator::make($request->all(), [
+            'trx_id' => ['required', 'string'],
+            'id'     => ['required', 'integer'],
+        ])->validate();
+
+        $result = $this->entryPemeriksaanService->deleteMasalahMedis(
+            (string) $validated['trx_id'],
+            (int) $validated['id'],
+        );
+
+        return SuccessResponse::make($result, 'delete masalah medis successful');
+
+    }
+
+    // DIAGNOSA & KASUS
+    public function getDiagnosa(Request $request)
+    {
+        $validated = Validator::make($request->query(), [
+            'trx_id' => ['required', 'string'],
+        ])->validate();
+
+        $result = $this->entryPemeriksaanService->getDiagnosa((string) $validated['trx_id']);
+        return SuccessResponse::make($result, 'get diagnosa successful');
+    }
+
+    public function searchDiagnosaMaster(Request $request)
+    {
+        $validated = Validator::make($request->query(), [
+            'q' => ['nullable', 'string'],
+        ])->validate();
+
+        $items = $this->entryPemeriksaanService->searchDiagnosaMaster((string) ($validated['q'] ?? ''));
+        return SuccessResponse::make(['items' => $items], 'search diagnosa master successful');
+    }
+
+    public function saveDiagnosa(Request $request)
+    {
+        $validated = Validator::make($request->all(), [
+            'trx_id'       => ['required', 'string'],
+            'pasien_id'    => ['nullable', 'string'],
+            'dr_id'        => ['required', 'string'],
+            'user_id'      => ['nullable', 'string'],
+            'perawatan'    => ['nullable', 'string', 'in:RJ,RI'],
+            'kode_icd10'   => ['nullable', 'string'],
+            'diagnosa'     => ['required', 'string'],
+            'jenis'        => ['nullable', 'string', 'in:primer,sekunder,banding,p,s,dd,d,1,0,2'],
+            'ps'           => ['nullable', 'integer', 'in:0,1,2'],
+            'status_kasus' => ['nullable', 'integer', 'in:0,1'],
+            'note'         => ['nullable', 'string'],
+            'dt_diagnosa'  => ['nullable', 'string'],
+        ])->validate();
+
+        $result = $this->entryPemeriksaanService->saveDiagnosa(
+            trxId: (string) $validated['trx_id'],
+            pasienId: (string) ($validated['pasien_id'] ?? ''),
+            drId: (string) $validated['dr_id'],
+            userId: (string) ($validated['user_id'] ?? $validated['dr_id']),
+            perawatan: (string) ($validated['perawatan'] ?? 'RJ'),
+            payload: $validated,
+        );
+
+        return SuccessResponse::make($result, 'save diagnosa successful');
+    }
+
+    public function updateStatusKasus(Request $request)
+    {
+        $validated = Validator::make($request->all(), [
+            'trx_id'       => ['required', 'string'],
+            'status_kasus' => ['required', 'integer', 'in:0,1'],
+        ])->validate();
+
+        $result = $this->entryPemeriksaanService->updateStatusKasus(
+            (string) $validated['trx_id'],
+            (int) $validated['status_kasus'],
+        );
+
+        return SuccessResponse::make($result, 'update status kasus successful');
+    }
+
+    public function deleteDiagnosa(Request $request)
+    {
+        $validated = Validator::make($request->all(), [
+            'trx_id'   => ['required', 'string'],
+            'diagnosa' => ['required', 'string'],
+            'seq_no'   => ['nullable', 'integer'],
+        ])->validate();
+
+        $result = $this->entryPemeriksaanService->deleteDiagnosa(
+            (string) $validated['trx_id'],
+            (string) $validated['diagnosa'],
+            isset($validated['seq_no']) ? (int) $validated['seq_no'] : null,
+        );
+
+        return SuccessResponse::make($result, 'delete diagnosa successful');
+    }
+
+    // PROSEDUR (ICD-9 CM)
+    public function getProsedur(Request $request)
+    {
+        $validated = Validator::make($request->query(), [
+            'trx_id' => ['required', 'string'],
+        ])->validate();
+
+        $result = $this->entryPemeriksaanService->getProsedur((string) $validated['trx_id']);
+        return SuccessResponse::make($result, 'get prosedur successful');
+    }
+
+    public function searchProsedurMaster(Request $request)
+    {
+        $validated = Validator::make($request->query(), [
+            'q' => ['nullable', 'string'],
+        ])->validate();
+
+        $items = $this->entryPemeriksaanService->searchProsedurMaster((string) ($validated['q'] ?? ''));
+        return SuccessResponse::make(['items' => $items], 'search prosedur master successful');
+    }
+
+    public function saveProsedur(Request $request)
+    {
+        $validated = Validator::make($request->all(), [
+            'trx_id'    => ['required', 'string'],
+            'dr_id'     => ['required', 'string'],
+            'kode_icd9' => ['nullable', 'string'],
+            'nama'      => ['required', 'string'],
+        ])->validate();
+
+        $result = $this->entryPemeriksaanService->saveProsedur(
+            trxId: (string) $validated['trx_id'],
+            drId: (string) $validated['dr_id'],
+            payload: $validated,
+        );
+
+        return SuccessResponse::make($result, 'save prosedur successful');
+    }
+
+    public function deleteProsedur(Request $request)
+    {
+        $validated = Validator::make($request->all(), [
+            'trx_id' => ['required', 'string'],
+            'id'     => ['required', 'integer'],
+            'nama'   => ['nullable', 'string'],
+        ])->validate();
+
+        $result = $this->entryPemeriksaanService->deleteProsedur(
+            trxId: (string) $validated['trx_id'],
+            id: (int) $validated['id'],
+            nama: $validated['nama'] ?? null,
+        );
+
+        return SuccessResponse::make($result, 'delete prosedur successful');
+    }
+
 }

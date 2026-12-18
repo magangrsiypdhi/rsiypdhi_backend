@@ -52,7 +52,7 @@ class DashboardLayoutTest extends TestCase
 
     public function test_guest_cannot_access_menu_endpoint(): void
     {
-        $this->getJson('/api/dashboard/layout/menu-items?formatter=tree')
+        $this->getJson('/api/dashboard/layout/menu_items?formatter=tree')
             ->assertUnauthorized();
     }
 
@@ -61,7 +61,7 @@ class DashboardLayoutTest extends TestCase
         $user = User::factory()->create(['group_id' => null]);
 
         $this->actingAs($user)
-            ->getJson('/api/dashboard/layout/menu-items?formatter=tree')
+            ->getJson('/api/dashboard/layout/menu_items?formatter=tree')
             ->assertOk()
             ->assertJsonPath('ok', true)
             ->assertJsonPath('status_code', 200)
@@ -71,7 +71,7 @@ class DashboardLayoutTest extends TestCase
     public function test_admin_group_can_see_all_root_menus(): void
     {
         $response = $this->actingAs($this->userWithGroup(GroupName::Admin))
-            ->getJson('/api/dashboard/layout/menu-items?formatter=tree')
+            ->getJson('/api/dashboard/layout/menu_items?formatter=tree')
             ->assertOk();
 
         $this->assertEqualsCanonicalizing(
@@ -83,7 +83,7 @@ class DashboardLayoutTest extends TestCase
     public function test_dokter_group_receives_all_root_menus(): void
     {
         $response = $this->actingAs($this->userWithGroup(GroupName::Dokter))
-            ->getJson('/api/dashboard/layout/menu-items?formatter=tree')
+            ->getJson('/api/dashboard/layout/menu_items?formatter=tree')
             ->assertOk();
 
         $this->assertEqualsCanonicalizing(
@@ -95,7 +95,7 @@ class DashboardLayoutTest extends TestCase
     public function test_perawat_group_receives_all_root_menus(): void
     {
         $response = $this->actingAs($this->userWithGroup(GroupName::Perawat))
-            ->getJson('/api/dashboard/layout/menu-items?formatter=tree')
+            ->getJson('/api/dashboard/layout/menu_items?formatter=tree')
             ->assertOk();
 
         $this->assertEqualsCanonicalizing(
@@ -112,7 +112,7 @@ class DashboardLayoutTest extends TestCase
             ->delete();
 
         $response = $this->actingAs($this->userWithGroup(GroupName::Dokter))
-            ->getJson('/api/dashboard/layout/menu-items?formatter=tree')
+            ->getJson('/api/dashboard/layout/menu_items?formatter=tree')
             ->assertOk();
 
         $this->assertEqualsCanonicalizing(
@@ -124,7 +124,7 @@ class DashboardLayoutTest extends TestCase
     public function test_list_formatter_returns_mapped_menus_without_children(): void
     {
         $response = $this->actingAs($this->userWithGroup(GroupName::Dokter))
-            ->getJson('/api/dashboard/layout/menu-items?formatter=list')
+            ->getJson('/api/dashboard/layout/menu_items?formatter=list')
             ->assertOk();
 
         $menus = collect($response->json('data'));
