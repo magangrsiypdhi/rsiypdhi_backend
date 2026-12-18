@@ -381,6 +381,11 @@ class PasienService
         return ['data' => $rows->toArray()];
     }
 
+    // TODO: FUTURE IMPLEMENT THIS WHEN THE TABLE IS ALREADY EXIST -> ON getDetailRiwayatKunjunganPasien service
+    // $penunjangLain = DB::select(
+    //         'EXEC dbo.SP_GET_RME_PENUNJANG_LAIN ?',
+    //         [$trxId]
+    //     );
     private function getPenunjangLain()
     {
         // // TODO:FUTURE

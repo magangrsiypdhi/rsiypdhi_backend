@@ -17,17 +17,27 @@ class EntryPemeriksaanController
     {
         $validated = Validator::make($request->query(), [
             'trx_id'    => ['required', 'string'],
+            'list_riwayat_subyear' => ['nullable', 'string'],
+            'with_list_riwayat' => ['nullable', 'string'],
         ])->validate();
 
-        $data = $this->entryPemeriksaanService->getAnamnesa(
+        $anamnesa = $this->entryPemeriksaanService->getAnamnesa(
             (string) $validated['trx_id'],
             (string) $pasien_id,
         );
 
-        return SuccessResponse::make($data, 'get anamnesa successful');
+        $listRiwayatAnamnesa = $this->entryPemeriksaanService->getListRiwayatAnamnesa(
+            (string) $pasien_id,
+            (string) $validated['list_riwayat_subyear']
+        );
+
+        return SuccessResponse::make([
+            'anamnesa_data' => $anamnesa,
+            'list_riwayat_anamnesa' => $listRiwayatAnamnesa['data'],
+        ], 'get anamnesa successful');
     }
 
-    public function saveAnamnesa(Request $request)
+    public function saveAnamnesa(Request $request, string $pasien_id)
     {
         $validatedQuery = Validator::make($request->query(), [
             'trx_id' => ['required', 'string'],
@@ -52,6 +62,7 @@ class EntryPemeriksaanController
         ])->validate();
 
         $currentUser = $request->attributes->get('getCurrentUser');
+
         $drId = (string) (
             data_get($currentUser, 'dr_id')
             ?? data_get($currentUser, 'dokter.dr_id')
@@ -84,17 +95,26 @@ class EntryPemeriksaanController
         return SuccessResponse::make($data, 'save anamnesa successful');
     }
 
-    public function getVitalSign(Request $request)
+    public function getVitalSign(Request $request, string $pasien_id)
     {
         $validated = Validator::make($request->query(), [
-            'trx_id' => ['required', 'string'],
+            'trx_id'                => ['required', 'string'],
+            'list_riwayat_subyear'  => ['nullable', 'string'],
         ])->validate();
 
-        $data = $this->entryPemeriksaanService->getVitalSign(
+        $vitalSign = $this->entryPemeriksaanService->getVitalSign(
             (string) $validated['trx_id'],
         );
 
-        return SuccessResponse::make($data, 'get vital sign successful');
+        $listRiwayatVitalSign = $this->entryPemeriksaanService->getListRiwayatVitalSign(
+            (string) $pasien_id,
+            (string) ($validated['list_riwayat_subyear'] ?? '5')
+        );
+
+        return SuccessResponse::make([
+            'vital_sign_data' => $vitalSign,
+            'list_riwayat_vital_sign' => $listRiwayatVitalSign['data'],
+        ], 'get vital sign successful');
     }
 
     public function saveVitalSign(Request $request)
@@ -118,6 +138,7 @@ class EntryPemeriksaanController
         ])->validate();
 
         $currentUser = $request->attributes->get('getCurrentUser');
+        
         $drId = (string) (
             data_get($currentUser, 'dr_id')
             ?? data_get($currentUser, 'dokter.dr_id')
