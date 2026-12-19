@@ -1,11 +1,15 @@
 <?php
 
-use App\Http\Controllers\Api\RiwayatKunjunganController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BannerPasienController;
 use App\Http\Controllers\DashboardLayoutController;
 use App\Http\Controllers\PasienController;
 use App\Http\Controllers\PengkajianKeperawatanController;
+use App\Http\Controllers\RisikoJatuhGiziController;
+use App\Http\Controllers\AsesmenKeperawatanController;
+use App\Http\Controllers\AsesmenPsikososialController;
+use App\Http\Controllers\PengkajianSpiritualController;
+use App\Http\Controllers\AsesmenLanjutanController;
 use Illuminate\Support\Facades\Route;
 
 /** AUTH */
@@ -33,21 +37,29 @@ Route::prefix('dashboard')->group(function () {
 Route::prefix('rawat-jalan')->group(function () {
     Route::prefix('/pasien')->group(function () {
         Route::get('/list', [PasienController::class, 'getPasienList']);
-        Route::get('/{pasienId}/banner', [BannerPasienController::class, 'show']);
-        Route::get('/{pasienId}/pengkajian-keperawatan', [PengkajianKeperawatanController::class, 'show']);
-        // Route::post('/{pasienId}/pengkajian-keperawatan', [PengkajianKeperawatanController::class, 'store']);
-        
-        
+        Route::get('/riwayat-kunjungan', [PasienController::class, 'getRiwayatKunjunganPasien']);
 
-        // Riwayat Kunjungan & Rekam Medis Pasien
-        Route::prefix('/{pasienId}/riwayat-kunjungan')->group(function () {
-            Route::get('/', [RiwayatKunjunganController::class, 'index']);
-            Route::get('/{trxId}/resume-inap', [RiwayatKunjunganController::class, 'resumeInap'])
-                ->where('trxId', '[A-Za-z0-9\-_]+');
-            Route::get('/{trxId}', [RiwayatKunjunganController::class, 'show'])
-                ->where('trxId', '[A-Za-z0-9\-_]+');
+        Route::prefix('/{pasienId}')->group(function () {
+            Route::get('/banner', [BannerPasienController::class, 'show']);
+            Route::get('/pengkajian-keperawatan', [PengkajianKeperawatanController::class, 'show']);
+            // Route::post('/pengkajian-keperawatan', [PengkajianKeperawatanController::class, 'store']);
+            Route::get('/risiko-jatuh-gizi', [RisikoJatuhGiziController::class, 'show']);
+            Route::get('/asesmen-keperawatan', [AsesmenKeperawatanController::class, 'show']);
+            Route::post('/asesmen-keperawatan/simpan-semua', [AsesmenKeperawatanController::class, 'saveAll']);
+            Route::get('/asesmen-psikososial', [AsesmenPsikososialController::class, 'show']);
+            Route::get('/pengkajian-spiritual', [PengkajianSpiritualController::class, 'show']);
+            Route::get('/asesmen-lanjutan', [AsesmenLanjutanController::class, 'show']);
+            // Route::post('/asesmen-lanjutan', [AsesmenLanjutanController::class, 'store']);
+            // Route::post('/pengkajian-spiritual', [PengkajianSpiritualController::class, 'store']);
+            // Route::post('/asesmen-psikososial', [AsesmenPsikososialController::class, 'store']);
+            // Route::post('{pasienId}/asesmen-keperawatan/tindakan-mandiri', [AsesmenKeperawatanController::class, 'saveTindakanMandiri']);
+            // Route::post('{pasienId}/asesmen-keperawatan/diagnosa', [AsesmenKeperawatanController::class, 'storeDiagnosa']);
+            // Route::delete('{pasienId}/asesmen-keperawatan/diagnosa/{seqNo}', [AsesmenKeperawatanController::class, 'deleteDiagnosa']);
+        });
+
+        Route::prefix('/{trx_id}')->group(function () {
+            Route::get('/detail-kunjungan', [PasienController::class, 'getDetailRiwayatKunjunganPasien']);
+            Route::get('/lab-radiologi', [PasienController::class, 'getLabRadiologi']);
         });
     });
-
-
 });
