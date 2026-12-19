@@ -522,51 +522,7 @@ class EntryPemeriksaanService
     public function searchMasalahMedis(string $keyword): array
     {
         // _HARDCODED BECAUSE THE TABLE: RS_PERMASALAHAN_MEDIS IS NOT EXIST YET
-        $keyword = mb_strtolower(trim($keyword));
-        $master = [
-            [
-                'id' => 1,
-                'nama_masalah' => 'Nyeri akut',
-                'sasaran_terapi' => 'Skala nyeri menurun dan keluhan membaik.',
-            ],
-            [
-                'id' => 2,
-                'nama_masalah' => 'Hipertensi tidak terkontrol',
-                'sasaran_terapi' => 'Tekanan darah turun dan gejala pusing berkurang.',
-            ],
-            [
-                'id' => 3,
-                'nama_masalah' => 'Diabetes melitus tipe 2',
-                'sasaran_terapi' => 'Kadar gula darah terkontrol sesuai target.',
-            ],
-            [
-                'id' => 4,
-                'nama_masalah' => 'Gangguan tidur',
-                'sasaran_terapi' => 'Pola tidur membaik dan kelelahan berkurang.',
-            ],
-            [
-                'id' => 5,
-                'nama_masalah' => 'Infeksi saluran napas atas',
-                'sasaran_terapi' => 'Demam turun, batuk/pilek berkurang.',
-            ],
-            [
-                'id' => 6,
-                'nama_masalah' => 'Gangguan mobilitas fisik',
-                'sasaran_terapi' => 'Kemampuan gerak dan fungsi aktivitas meningkat.',
-            ],
-        ];
-
-        if ($keyword !== '') {
-            $master = array_values(array_filter(
-                $master,
-                static fn (array $item): bool => str_contains(mb_strtolower($item['nama_masalah']), $keyword)
-                    || str_contains(mb_strtolower($item['sasaran_terapi']), $keyword)
-            ));
-        }
-
-        return [
-            'data' => array_slice($master, 0, 25),
-        ];
+        return $this->entryPemeriksaanHelper->mockSearchMasalahMedis($keyword);
 
         // $keyword = trim($keyword);
         // $query = DB::table('dbo.RS_PERMASALAHAN_MEDIS')
@@ -795,60 +751,8 @@ class EntryPemeriksaanService
 
     public function searchDiagnosaMaster(string $query): array
     {
-        $q = mb_strtolower(trim($query));
-        if ($q === '') {
-            return [];
-        }
-
         // _HARDCODED BECAUSE TABLE RS_PERIKSA IS NOT EXIST
-        $mockData = [
-            [
-                'kode_icd10' => 'J06.9',
-                'nama'       => 'Acute upper respiratory infection, unspecified',
-                'note'       => 'ISPA',
-            ],
-            [
-                'kode_icd10' => 'K29.5',
-                'nama'       => 'Chronic gastritis, unspecified',
-                'note'       => 'Gastritis kronis',
-            ],
-            [
-                'kode_icd10' => 'I10',
-                'nama'       => 'Essential (primary) hypertension',
-                'note'       => 'Hipertensi esensial',
-            ],
-            [
-                'kode_icd10' => 'E11.9',
-                'nama'       => 'Type 2 diabetes mellitus without complications',
-                'note'       => 'DM tipe 2',
-            ],
-            [
-                'kode_icd10' => 'A09',
-                'nama'       => 'Infectious gastroenteritis and colitis, unspecified',
-                'note'       => 'Diare / GEA',
-            ],
-            [
-                'kode_icd10' => 'R51',
-                'nama'       => 'Headache',
-                'note'       => 'Nyeri kepala',
-            ],
-            [
-                'kode_icd10' => 'M54.5',
-                'nama'       => 'Low back pain',
-                'note'       => 'Nyeri punggung bawah',
-            ],
-            [
-                'kode_icd10' => 'J45.9',
-                'nama'       => 'Asthma, unspecified',
-                'note'       => 'Asma',
-            ],
-        ];
-
-        return array_values(array_slice(array_filter($mockData, function (array $item) use ($q): bool {
-            return str_contains(mb_strtolower($item['kode_icd10']), $q)
-                || str_contains(mb_strtolower($item['nama']), $q)
-                || str_contains(mb_strtolower($item['note']), $q);
-        }), 0, 25));
+        return $this->entryPemeriksaanHelper->mockSearchDiagnosaMaster($query);
 
         // $q = trim($query);
         // if ($q === '') {
@@ -1065,59 +969,7 @@ class EntryPemeriksaanService
     public function searchProsedurMaster(string $query): array
     {
         // _HARDCODED TABLE RS_PROCEDURE IS NOT EXIST
-        $q = mb_strtolower(trim($query));
-        if ($q === '') {
-            return [];
-        }
-
-        $mockData = [
-            [
-                'kode_icd9' => '89.03',
-                'nama'      => 'Interview and evaluation, described as brief',
-                'note'      => 'Konsultasi / evaluasi singkat',
-            ],
-            [
-                'kode_icd9' => '89.7',
-                'nama'      => 'General physical examination',
-                'note'      => 'Pemeriksaan fisik umum',
-            ],
-            [
-                'kode_icd9' => '93.11',
-                'nama'      => 'Prophylactic inoculations against certain viral diseases',
-                'note'      => 'Vaksinasi / imunisasi',
-            ],
-            [
-                'kode_icd9' => '93.54',
-                'nama'      => 'Application of splint',
-                'note'      => 'Pasang bidai / spalk',
-            ],
-            [
-                'kode_icd9' => '96.59',
-                'nama'      => 'Other irrigation of wound',
-                'note'      => 'Perawatan / irigasi luka',
-            ],
-            [
-                'kode_icd9' => '99.21',
-                'nama'      => 'Injection of antibiotic',
-                'note'      => 'Injeksi antibiotik',
-            ],
-            [
-                'kode_icd9' => '99.29',
-                'nama'      => 'Injection or infusion of other therapeutic or prophylactic substance',
-                'note'      => 'Injeksi / infus terapi lain',
-            ],
-            [
-                'kode_icd9' => '89.52',
-                'nama'      => 'Electrocardiogram',
-                'note'      => 'EKG',
-            ],
-        ];
-
-        return array_values(array_slice(array_filter($mockData, function (array $item) use ($q): bool {
-            return str_contains(mb_strtolower($item['kode_icd9']), $q)
-                || str_contains(mb_strtolower($item['nama']), $q)
-                || str_contains(mb_strtolower($item['note']), $q);
-        }), 0, 100));
+        return $this->entryPemeriksaanHelper->mockSearchProcedureMaster($query);
 
         // $q = trim($query);
         // if ($q === '') {
