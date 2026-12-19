@@ -42,6 +42,63 @@ class RisikoJatuhGiziService
             ])
             ->first();
 
+        $poliId = DB::table('RS_PASIEN_MEDIS')
+            ->whereRaw('LTRIM(RTRIM(MEDIS_ID)) = ?', [$cleanMedisId])
+            ->value('POLI_ID');
+        $hdRow = strtoupper(trim((string) $poliId)) === 'HEMODIALIS'
+            ? DB::table('RS_ASS_RAWAT_JALAN_HD')
+                ->whereRaw('LTRIM(RTRIM(MEDIS_ID)) = ?', [$cleanMedisId])
+                ->select([
+                    'RIWAYAT_JATUH as riwayat_jatuh',
+                    'DIAGNOSA_SEKUNDER as diagnosa_sekunder',
+                    'ALAT_BANTU as alat_bantu',
+                    'TERAPI_HEPARIN_LOCK as terapi_heparin_lock',
+                    'CARA_JALAN as cara_jalan',
+                    'STATUS_MENTAL as status_mental',
+                    'SKOR_RESIKO_JATUH as skor_resiko_jatuh',
+                    'HASIL_RESIKO_JATUH as hasil_resiko_jatuh',
+                    'PERUBAHAN_BB as perubahan_bb',
+                    'JUMLAH_BB_TURUN as jumlah_bb_turun',
+                    'INTAKE_MAKANAN as intake_makanan',
+                    'SKOR_NUTRISI as skor_nutrisi',
+                    'HASIL_PENGKAJIAN_NUTRISI as hasil_pengkajian_nutrisi',
+                ])
+                ->first()
+            : null;
+
+        $hdAssessment = $hdRow ? [
+            'perubahanBb' => $this->toBool($hdRow->perubahan_bb ?? null) ? 'Ya' : 'Tidak',
+            'jumlahPenurunanBb' => match (trim((string) ($hdRow->jumlah_bb_turun ?? ''))) {
+                '> 5 - 10 kg' => '5-10',
+                '10 - 15 kg' => '10-15',
+                '> 15 kg' => '>15',
+                default => '0.5-5',
+            },
+            'intakeKurang' => $this->toBool($hdRow->intake_makanan ?? null) ? 'Ya' : 'Tidak',
+            'riwayatJatuh' => $this->toBool($hdRow->riwayat_jatuh ?? null) ? 'Ya' : 'Tidak',
+            'diagnosisSekunder' => $this->toBool($hdRow->diagnosa_sekunder ?? null) ? 'Ya' : 'Tidak',
+            'alatBantuJalan' => match (strtolower(trim((string) ($hdRow->alat_bantu ?? '')))) {
+                'penopang, tongkat' => 'penopang',
+                'furnitur' => 'furnitur',
+                default => 'normal',
+            },
+            'terapiHeparin' => $this->toBool($hdRow->terapi_heparin_lock ?? null) ? 'Ya' : 'Tidak',
+            'caraBerjalan' => match (strtolower(trim((string) ($hdRow->cara_jalan ?? '')))) {
+                'lemah' => 'lemah',
+                'terganggu' => 'terganggu',
+                default => 'normal',
+            },
+            'statusMental' => strtolower(trim((string) ($hdRow->status_mental ?? ''))) === 'lupa keterbatasan'
+                ? 'lupa'
+                : 'sesuai',
+            'skorNutrisi' => (int) ($hdRow->skor_nutrisi ?? 0),
+            'statusNutrisi' => trim((string) ($hdRow->hasil_pengkajian_nutrisi ?? '')),
+            'skorRisikoJatuh' => (int) ($hdRow->skor_resiko_jatuh ?? 0),
+            'kategoriRisikoJatuh' => trim((string) ($hdRow->hasil_resiko_jatuh ?? 'Tidak Berisiko')),
+            'intervensiInput' => '',
+            'daftarIntervensi' => [],
+        ] : null;
+
         $kondisiKhusus = $this->toBool($gizi->resiko_tinggi ?? null)
             || strtolower(trim((string) ($rj->KONDISI_KHUSUS ?? ''))) === 'kondisi khusus';
 
@@ -88,7 +145,7 @@ class RisikoJatuhGiziService
                 'ada' => trim((string) ($rj->KEB_EDUKASI ?? 'tidak')),
                 'keterangan' => trim((string) ($rj->KET_KEB_EDUKASI ?? '')),
             ],
-            'hemodialisis' => null,
+            'hemodialisis' => $hdAssessment,
         ];
     }
 

@@ -7,6 +7,112 @@ use Illuminate\Support\Facades\DB;
 
 class AsesmenKeperawatanService
 {
+    public function saveAssAwalHd(string $medisId, array $input): void
+    {
+        $cleanMedisId = trim($medisId);
+        if ($cleanMedisId === '') {
+            return;
+        }
+
+        $pasienId = DB::transaction(function () use ($cleanMedisId, $input): string {
+            $visit = DB::table('RS_PASIEN_MEDIS')
+                ->whereRaw('LTRIM(RTRIM(MEDIS_ID)) = ?', [$cleanMedisId])
+                ->select(['PASIEN_ID', 'POLI_ID'])
+                ->first();
+
+            if (strtoupper(trim((string) ($visit->POLI_ID ?? $visit->poli_id ?? ''))) !== 'HEMODIALIS') {
+                return '';
+            }
+
+            $yes = static fn (mixed $value): bool => in_array(
+                strtoupper(trim((string) $value)),
+                ['1', 'YA', 'YES', 'TRUE'],
+                true
+            );
+            $riwayatJatuh = $yes($input['riwayatJatuh'] ?? false);
+            $diagnosaSekunder = $yes($input['diagnosisSekunder'] ?? false);
+            $terapiHeparin = $yes($input['terapiHeparin'] ?? false);
+            $perubahanBb = $yes($input['perubahanBb'] ?? false);
+            $intakeMakanan = $yes($input['intakeKurang'] ?? false);
+
+            $alatBantu = match (strtolower(trim((string) ($input['alatBantuJalan'] ?? 'normal')))) {
+                'penopang' => ['Penopang, tongkat', 15],
+                'furnitur' => ['Furnitur', 30],
+                default => ['Normal', 0],
+            };
+            $caraJalan = match (strtolower(trim((string) ($input['caraBerjalan'] ?? 'normal')))) {
+                'lemah' => ['Lemah', 15],
+                'terganggu' => ['Terganggu', 30],
+                default => ['Normal/bedrest/imobilitas', 0],
+            };
+            $statusMental = match (strtolower(trim((string) ($input['statusMental'] ?? 'sesuai')))) {
+                'lupa' => ['Lupa keterbatasan', 15],
+                default => ['Orientasi Sesuai Kemampuan', 0],
+            };
+            $scoreBbLoss = match (trim((string) ($input['jumlahPenurunanBb'] ?? '0.5-5'))) {
+                '5-10' => 2,
+                '10-15' => 3,
+                '>15' => 4,
+                default => 1,
+            };
+            $jumlahBbTurun = match (trim((string) ($input['jumlahPenurunanBb'] ?? '0.5-5'))) {
+                '5-10' => '> 5 - 10 kg',
+                '10-15' => '10 - 15 kg',
+                '>15' => '> 15 kg',
+                default => '0,5-5 kg',
+            };
+
+            $scoreRisikoJatuh = ($riwayatJatuh ? 25 : 0)
+                + ($diagnosaSekunder ? 15 : 0)
+                + $alatBantu[1]
+                + ($terapiHeparin ? 25 : 0)
+                + $caraJalan[1]
+                + $statusMental[1];
+            $hasilRisikoJatuh = $scoreRisikoJatuh > 44
+                ? 'Risiko Tinggi'
+                : ($scoreRisikoJatuh > 24 ? 'Risiko Rendah' : 'Tidak Berisiko');
+
+            $scoreNutrisi = ($perubahanBb ? 2 + $scoreBbLoss : 0) + ($intakeMakanan ? 1 : 0);
+            $hasilNutrisi = $scoreNutrisi >= 4
+                ? 'Perlu konsultasi dengan ahli gizi'
+                : 'Tidak perlu konsultasi dengan ahli gizi';
+
+            DB::table('RS_ASS_RAWAT_JALAN_HD')->updateOrInsert(
+                ['MEDIS_ID' => $cleanMedisId],
+                [
+                    'RIWAYAT_JATUH' => $riwayatJatuh ? '1' : '0',
+                    'DIAGNOSA_SEKUNDER' => $diagnosaSekunder ? '1' : '0',
+                    'ALAT_BANTU' => $alatBantu[0],
+                    'TERAPI_HEPARIN_LOCK' => $terapiHeparin ? '1' : '0',
+                    'CARA_JALAN' => $caraJalan[0],
+                    'STATUS_MENTAL' => $statusMental[0],
+                    'SKOR_RESIKO_JATUH' => (string) $scoreRisikoJatuh,
+                    'HASIL_RESIKO_JATUH' => $hasilRisikoJatuh,
+                    'PERUBAHAN_BB' => $perubahanBb ? '1' : '0',
+                    'JUMLAH_BB_TURUN' => $jumlahBbTurun,
+                    'INTAKE_MAKANAN' => $intakeMakanan ? '1' : '0',
+                    'SKOR_NUTRISI' => (string) $scoreNutrisi,
+                    'HASIL_PENGKAJIAN_NUTRISI' => $hasilNutrisi,
+                ]
+            );
+
+            DB::table('RS_ASS_RAWAT_JALAN')
+                ->where('TRX_ID', $cleanMedisId)
+                ->update([
+                    'JENIS_RESIKO_JATUH' => 'Asesmen HD',
+                    'NILAI_RESIKO_JATUH' => '',
+                    'KET_RESIKO_JATUH' => $hasilRisikoJatuh,
+                ]);
+
+            return trim((string) ($visit->PASIEN_ID ?? $visit->pasien_id ?? ''));
+        });
+
+        if ($pasienId !== '') {
+            $this->forgetAsesmenCaches($pasienId, $cleanMedisId);
+            Cache::store('file')->forget("banner_pasien:{$pasienId}:{$cleanMedisId}");
+        }
+    }
+
     public function saveAll(string $pasienId, string $medisId, array $input, string $userId): void
     {
         $cleanPasienId = trim($pasienId);
@@ -22,8 +128,6 @@ class AsesmenKeperawatanService
         $spiritual = is_array($input['pengkajianSpiritual'] ?? null) ? $input['pengkajianSpiritual'] : [];
         $asesmenLanjutan = is_array($input['asesmenLanjutan'] ?? null) ? $input['asesmenLanjutan'] : [];
         $vitalSign = is_array($pengkajian['vitalSign'] ?? null) ? $pengkajian['vitalSign'] : [];
-        $isHd = ($input['isHd'] ?? false) === true;
-
         $listToString = static function (mixed $list): string {
             if (! is_array($list)) {
                 return '';
@@ -134,8 +238,9 @@ class AsesmenKeperawatanService
             $cleanPasienId,
             $cleanMedisId,
             $userId,
-            $isHd,
             $input,
+            $nyeri,
+            $edukasi,
             $alergi,
             $pengkajian,
             $jatuh,
@@ -289,14 +394,20 @@ class AsesmenKeperawatanService
                     ->update(['ALERGI' => $alergi]);
             }
 
-            if ($isHd) {
-                DB::table('RS_ASS_RAWAT_JALAN_HD')->updateOrInsert(
-                    ['MEDIS_ID' => $cleanMedisId],
-                    ['MEDIS_ID' => $cleanMedisId]
-                );
-            }
+            $hdInput = is_array($input['asesmenHd'] ?? null) ? $input['asesmenHd'] : [];
+            $this->saveAssAwalHd($cleanMedisId, $hdInput);
         });
 
+        $this->forgetAsesmenCaches($cleanPasienId, $cleanMedisId);
+
+        if ($alergi !== '') {
+            Cache::store('file')->forget("banner_pasien:{$cleanPasienId}:");
+            Cache::store('file')->forget("banner_pasien:{$cleanPasienId}:{$cleanMedisId}");
+        }
+    }
+
+    private function forgetAsesmenCaches(string $pasienId, string $medisId): void
+    {
         foreach ([
             'asesmen_keperawatan',
             'risiko_jatuh_gizi',
@@ -304,12 +415,7 @@ class AsesmenKeperawatanService
             'pengkajian_spiritual',
             'asesmen_lanjutan',
         ] as $cacheName) {
-            Cache::store('file')->forget("{$cacheName}:{$cleanPasienId}:{$cleanMedisId}");
-        }
-
-        if ($alergi !== '') {
-            Cache::store('file')->forget("banner_pasien:{$cleanPasienId}:");
-            Cache::store('file')->forget("banner_pasien:{$cleanPasienId}:{$cleanMedisId}");
+            Cache::store('file')->forget("{$cacheName}:{$pasienId}:{$medisId}");
         }
     }
 
