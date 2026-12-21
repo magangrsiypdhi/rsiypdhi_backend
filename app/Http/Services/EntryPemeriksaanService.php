@@ -26,7 +26,7 @@ class EntryPemeriksaanService
             ])
 
             // _HARDCODED PASIEN_ID ON WHERE
-            ->where('A.PASIEN_ID', '011100000649')
+            ->where('A.PASIEN_ID', $pasien_id)
             ->where('A.DATETIME_MEDIS', '>=', now()->subYears((int) $list_riwayat_subyear))
             ->orderByDesc('A.DATETIME_MEDIS')
             ->get();
@@ -959,6 +959,7 @@ class EntryPemeriksaanService
                 'nama'     => trim((string) ($row->NAMA ?? $row->nama ?? '')),
             ])
             ->all();
+
 
         return [
             'trx_id' => $trxId,
