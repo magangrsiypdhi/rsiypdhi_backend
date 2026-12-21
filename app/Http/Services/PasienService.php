@@ -91,6 +91,7 @@ class PasienService
             })
             ->whereRaw('YEAR(A.DATETIME_MEDIS) > (YEAR(GETDATE()) - 10)');
 
+        // UN-USED TABLE NOT EXIST
         $queryRI = DB::table('dbo.RS_PASIEN_OPNAME AS B')
             ->leftJoin('dbo.RS_KAMAR AS D1', 'B.KAMAR_ID', '=', 'D1.KAMAR_ID')
             ->select([
