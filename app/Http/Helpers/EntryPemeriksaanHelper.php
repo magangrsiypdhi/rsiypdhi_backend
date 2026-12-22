@@ -103,7 +103,7 @@ class EntryPemeriksaanHelper
     public function resolveTemplateSasaranMedis(string $drId, string $namaMasalah): string
     {
         if ($drId !== '') {
-            $template = DB::table('dbo.RS_TEMPLATE_SASARAN_DOKTER')
+            $template = DB::table('rs.RS_TEMPLATE_SASARAN_DOKTER')
                 ->select('TEMPLATE')
                 ->where('DR_ID', $drId)
                 ->whereRaw('LTRIM(RTRIM(MASALAH)) = ?', [trim($namaMasalah)])
@@ -121,7 +121,7 @@ class EntryPemeriksaanHelper
 
     public function syncRingkasanMasalahMedis(string $trxId): void
     {
-        $rows = DB::table('dbo.RS_PERMASALAHAN_MEDIS_PASIEN')
+        $rows = DB::table('rs.RS_PERMASALAHAN_MEDIS_PASIEN')
             ->select(['NAMA_MASALAH', 'SASARAN'])
             ->where('MEDIS_ID', $trxId)
             ->orderBy('ID')
@@ -147,12 +147,12 @@ class EntryPemeriksaanHelper
             'TOLAK_UKUR' => implode("\r\n", $sasaranLines),
         ];
 
-        $exists = DB::table('dbo.RS_PERIKSA')
+        $exists = DB::table('rs.RS_PERIKSA')
             ->where('TRX_ID', $trxId)
             ->exists();
 
         if ($exists) {
-            DB::table('dbo.RS_PERIKSA')
+            DB::table('rs.RS_PERIKSA')
                 ->where('TRX_ID', $trxId)
                 ->update($summaryData);
         }

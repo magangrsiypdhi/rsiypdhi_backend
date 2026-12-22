@@ -17,8 +17,8 @@ class EntryPemeriksaanService
     // ANAMNESA
     public function getListRiwayatAnamnesa(string $pasien_id, string $list_riwayat_subyear): array
     {
-        $data = DB::table('dbo.RS_PASIEN_MEDIS AS A')
-            ->join('dbo.RS_PERIKSA AS B', 'A.MEDIS_ID', '=', 'B.TRX_ID')
+        $data = DB::table('rs.RS_PASIEN_MEDIS AS A')
+            ->join('rs.RS_PERIKSA AS B', 'A.MEDIS_ID', '=', 'B.TRX_ID')
             ->select(['B.TRX_ID', 'B.SUBYEKTIF', 'B.KELUHAN_UTAMA', 'B.RPS', 'B.RPD',
                       'B.RPK', 'B.INFORMASI_LAIN', 'B.OBYEKTIF', 'B.PF_KEPALA', 'B.PF_LEHER',
                       'B.PF_THORAX', 'B.PF_COR', 'B.PF_PULMO', 'B.PF_ABDOMEN', 'B.PF_EKSTREMIS',
@@ -48,7 +48,7 @@ class EntryPemeriksaanService
             throw new InvalidArgumentException('PASIEN_ID tidak boleh kosong.');
         }
 
-        $periksa = DB::table('dbo.RS_PERIKSA')
+        $periksa = DB::table('rs.RS_PERIKSA')
             ->select(['TRX_ID', 'SUBYEKTIF', 'KELUHAN_UTAMA', 'RPS', 'RPD', 'RPK',
                       'INFORMASI_LAIN', 'OBYEKTIF', 'PF_KEPALA', 'PF_LEHER', 'PF_THORAX',
                       'PF_COR', 'PF_PULMO', 'PF_ABDOMEN', 'PF_EKSTREMIS', 'PF_STATUS_LOKALIS',
@@ -95,13 +95,13 @@ class EntryPemeriksaanService
             ];
         }
 
-        $triase = DB::table('dbo.RS_TRIASE')
+        $triase = DB::table('rs.RS_TRIASE')
             ->select('KELUHAN_UTAMA')
             ->where('MEDIS_ID', $trxId)
             ->first();
 
-        $riwayat = DB::table('dbo.RS_PASIEN_MEDIS as A')
-            ->leftJoin('dbo.RS_PERIKSA as E', 'A.MEDIS_ID', '=', 'E.TRX_ID')
+        $riwayat = DB::table('rs.RS_PASIEN_MEDIS as A')
+            ->leftJoin('rs.RS_PERIKSA as E', 'A.MEDIS_ID', '=', 'E.TRX_ID')
             ->select(['A.MEDIS_ID as trx_id', 'E.RPD', 'E.RPK','A.DATETIME_MEDIS as datetime_medis'])
             ->where('A.PASIEN_ID', $pasienId)
             ->where('A.STATUS_BAYAR', 1)
@@ -204,15 +204,15 @@ class EntryPemeriksaanService
             'DR_ID' => $drId,
         ];
 
-        $exists = DB::table('dbo.RS_PERIKSA')
+        $exists = DB::table('rs.RS_PERIKSA')
             ->where('TRX_ID', $trxId)
             ->exists();
 
         if ($exists) {
-            DB::table('dbo.RS_PERIKSA')->where('TRX_ID', $trxId)->update($data);
+            DB::table('rs.RS_PERIKSA')->where('TRX_ID', $trxId)->update($data);
             $action = 'updated';
         } else {
-            DB::table('dbo.RS_PERIKSA')->insert(['TRX_ID' => $trxId, 'SEQ' => 1, ...$data]);
+            DB::table('rs.RS_PERIKSA')->insert(['TRX_ID' => $trxId, 'SEQ' => 1, ...$data]);
             $action = 'inserted';
         }
 
@@ -233,7 +233,7 @@ class EntryPemeriksaanService
             throw new InvalidArgumentException('TRX_ID tidak boleh kosong.');
         }
 
-        $affected = DB::table('dbo.RS_PERIKSA')
+        $affected = DB::table('rs.RS_PERIKSA')
             ->where('TRX_ID', $trxId)
             ->update([
                 'SUBYEKTIF' => null,
@@ -265,9 +265,9 @@ class EntryPemeriksaanService
     // VITAL SIGN
     public function getListRiwayatVitalSign(string $pasien_id, string $list_riwayat_subyear): array
     {
-        $data = DB::table('dbo.RS_PASIEN_MEDIS AS A')
-            ->join('dbo.RS_PERIKSA AS B', 'A.MEDIS_ID', '=', 'B.TRX_ID')
-            ->leftJoin('dbo.RS_ASS_RAWAT_JALAN AS C', 'B.TRX_ID', '=', 'C.TRX_ID')
+        $data = DB::table('rs.RS_PASIEN_MEDIS AS A')
+            ->join('rs.RS_PERIKSA AS B', 'A.MEDIS_ID', '=', 'B.TRX_ID')
+            ->leftJoin('rs.RS_ASS_RAWAT_JALAN AS C', 'B.TRX_ID', '=', 'C.TRX_ID')
             ->select([
                 'A.MEDIS_ID AS trx_id',
                 'B.TENSI AS tensi',
@@ -304,8 +304,8 @@ class EntryPemeriksaanService
         }
 
         // Poin 1: Ambil dari RS_PERIKSA LEFT JOIN RS_ASS_RAWAT_JALAN
-        $periksa = DB::table('dbo.RS_PERIKSA as A')
-            ->leftJoin('dbo.RS_ASS_RAWAT_JALAN as B', 'A.TRX_ID', '=', 'B.TRX_ID')
+        $periksa = DB::table('rs.RS_PERIKSA as A')
+            ->leftJoin('rs.RS_ASS_RAWAT_JALAN as B', 'A.TRX_ID', '=', 'B.TRX_ID')
             ->select(['A.TRX_ID', 'A.TENSI', 'A.SUHU', 'A.NADI', 'A.RESP', 'A.BB', 'A.TB',
                       'A.LK', 'A.SPO2', 'A.NYERI', 'A.KEADAAN_UMUM', 'A.KESADARAN', 'B.NILAI_NYERI',
             ])
@@ -361,7 +361,7 @@ class EntryPemeriksaanService
         }
 
         // Poin 2: Prefill dari RS_TRIASE jika RS_PERIKSA belum ada atau vital sign masih kosong
-        $triase = DB::table('dbo.RS_TRIASE as A')
+        $triase = DB::table('rs.RS_TRIASE as A')
             ->select([
                 'A.MEDIS_ID',
                 'A.TEKANAN_DARAH',
@@ -430,7 +430,7 @@ class EntryPemeriksaanService
         $saturasi = trim((string) ($payload['saturasi'] ?? ''));
 
         // 1. Update ke RS_PASIEN_MEDIS (seperti updateVS di VB)
-        DB::table('dbo.RS_PASIEN_MEDIS')
+        DB::table('rs.RS_PASIEN_MEDIS')
             ->where('MEDIS_ID', $trxId)
             ->update([
                 'TENSI' => $tensi,
@@ -460,13 +460,13 @@ class EntryPemeriksaanService
             'DR_ID' => $drId,
         ];
 
-        $exists = DB::table('dbo.RS_PERIKSA')->where('TRX_ID', $trxId)->exists();
+        $exists = DB::table('rs.RS_PERIKSA')->where('TRX_ID', $trxId)->exists();
 
         if ($exists) {
-            DB::table('dbo.RS_PERIKSA')->where('TRX_ID', $trxId)->update($periksaData);
+            DB::table('rs.RS_PERIKSA')->where('TRX_ID', $trxId)->update($periksaData);
             $action = 'updated';
         } else {
-            DB::table('dbo.RS_PERIKSA')->insert(['TRX_ID' => $trxId,'SEQ' => 1, ...$periksaData]);
+            DB::table('rs.RS_PERIKSA')->insert(['TRX_ID' => $trxId,'SEQ' => 1, ...$periksaData]);
             $action = 'inserted';
         }
 
@@ -495,7 +495,7 @@ class EntryPemeriksaanService
             throw new InvalidArgumentException('TRX_ID tidak boleh kosong.');
         }
 
-        $affected = DB::table('dbo.RS_PERIKSA')
+        $affected = DB::table('rs.RS_PERIKSA')
             ->where('TRX_ID', $trxId)
             ->update([
                 'TENSI' => null,
@@ -525,7 +525,7 @@ class EntryPemeriksaanService
         return $this->entryPemeriksaanHelper->mockSearchMasalahMedis($keyword);
 
         // $keyword = trim($keyword);
-        // $query = DB::table('dbo.RS_PERMASALAHAN_MEDIS')
+        // $query = DB::table('rs.RS_PERMASALAHAN_MEDIS')
         //     ->select(['ID', 'NAMA_MASALAH', 'SASARAN_TERAPI']);
 
         // if ($keyword !== '') {
@@ -553,13 +553,13 @@ class EntryPemeriksaanService
             throw new InvalidArgumentException('TRX_ID tidak boleh kosong.');
         }
 
-        $rows = DB::table('dbo.RS_PERMASALAHAN_MEDIS_PASIEN')
+        $rows = DB::table('rs.RS_PERMASALAHAN_MEDIS_PASIEN')
             ->select(['ID', 'MEDIS_ID', 'SEQ_NO', 'NAMA_MASALAH', 'SASARAN', 'MODIDATE', 'MODIBY'])
             ->where('MEDIS_ID', $trxId)
             ->orderBy('ID')
             ->get();
 
-        $periksa = DB::table('dbo.RS_PERIKSA')
+        $periksa = DB::table('rs.RS_PERIKSA')
             ->select(['MASALAH_MEDIS', 'TOLAK_UKUR'])
             ->where('TRX_ID', $trxId)
             ->first();
@@ -602,7 +602,7 @@ class EntryPemeriksaanService
 
         DB::transaction(function () use ($trxId, $id, $namaMasalah, $sasaran, $userId, &$action, &$recordId) {
             if ($id !== null && $id > 0) {
-                $affected = DB::table('dbo.RS_PERMASALAHAN_MEDIS_PASIEN')
+                $affected = DB::table('rs.RS_PERMASALAHAN_MEDIS_PASIEN')
                     ->where('MEDIS_ID', $trxId)
                     ->where('ID', $id)
                     ->update([
@@ -619,7 +619,7 @@ class EntryPemeriksaanService
                 $action = 'updated';
                 $recordId = $id;
             } else {
-                $insertedId = DB::table('dbo.RS_PERMASALAHAN_MEDIS_PASIEN')->insertGetId([
+                $insertedId = DB::table('rs.RS_PERMASALAHAN_MEDIS_PASIEN')->insertGetId([
                     'MEDIS_ID' => $trxId,
                     'SEQ_NO' => '',
                     'NAMA_MASALAH' => $namaMasalah,
@@ -655,7 +655,7 @@ class EntryPemeriksaanService
         $affected = 0;
 
         DB::transaction(function () use ($trxId, $id, &$affected) {
-            $affected = DB::table('dbo.RS_PERMASALAHAN_MEDIS_PASIEN')
+            $affected = DB::table('rs.RS_PERMASALAHAN_MEDIS_PASIEN')
                 ->where('MEDIS_ID', $trxId)
                 ->where('ID', $id)
                 ->delete();
@@ -681,14 +681,14 @@ class EntryPemeriksaanService
             throw new InvalidArgumentException('TRX_ID tidak boleh kosong.');
         }
 
-        $statusKasusRow = DB::table('dbo.RS_PASIEN_MEDIS')
+        $statusKasusRow = DB::table('rs.RS_PASIEN_MEDIS')
             ->select('STATUS_KASUS')
             ->where('MEDIS_ID', $trxId)
             ->first();
 
         $statusKasus = $statusKasusRow->STATUS_KASUS ?? $statusKasusRow->status_kasus ?? null;
 
-        $rows = DB::table('dbo.RS_DIAGNOSA_DOKTER')
+        $rows = DB::table('rs.RS_DIAGNOSA_DOKTER')
             ->select(['SEQ_NO', 'PS', 'PENYAKIT_ID', 'DIAGNOSA', 'DT_DIAGNOSA'])
             ->where('DIAGNOSA_ID', $trxId)
             ->where('ACTIVE', 1)
@@ -697,8 +697,8 @@ class EntryPemeriksaanService
             ->get();
 
         if ($rows->isEmpty()) {
-            $rows = DB::table('dbo.RS_DIAGNOSA as A')
-                ->leftJoin('dbo.RS_USER as B', 'B.USER_ID', '=', 'A.MODIBY')
+            $rows = DB::table('rs.RS_DIAGNOSA as A')
+                ->leftJoin('rs.RS_USER as B', 'B.USER_ID', '=', 'A.MODIBY')
                 ->select(['A.SEQ_NO', 'A.PS', 'A.PENYAKIT_ID', 'A.DIAGNOSA', 'A.DT_DIAGNOSA'])
                 ->where('A.DIAGNOSA_ID', $trxId)
                 ->where('B.GROUP_ID', '<>', 'VERIF')
@@ -732,7 +732,7 @@ class EntryPemeriksaanService
             ];
         })->all();
 
-        $hasPrimer = DB::table('dbo.RS_DIAGNOSA')
+        $hasPrimer = DB::table('rs.RS_DIAGNOSA')
             ->where('DIAGNOSA_ID', $trxId)
             ->where('PS', 1)
             ->where(function ($q) {
@@ -759,7 +759,7 @@ class EntryPemeriksaanService
         //     return [];
         // }
 
-        // return DB::table('dbo.RS_PENYAKIT')
+        // return DB::table('rs.RS_PENYAKIT')
         //     ->select(['PENYAKIT_ID', 'NAME', 'NOTE'])
         //     ->where(function ($builder) use ($q) {
         //         $builder->where('NAME', 'like', "%{$q}%")
@@ -795,7 +795,7 @@ class EntryPemeriksaanService
         $nowSql = now()->format('Y-m-d H:i:s');
         $dtDate = $payload['dt_diagnosa'] ?? now()->toDateString();
 
-        $isDuplicate = DB::table('dbo.RS_DIAGNOSA_DOKTER')
+        $isDuplicate = DB::table('rs.RS_DIAGNOSA_DOKTER')
             ->where('DIAGNOSA_ID', $trxId)
             ->where('DIAGNOSA', $diagnosa)
             ->where('ACTIVE', 1)
@@ -808,20 +808,20 @@ class EntryPemeriksaanService
         return DB::transaction(function () use (
             $trxId, $pasienId, $drId, $userId, $diagnosa, $icd10, $ps, $diagnosaType, $nowSql, $dtDate, $payload
         ) {
-            $maxSeq = (int) DB::table('dbo.RS_DIAGNOSA')
+            $maxSeq = (int) DB::table('rs.RS_DIAGNOSA')
                 ->where('DIAGNOSA_ID', $trxId)
                 ->max('SEQ_NO');
             $seqNo = $maxSeq + 1;
 
             if (array_key_exists('status_kasus', $payload) && $payload['status_kasus'] !== null) {
-                DB::table('dbo.RS_PASIEN_MEDIS')
+                DB::table('rs.RS_PASIEN_MEDIS')
                     ->where('MEDIS_ID', $trxId)
                     ->update(['STATUS_KASUS' => (int) $payload['status_kasus']]);
             }
 
             $note = (string) ($payload['note'] ?? '');
 
-            DB::table('dbo.RS_DIAGNOSA')->insert([
+            DB::table('rs.RS_DIAGNOSA')->insert([
                 'DIAGNOSA_ID'   => $trxId,
                 'SEQ_NO'        => $seqNo,
                 'PENYAKIT_ID'   => $icd10,
@@ -836,7 +836,7 @@ class EntryPemeriksaanService
                 'ACTIVE'        => 1,
             ]);
 
-            DB::table('dbo.RS_DIAGNOSA_DOKTER')->insert([
+            DB::table('rs.RS_DIAGNOSA_DOKTER')->insert([
                 'DIAGNOSA_ID'   => $trxId,
                 'SEQ_NO'        => $seqNo,
                 'PENYAKIT_ID'   => $icd10,
@@ -853,12 +853,12 @@ class EntryPemeriksaanService
             ]);
 
             if (trim($pasienId) !== '') {
-                $maxMrSeq = (int) DB::table('dbo.RS_MEDICAL_RECORD')
+                $maxMrSeq = (int) DB::table('rs.RS_MEDICAL_RECORD')
                     ->where('PASIEN_ID', $pasienId)
                     ->max('SEQ_NO');
                 $seqMr = $maxMrSeq + 1;
 
-                DB::table('dbo.RS_MEDICAL_RECORD')->insert([
+                DB::table('rs.RS_MEDICAL_RECORD')->insert([
                     'PASIEN_ID'    => $pasienId,
                     'SEQ_NO'       => $seqMr,
                     'DATA_MEDIS'   => $diagnosa,
@@ -893,7 +893,7 @@ class EntryPemeriksaanService
             throw new InvalidArgumentException('STATUS_KASUS harus 0 (Kasus Baru) atau 1 (Kasus Lama).');
         }
 
-        $affected = DB::table('dbo.RS_PASIEN_MEDIS')
+        $affected = DB::table('rs.RS_PASIEN_MEDIS')
             ->where('MEDIS_ID', $trxId)
             ->update(['STATUS_KASUS' => $statusKasus]);
 
@@ -914,11 +914,11 @@ class EntryPemeriksaanService
         }
 
         return DB::transaction(function () use ($trxId, $diagnosa, $seqNo) {
-            $qDokter = DB::table('dbo.RS_DIAGNOSA_DOKTER')
+            $qDokter = DB::table('rs.RS_DIAGNOSA_DOKTER')
                 ->where('DIAGNOSA_ID', $trxId)
                 ->where('DIAGNOSA', $diagnosa);
 
-            $qMedis = DB::table('dbo.RS_DIAGNOSA')
+            $qMedis = DB::table('rs.RS_DIAGNOSA')
                 ->where('DIAGNOSA_ID', $trxId)
                 ->where('DIAGNOSA', $diagnosa);
 
@@ -947,7 +947,7 @@ class EntryPemeriksaanService
             throw new InvalidArgumentException('TRX_ID tidak boleh kosong.');
         }
 
-        $items = DB::table('dbo.RS_PROCEDURE_PASIEN_DOKTER as A')
+        $items = DB::table('rs.RS_PROCEDURE_PASIEN_DOKTER as A')
             ->select(['A.ID', 'A.NAMA', 'A.ICD9'])
             ->where('A.TRX_ID', $trxId)
             ->where('A.ACTIVE', 1)
@@ -977,7 +977,7 @@ class EntryPemeriksaanService
         //     return [];
         // }
 
-        // return DB::table('dbo.RS_PROSEDUR')
+        // return DB::table('rs.RS_PROSEDUR')
         //     ->select(['ICD9', 'NAME', 'NOTE'])
         //     ->where(function ($builder) use ($q) {
         //         $builder->where('NAME', 'like', "%{$q}%")
@@ -1008,7 +1008,7 @@ class EntryPemeriksaanService
             ? trim((string) $payload['kode_icd9'])
             : null;
 
-        $duplicate = DB::table('dbo.RS_PROCEDURE_PASIEN_DOKTER')
+        $duplicate = DB::table('rs.RS_PROCEDURE_PASIEN_DOKTER')
             ->where('TRX_ID', $trxId)
             ->where('NAMA', $nama)
             ->where('ACTIVE', 1)
@@ -1019,7 +1019,7 @@ class EntryPemeriksaanService
         }
 
         return DB::transaction(function () use ($trxId, $drId, $nama, $icd9) {
-            DB::table('dbo.RS_PROCEDURE_PASIEN')->insert([
+            DB::table('rs.RS_PROCEDURE_PASIEN')->insert([
                 'TRX_ID'   => $trxId,
                 'ICD9'     => $icd9,
                 'MODIBY'   => $drId,
@@ -1028,7 +1028,7 @@ class EntryPemeriksaanService
                 'ACTIVE'   => 1,
             ]);
 
-            $idDokter = DB::table('dbo.RS_PROCEDURE_PASIEN_DOKTER')->insertGetId([
+            $idDokter = DB::table('rs.RS_PROCEDURE_PASIEN_DOKTER')->insertGetId([
                 'TRX_ID'   => $trxId,
                 'ICD9'     => $icd9,
                 'MODIBY'   => $drId,
@@ -1054,7 +1054,7 @@ class EntryPemeriksaanService
         }
 
         return DB::transaction(function () use ($trxId, $id, $nama) {
-            $dokterRow = DB::table('dbo.RS_PROCEDURE_PASIEN_DOKTER')
+            $dokterRow = DB::table('rs.RS_PROCEDURE_PASIEN_DOKTER')
                 ->select(['ID', 'NAMA'])
                 ->where('ID', $id)
                 ->where('TRX_ID', $trxId)
@@ -1062,14 +1062,14 @@ class EntryPemeriksaanService
 
             $targetNama = $nama ?? ($dokterRow->NAMA ?? $dokterRow->nama ?? null);
 
-            $affectedDokter = DB::table('dbo.RS_PROCEDURE_PASIEN_DOKTER')
+            $affectedDokter = DB::table('rs.RS_PROCEDURE_PASIEN_DOKTER')
                 ->where('ID', $id)
                 ->where('TRX_ID', $trxId)
                 ->update(['ACTIVE' => 0]);
 
             $affectedPasien = 0;
             if ($targetNama !== null && trim((string) $targetNama) !== '') {
-                $affectedPasien = DB::table('dbo.RS_PROCEDURE_PASIEN')
+                $affectedPasien = DB::table('rs.RS_PROCEDURE_PASIEN')
                     ->where('TRX_ID', $trxId)
                     ->where('NAMA', trim((string) $targetNama))
                     ->where('ACTIVE', 1)
