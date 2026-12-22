@@ -11,7 +11,7 @@ class RsLabItem extends Model
      *
      * @var string
      */
-    protected $table = 'RS_LAB_ITEM';
+    protected $table = 'rs.RS_LAB_ITEM';
 
     /**
      * The model has a composite primary key.

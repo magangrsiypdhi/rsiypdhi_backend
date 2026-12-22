@@ -37,7 +37,7 @@ class PasienService
         $isPoliTanpaCheckIn = str_contains($paramTanpaCheckIn, $poliId);
 
         // 2. Cek aturan wajib asesmen dokter
-        $checkAss = DB::table('dbo.RS_DOKTER_JADWAL')
+        $checkAss = DB::table('rs.RS_DOKTER_JADWAL')
             ->where('hari', (int) date('w', (int) strtotime($tanggal)))
             ->where('DR_ID', $drId)
             ->value('CHECK_ASSESMEN');
@@ -72,9 +72,9 @@ class PasienService
 
     public function getRiwayatKunjunganPasien(array $params): array
     {
-        $queryRJBayar = DB::table('dbo.RS_PASIEN_MEDIS AS A')
-            ->leftJoin('dbo.RS_DOKTER AS C', 'A.DR_ID', '=', 'C.DR_ID')
-            ->leftJoin('dbo.RS_POLIKLINIK AS D', 'A.POLI_ID', '=', 'D.POLI_ID')
+        $queryRJBayar = DB::table('rs.RS_PASIEN_MEDIS AS A')
+            ->leftJoin('rs.RS_DOKTER AS C', 'A.DR_ID', '=', 'C.DR_ID')
+            ->leftJoin('rs.RS_POLIKLINIK AS D', 'A.POLI_ID', '=', 'D.POLI_ID')
             ->select([
                 'A.MEDIS_ID AS TRXID',
                 'A.DATETIME_MEDIS AS DATETIME',
@@ -91,8 +91,8 @@ class PasienService
             })
             ->whereRaw('YEAR(A.DATETIME_MEDIS) > (YEAR(GETDATE()) - 10)');
 
-        $queryRI = DB::table('dbo.RS_PASIEN_OPNAME AS B')
-            ->leftJoin('dbo.RS_KAMAR AS D1', 'B.KAMAR_ID', '=', 'D1.KAMAR_ID')
+        $queryRI = DB::table('rs.RS_PASIEN_OPNAME AS B')
+            ->leftJoin('rs.RS_KAMAR AS D1', 'B.KAMAR_ID', '=', 'D1.KAMAR_ID')
             ->select([
                 'B.OPNAME_ID AS TRXID',
                 'B.DATETIME_IN AS DATETIME',
@@ -108,9 +108,9 @@ class PasienService
                     ->whereRaw('YEAR(B.DATETIME_IN) > (YEAR(GETDATE()) - 10)');
             });
 
-        $queryRJBelumBayar = DB::table('dbo.RS_PASIEN_MEDIS AS A')
-            ->leftJoin('dbo.RS_DOKTER AS C', 'A.DR_ID', '=', 'C.DR_ID')
-            ->leftJoin('dbo.RS_POLIKLINIK AS D', 'A.POLI_ID', '=', 'D.POLI_ID')
+        $queryRJBelumBayar = DB::table('rs.RS_PASIEN_MEDIS AS A')
+            ->leftJoin('rs.RS_DOKTER AS C', 'A.DR_ID', '=', 'C.DR_ID')
+            ->leftJoin('rs.RS_POLIKLINIK AS D', 'A.POLI_ID', '=', 'D.POLI_ID')
             ->select([
                 'A.MEDIS_ID AS TRXID',
                 'A.DATETIME_MEDIS AS DATETIME',
@@ -161,8 +161,8 @@ class PasienService
         $drId = $params['dr_id'] ?? '';
         $rawat = strtoupper($params['rawat']);
 
-        $pemeriksaan = DB::table('dbo.RS_PERIKSA AS A')
-            ->leftJoin('dbo.RS_DOKTER AS B', 'A.DR_ID', '=', 'B.DR_ID')
+        $pemeriksaan = DB::table('rs.RS_PERIKSA AS A')
+            ->leftJoin('rs.RS_DOKTER AS B', 'A.DR_ID', '=', 'B.DR_ID')
             ->select([
                 'B.NAME',
                 'A.PEMERIKSAAN',
@@ -177,13 +177,13 @@ class PasienService
 
         if (! $pemeriksaan) {
             if ($rawat === 'RJ') {
-                $pemeriksaan = DB::table('dbo.RS_PASIEN_MEDIS AS A')
-                    ->leftJoin('dbo.RS_DOKTER AS B', 'A.DR_ID', '=', 'B.DR_ID')
+                $pemeriksaan = DB::table('rs.RS_PASIEN_MEDIS AS A')
+                    ->leftJoin('rs.RS_DOKTER AS B', 'A.DR_ID', '=', 'B.DR_ID')
                     ->select('B.NAME AS DOKTER')
                     ->where('A.MEDIS_ID', $trxId)
                     ->first();
             } elseif ($rawat === 'RI') {
-                $pemeriksaan = DB::table('dbo.RS_PASIEN_OPNAME AS A')
+                $pemeriksaan = DB::table('rs.RS_PASIEN_OPNAME AS A')
                     ->select('A.DPJP AS DOKTER')
                     ->where('A.OPNAME_ID', $trxId)
                     ->first();
@@ -198,8 +198,8 @@ class PasienService
             ? 'OPNAME_ID'
             : 'MEDIS_ID';
 
-        $tindakan = DB::table("dbo.{$tindakanTable} AS P")
-            ->leftJoin('dbo.RS_TINDAKAN AS Q', 'P.TINDAKAN_ID', '=', 'Q.TINDAKAN_ID')
+        $tindakan = DB::table("rs.{$tindakanTable} AS P")
+            ->leftJoin('rs.RS_TINDAKAN AS Q', 'P.TINDAKAN_ID', '=', 'Q.TINDAKAN_ID')
             ->select([
                 'P.TINDAKAN_ID AS TINDAKAN',
                 'Q.NAME AS TINDAKAN_NAME',
@@ -211,7 +211,7 @@ class PasienService
             ->orderByDesc('P.DATE_TIME')
             ->get();
 
-        $prosedurDokter = DB::table('dbo.RS_PROCEDURE_PASIEN_DOKTER AS A')
+        $prosedurDokter = DB::table('rs.RS_PROCEDURE_PASIEN_DOKTER AS A')
             ->select([
                 'A.ICD9',
                 'A.NAMA',
@@ -222,7 +222,7 @@ class PasienService
             ->where('A.ACTIVE', 1)
             ->get();
 
-        $prosedurCoding = DB::table('dbo.RS_PROCEDURE_PASIEN AS A')
+        $prosedurCoding = DB::table('rs.RS_PROCEDURE_PASIEN AS A')
             ->select([
                 'A.ICD9',
                 'A.NAMA',
@@ -236,7 +236,7 @@ class PasienService
             })
             ->get();
 
-        $diagnosaDokter = DB::table('dbo.RS_DIAGNOSA_DOKTER')
+        $diagnosaDokter = DB::table('rs.RS_DIAGNOSA_DOKTER')
             ->select([
                 'DIAGNOSA AS diagnosa',
             ])
@@ -244,7 +244,7 @@ class PasienService
             ->where('ACTIVE', 1)
             ->get();
 
-        $diagnosaCoding = DB::table('dbo.RS_DIAGNOSA')
+        $diagnosaCoding = DB::table('rs.RS_DIAGNOSA')
             ->select([
                 DB::raw("
                     DIAGNOSA + ' (' +
@@ -261,32 +261,32 @@ class PasienService
             })
             ->get();
 
-        $resep = DB::table('dbo.RS_ANTRI_RESEP')
+        $resep = DB::table('rs.RS_ANTRI_RESEP')
             ->select('RESEP')
             ->where('RESEP_ID', $trxId)
             ->first();
 
         if (! $resep) {
-            $resep = DB::table('dbo.RS_RESEP AS Q')
+            $resep = DB::table('rs.RS_RESEP AS Q')
                 ->select('Q.NOTE')
                 ->where('Q.MEDIS_ID', $trxId)
                 ->get();
         }
 
-        $catatanPasien = DB::table('dbo.RS_CATATAN_MEDIS_PASIEN')
+        $catatanPasien = DB::table('rs.RS_CATATAN_MEDIS_PASIEN')
             ->where('PASIEN_ID', $pasienId)
             ->where('DOKTER_ID', $drId)
             ->where('STATUS', 1)
             ->get();
 
-        $alergi = DB::table('dbo.RS_PASIEN')
+        $alergi = DB::table('rs.RS_PASIEN')
             ->select('ALERGI')
             ->where('PASIEN_ID', $pasienId)
             ->first();
 
         // _HARDCODED IN STORE PROCEDURE / FUNCTION
         $penunjangLain = DB::select(
-            'EXEC dbo.SP_GET_RME_PENUNJANG_LAIN ?',
+            'EXEC rs.SP_GET_RME_PENUNJANG_LAIN ?',
             [$trxId]
         );
 
@@ -314,17 +314,17 @@ class PasienService
         $trxId = $params['trxId'];
 
         $detailTable = $rawat === 'RI'
-            ? 'dbo.RS_OPNAME_DETAIL AS Q'
-            : 'dbo.RS_MEDIS_DETAIL AS Q';
+            ? 'rs.RS_OPNAME_DETAIL AS Q'
+            : 'rs.RS_MEDIS_DETAIL AS Q';
 
         $trxColumn = $rawat === 'RI'
             ? 'Q.OPNAME_ID'
             : 'Q.MEDIS_ID';
 
         // _HARDCODED PERAWAT_NAME
-        $rows = DB::table('dbo.RS_RADIOLOGI AS P')
+        $rows = DB::table('rs.RS_RADIOLOGI AS P')
             ->join($detailTable, 'P.RADIO_ID', '=', 'Q.DETAIL_CODE')
-            ->leftJoin('dbo.RS_DOKTER AS DR', 'Q.DR_ID', '=', 'DR.DR_ID')
+            ->leftJoin('rs.RS_DOKTER AS DR', 'Q.DR_ID', '=', 'DR.DR_ID')
             ->select([
                 'P.RADIO_ID',
                 'Q.SEQ_NO',
@@ -351,17 +351,17 @@ class PasienService
         ]);
 
         $detailTable = $rawat === 'RI'
-            ? 'dbo.RS_OPNAME_DETAIL AS Q'
-            : 'dbo.RS_MEDIS_DETAIL AS Q';
+            ? 'rs.RS_OPNAME_DETAIL AS Q'
+            : 'rs.RS_MEDIS_DETAIL AS Q';
 
         $trxColumn = $rawat === 'RI'
             ? 'Q.OPNAME_ID'
             : 'Q.MEDIS_ID';
 
         // _HARDCODED PERAWAT_NAME
-        $rows = DB::table('dbo.RS_LAB_ITEM AS P')
+        $rows = DB::table('rs.RS_LAB_ITEM AS P')
             ->join($detailTable, 'P.LAB_CODE', '=', 'Q.DETAIL_CODE')
-            ->leftJoin('dbo.RS_DOKTER AS DR', 'Q.DR_ID', '=', 'DR.DR_ID')
+            ->leftJoin('rs.RS_DOKTER AS DR', 'Q.DR_ID', '=', 'DR.DR_ID')
             ->select([
                 'P.LAB_CODE',
                 'P.NAME',

@@ -12,7 +12,7 @@ class RsTindakan extends Model
      *
      * @var string
      */
-    protected $table = 'RS_TINDAKAN';
+    protected $table = 'rs.RS_TINDAKAN';
 
     /**
      * The primary key associated with the table.

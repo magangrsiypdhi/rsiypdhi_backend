@@ -12,7 +12,7 @@ class RsProcedurePasien extends Model
      *
      * @var string
      */
-    protected $table = 'RS_PROCEDURE_PASIEN';
+    protected $table = 'rs.RS_PROCEDURE_PASIEN';
 
     /**
      * The primary key associated with the table.

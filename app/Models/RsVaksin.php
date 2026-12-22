@@ -12,7 +12,7 @@ class RsVaksin extends Model
      *
      * @var string
      */
-    protected $table = 'RS_VAKSIN';
+    protected $table = 'rs.RS_VAKSIN';
 
     /**
      * The primary key associated with the table.

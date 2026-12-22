@@ -11,7 +11,7 @@ class RsStatusFungsional extends Model
      *
      * @var string
      */
-    protected $table = 'RS_STATUS_FUNGSIONAL';
+    protected $table = 'rs.RS_STATUS_FUNGSIONAL';
 
     /**
      * The primary key associated with the table.

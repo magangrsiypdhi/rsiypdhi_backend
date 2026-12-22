@@ -12,7 +12,7 @@ class InaGrouper extends Model
      *
      * @var string
      */
-    protected $table = 'INA_GROUPER';
+    protected $table = 'rs.INA_GROUPER';
 
     /**
      * The primary key associated with the table.

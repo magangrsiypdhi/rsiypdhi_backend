@@ -12,7 +12,7 @@ class RsPermasalahanMedisPasien extends Model
      *
      * @var string
      */
-    protected $table = 'RS_PERMASALAHAN_MEDIS_PASIEN';
+    protected $table = 'rs.RS_PERMASALAHAN_MEDIS_PASIEN';
 
     /**
      * The primary key associated with the table.

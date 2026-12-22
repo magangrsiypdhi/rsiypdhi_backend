@@ -12,7 +12,7 @@ class RsAsuransi extends Model
      *
      * @var string
      */
-    protected $table = 'RS_ASURANSI';
+    protected $table = 'rs.RS_ASURANSI';
 
     /**
      * The primary key associated with the table.
