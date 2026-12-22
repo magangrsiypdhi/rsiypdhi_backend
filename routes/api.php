@@ -6,12 +6,6 @@ use App\Http\Controllers\BannerPasienController;
 use App\Http\Controllers\DashboardLayoutController;
 use App\Http\Controllers\EntryPemeriksaanController;
 use App\Http\Controllers\PasienController;
-use App\Http\Controllers\PengkajianKeperawatanController;
-use App\Http\Controllers\RisikoJatuhGiziController;
-use App\Http\Controllers\AsesmenKeperawatanController;
-use App\Http\Controllers\AsesmenPsikososialController;
-use App\Http\Controllers\PengkajianSpiritualController;
-use App\Http\Controllers\AsesmenLanjutanController;
 use Illuminate\Support\Facades\Route;
 
 /** AUTH */
