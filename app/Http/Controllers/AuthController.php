@@ -75,7 +75,7 @@ class AuthController extends Controller
         operationId: 'authLogin',
         tags: ['Auth'],
         summary: 'Log in',
-        description: 'Authenticates the user using `user_id` and password. Requires a valid hCaptcha token. On success, a Sanctum SPA session cookie is issued.',
+        description: 'Authenticates the user using `user_id` and password. Requires a valid hCaptcha token unless `LOGIN_WITH_CHAPTCHA=true` is set, which skips the captcha check. On success, a Sanctum SPA session cookie is issued.',
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
@@ -108,10 +108,12 @@ class AuthController extends Controller
     )]
     public function login(Request $request): SuccessResponse
     {
+        $requiresHCaptcha = ! config('services.hcaptcha.skip_login_captcha');
+
         $credentials = $request->validate([
             'user_id' => ['required', 'string'],
             'password' => ['required', 'string'],
-            'hcaptcha_token' => ['required', 'string', new HCaptcha],
+            'hcaptcha_token' => $requiresHCaptcha ? ['required', 'string', new HCaptcha] : ['nullable', 'string'],
         ]);
 
         $user = $this->authService->login(
