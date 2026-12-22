@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\AsesmenAwalController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BannerPasienController;
 use App\Http\Controllers\DashboardLayoutController;
 use App\Http\Controllers\EntryPemeriksaanController;
 use App\Http\Controllers\PasienController;
@@ -44,7 +46,7 @@ Route::prefix('rawat_jalan')->group(function () {
 
             // ENTRY PEMERIKSAAN
             Route::prefix('/entry_pemeriksaan')->group(function () {
-                
+
                 // ANAMNESA
                 Route::get('/anamnesa', [EntryPemeriksaanController::class, 'getAnamnesa']);
                 Route::post('/anamnesa', [EntryPemeriksaanController::class, 'saveAnamnesa']);
@@ -74,6 +76,47 @@ Route::prefix('rawat_jalan')->group(function () {
                 Route::post('/prosedur', [EntryPemeriksaanController::class, 'saveProsedur']);
                 Route::post('/prosedur/delete', [EntryPemeriksaanController::class, 'deleteProsedur']);
             });
+
+            // ASESMEN AWAL
+            Route::prefix('/asesmen_awal')->group(function () {
+
+                // ASESMEN KEPERAWATAN
+                Route::get('/keperawatan', [AsesmenAwalController::class, 'showKeperawatan']);
+                Route::post('/keperawatan', [AsesmenAwalController::class, 'saveAll']);
+                Route::post('/keperawatan/resiko_tinggi', [AsesmenAwalController::class, 'saveResikoTinggi']);
+                Route::post('/keperawatan/tindakan_mandiri', [AsesmenAwalController::class, 'saveTindakanMandiri']);
+                Route::get('/keperawatan/obat/master', [AsesmenAwalController::class, 'searchMasterObat']);
+                Route::post('/keperawatan/obat', [AsesmenAwalController::class, 'addRekonsiliasiObat']);
+                Route::post('/keperawatan/obat/delete', [AsesmenAwalController::class, 'deleteRekonsiliasiObat']);
+                Route::get('/keperawatan/diagnosa/master', [AsesmenAwalController::class, 'searchMasterDiagnosa']);
+                Route::post('/keperawatan/diagnosa', [AsesmenAwalController::class, 'storeDiagnosa']);
+                Route::post('/keperawatan/diagnosa/delete', [AsesmenAwalController::class, 'deleteDiagnosa']);
+
+                // PENGKAJIAN KEPERAWATAN
+                Route::get('/pengkajian_keperawatan', [AsesmenAwalController::class, 'showPengkajianKeperawatan']);
+                Route::get('/pengkajian_keperawatan/latest', [AsesmenAwalController::class, 'latestPengkajianKeperawatan']);
+                Route::get('/pengkajian_keperawatan/history', [AsesmenAwalController::class, 'historyPengkajianKeperawatan']);
+                Route::post('/pengkajian_keperawatan', [AsesmenAwalController::class, 'storePengkajianKeperawatan']);
+
+                // RISIKO JATUH & SKRINING GIZI
+                Route::get('/risiko_jatuh_gizi', [AsesmenAwalController::class, 'showRisikoJatuhGizi']);
+                Route::post('/risiko_jatuh_gizi', [AsesmenAwalController::class, 'storeRisikoJatuhGizi']);
+
+                // ASESMEN PSIKOSOSIAL
+                Route::get('/psikososial', [AsesmenAwalController::class, 'showPsikososial']);
+                Route::post('/psikososial', [AsesmenAwalController::class, 'storePsikososial']);
+
+                // PENGKAJIAN SPIRITUAL
+                Route::get('/spiritual', [AsesmenAwalController::class, 'showSpiritual']);
+                Route::post('/spiritual', [AsesmenAwalController::class, 'storeSpiritual']);
+
+                // ASESMEN LANJUTAN (PENCEGAHAN RISIKO JATUH)
+                Route::get('/lanjutan', [AsesmenAwalController::class, 'showLanjutan']);
+                Route::post('/lanjutan', [AsesmenAwalController::class, 'storeLanjutan']);
+            });
+
+            // BANNER PASIEN
+            Route::get('/banner', [BannerPasienController::class, 'getBannerPasien']);
         });
     });
 });
