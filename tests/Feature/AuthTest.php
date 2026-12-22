@@ -427,6 +427,31 @@ class AuthTest extends TestCase
         $this->assertGuest('web');
     }
 
+    public function test_login_skips_hcaptcha_when_login_with_chaptcha_is_enabled(): void
+    {
+        config(['services.hcaptcha.skip_login_captcha' => true]);
+
+        Http::preventStrayRequests();
+        Http::fake([
+            self::SDMWS_ENCRYPT_URL => fn (ClientRequest $request) => $this->sdmwsResponse($request),
+        ]);
+
+        $user = User::factory()->create(['password' => Hash::make('Password123!')]);
+
+        $this->postJson('/api/auth/login', [
+            'user_id' => $user->user_id,
+            'password' => 'Password123!',
+        ])->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('status_code', 200)
+            ->assertJsonPath('data.id', $user->user_id);
+
+        $this->assertAuthenticatedAs($user);
+
+        Http::assertSent(fn (ClientRequest $request) => str_contains($request->url(), self::SDMWS_ENCRYPT_URL)
+            && $request['value'] === 'Password123!');
+    }
+
     public function test_login_fails_when_hcaptcha_cannot_be_verified(): void
     {
         Http::preventStrayRequests();
