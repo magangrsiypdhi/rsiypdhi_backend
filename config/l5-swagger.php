@@ -126,7 +126,7 @@ return [
              *
              * @link https://zircote.github.io/swagger-php/guide/modes.html
              */
-            'mode' => env('L5_SWAGGER_SCAN_MODE', 'spec'),
+            'mode' => env('L5_SWAGGER_SCAN_MODE', 'classic'),
 
             /**
              * swagger-php plugins, in the order they configure the builder: a class name, or a class
@@ -380,7 +380,7 @@ return [
          * Constants which can be used in annotations
          */
         'constants' => [
-            'L5_SWAGGER_CONST_HOST' => env('L5_SWAGGER_CONST_HOST', 'http://my-default-host.com'),
+            'L5_SWAGGER_CONST_HOST' => env('L5_SWAGGER_CONST_HOST', env('APP_URL', 'http://localhost:8000')),
         ],
     ],
 ];

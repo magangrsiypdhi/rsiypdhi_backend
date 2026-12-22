@@ -91,6 +91,7 @@ class PasienService
             })
             ->whereRaw('YEAR(A.DATETIME_MEDIS) > (YEAR(GETDATE()) - 10)');
 
+        // UN-USED TABLE NOT EXIST
         $queryRI = DB::table('dbo.RS_PASIEN_OPNAME AS B')
             ->leftJoin('dbo.RS_KAMAR AS D1', 'B.KAMAR_ID', '=', 'D1.KAMAR_ID')
             ->select([
@@ -381,6 +382,11 @@ class PasienService
         return ['data' => $rows->toArray()];
     }
 
+    // TODO: FUTURE IMPLEMENT THIS WHEN THE TABLE IS ALREADY EXIST -> ON getDetailRiwayatKunjunganPasien service
+    // $penunjangLain = DB::select(
+    //         'EXEC dbo.SP_GET_RME_PENUNJANG_LAIN ?',
+    //         [$trxId]
+    //     );
     private function getPenunjangLain()
     {
         // // TODO:FUTURE

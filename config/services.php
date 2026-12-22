@@ -38,6 +38,9 @@ return [
     'hcaptcha' => [
         'site_key' => env('HCAPTCHA_SITE_KEY'),
         'secret_key' => env('HCAPTCHA_SECRET_KEY'),
+
+        // LOGIN_WITH_CHAPTCHA=true -> skip hCaptcha verification on login.
+        'skip_login_captcha' => filter_var(env('LOGIN_WITH_CHAPTCHA', false), FILTER_VALIDATE_BOOLEAN),
     ],
 
     'sdmws' => [
