@@ -11,7 +11,7 @@ class RsDiagnosa extends Model
      *
      * @var string
      */
-    protected $table = 'RS_DIAGNOSA';
+    protected $table = 'rs.RS_DIAGNOSA';
 
     /**
      * The model has a composite primary key.

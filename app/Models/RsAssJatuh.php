@@ -12,7 +12,7 @@ class RsAssJatuh extends Model
      *
      * @var string
      */
-    protected $table = 'RS_ASS_JATUH';
+    protected $table = 'rs.RS_ASS_JATUH';
 
     /**
      * The primary key associated with the table.

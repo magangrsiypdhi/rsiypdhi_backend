@@ -12,7 +12,7 @@ class RsTriase extends Model
      *
      * @var string
      */
-    protected $table = 'RS_TRIASE';
+    protected $table = 'rs.RS_TRIASE';
 
     /**
      * The primary key associated with the table.

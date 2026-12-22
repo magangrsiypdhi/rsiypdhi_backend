@@ -12,7 +12,7 @@ class RsAntriResep extends Model
      *
      * @var string
      */
-    protected $table = 'RS_ANTRI_RESEP';
+    protected $table = 'rs.RS_ANTRI_RESEP';
 
     /**
      * The primary key associated with the table.

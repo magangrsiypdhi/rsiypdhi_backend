@@ -12,7 +12,7 @@ class RsLogLogin extends Model
      *
      * @var string
      */
-    protected $table = 'RS_LOG_LOGIN';
+    protected $table = 'rs.RS_LOG_LOGIN';
 
     /**
      * The primary key associated with the table.

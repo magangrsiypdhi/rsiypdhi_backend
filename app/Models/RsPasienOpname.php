@@ -13,7 +13,7 @@ class RsPasienOpname extends Model
      *
      * @var string
      */
-    protected $table = 'RS_PASIEN_OPNAME';
+    protected $table = 'rs.RS_PASIEN_OPNAME';
 
     /**
      * The primary key associated with the table.

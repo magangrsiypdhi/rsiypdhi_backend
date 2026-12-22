@@ -12,7 +12,7 @@ class RsTemplabReport extends Model
      *
      * @var string
      */
-    protected $table = 'RS_TEMPLAB_REPORT';
+    protected $table = 'rs.RS_TEMPLAB_REPORT';
 
     /**
      * The model has a composite primary key.

@@ -45,14 +45,14 @@ class DashboardLayoutService
                     rs_menu.menu_image AS menu_image,
                     rs_menu.menu_no AS menu_no
 
-                FROM rs_user
-                    LEFT JOIN rs_group
+                FROM rs.rs_user
+                    LEFT JOIN rs.rs_group
                         ON rs_group.group_id = rs_user.group_id
 
-                    LEFT JOIN rs_group_menu
+                    LEFT JOIN rs.rs_group_menu
                         ON rs_group_menu.group_id = rs_group.group_id
 
-                    LEFT JOIN rs_menu
+                    LEFT JOIN rs.rs_menu
                         ON rs_menu.menu_id = rs_group_menu.menu_id
 
                 WHERE rs_user.user_id = ?

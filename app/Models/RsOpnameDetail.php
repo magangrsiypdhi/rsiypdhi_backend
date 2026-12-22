@@ -12,7 +12,7 @@ class RsOpnameDetail extends Model
      *
      * @var string
      */
-    protected $table = 'RS_OPNAME_DETAIL';
+    protected $table = 'rs.RS_OPNAME_DETAIL';
 
     /**
      * The model has a composite primary key.

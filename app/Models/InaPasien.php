@@ -12,7 +12,7 @@ class InaPasien extends Model
      *
      * @var string
      */
-    protected $table = 'INA_PASIEN';
+    protected $table = 'rs.INA_PASIEN';
 
     /**
      * The primary key associated with the table.

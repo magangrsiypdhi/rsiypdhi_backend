@@ -14,7 +14,7 @@ class RsMenu extends Model
      *
      * @var string
      */
-    protected $table = 'RS_MENU';
+    protected $table = 'rs.RS_MENU';
 
     /**
      * The primary key associated with the table.

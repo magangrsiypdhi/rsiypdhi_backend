@@ -12,7 +12,7 @@ class McuPemeriksaanAwal extends Model
      *
      * @var string
      */
-    protected $table = 'MCU_PEMERIKSAAN_AWAL';
+    protected $table = 'rs.MCU_PEMERIKSAAN_AWAL';
 
     /**
      * The primary key associated with the table.

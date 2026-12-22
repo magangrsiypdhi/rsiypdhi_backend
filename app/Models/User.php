@@ -23,7 +23,7 @@ class User extends Authenticatable
      *
      * @var string
      */
-    protected $table = 'RS_USER';
+    protected $table = 'rs.RS_USER';
 
     /**
      * The primary key associated with the table.

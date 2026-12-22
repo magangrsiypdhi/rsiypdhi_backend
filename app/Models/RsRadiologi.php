@@ -11,7 +11,7 @@ class RsRadiologi extends Model
      *
      * @var string
      */
-    protected $table = 'RS_RADIOLOGI';
+    protected $table = 'rs.RS_RADIOLOGI';
 
     /**
      * The primary key associated with the table.
