@@ -456,7 +456,7 @@ class AuthTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->postJson('/api/auth/ganti-password', [
+            ->postJson('/api/auth/ganti_password', [
                 'password' => 'NewPassword123!',
                 'password_confirmation' => 'DifferentPassword123!',
                 'hcaptcha_token' => 'test-hcaptcha-token',
@@ -474,7 +474,7 @@ class AuthTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->postJson('/api/auth/ganti-password', [
+            ->postJson('/api/auth/ganti_password', [
                 'password' => 'NewPassword123!',
                 'password_confirmation' => 'NewPassword123!',
             ])->assertUnprocessable()
@@ -485,7 +485,7 @@ class AuthTest extends TestCase
 
     public function test_guest_cannot_change_own_password(): void
     {
-        $this->postJson('/api/auth/ganti-password', [
+        $this->postJson('/api/auth/ganti_password', [
             'password' => 'NewPassword123!',
             'password_confirmation' => 'NewPassword123!',
             'hcaptcha_token' => 'test-hcaptcha-token',
@@ -511,7 +511,7 @@ class AuthTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->postJson('/api/auth/ganti-password', [
+            ->postJson('/api/auth/ganti_password', [
                 'password' => 'NewPassword123!',
                 'password_confirmation' => 'NewPassword123!',
                 'hcaptcha_token' => 'test-hcaptcha-token',
@@ -549,7 +549,7 @@ class AuthTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->postJson('/api/auth/ganti-password', [
+            ->postJson('/api/auth/ganti_password', [
                 'password' => 'OldPassword123!',
                 'password_confirmation' => 'OldPassword123!',
                 'hcaptcha_token' => 'test-hcaptcha-token',
@@ -592,14 +592,14 @@ class AuthTest extends TestCase
         // Simulate a fresh request: the in-process Sanctum guard caches the user.
         $this->app['auth']->forgetGuards();
 
-        $this->getJson('/api/auth/current-user')->assertUnauthorized()
+        $this->getJson('/api/auth/current_user')->assertUnauthorized()
             ->assertJsonPath('ok', false)
             ->assertJsonPath('status_code', 401);
     }
 
     public function test_guest_cannot_access_user_endpoint(): void
     {
-        $this->getJson('/api/auth/current-user')
+        $this->getJson('/api/auth/current_user')
             ->assertUnauthorized()
             ->assertJsonPath('ok', false)
             ->assertJsonPath('status_code', 401)
@@ -614,7 +614,7 @@ class AuthTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->getJson('/api/auth/current-user')
+            ->getJson('/api/auth/current_user')
             ->assertOk()
             ->assertJsonPath('ok', true)
             ->assertJsonPath('status_code', 200)
@@ -629,7 +629,7 @@ class AuthTest extends TestCase
         $user = User::factory()->create(['group_id' => null]);
 
         $this->actingAs($user)
-            ->getJson('/api/auth/current-user')
+            ->getJson('/api/auth/current_user')
             ->assertOk()
             ->assertJsonPath('ok', true)
             ->assertJsonPath('status_code', 200)
