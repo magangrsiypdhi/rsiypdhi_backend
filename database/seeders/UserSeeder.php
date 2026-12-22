@@ -3,7 +3,7 @@
 namespace Database\Seeders;
 
 use App\Exceptions\ServiceException;
-use App\Http\Services\SdmwsPasswordHasher;
+use App\Http\Helpers\SdmwsPasswordHasherHelper;
 use App\Models\RsHistoryPassword;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 class UserSeeder extends Seeder
 {
     public function __construct(
-        private readonly SdmwsPasswordHasher $passwordHasher,
+        private readonly SdmwsPasswordHasherHelper $passwordHasher,
     ) {}
 
     /**
@@ -108,14 +108,15 @@ class UserSeeder extends Seeder
                 'user_asli' => $data['user_asli'] ?? null,
                 'menu_user' => $data['menu_user'] ?? null,
             ])->save();
-
-            RsHistoryPassword::query()->firstOrCreate(
-                [
-                    'user_id' => $user->user_id,
-                    'password' => $passwordHash,
-                ],
-                ['modidate' => $data['password_date'] ?? now()],
-            );
+ 
+            // // NON-ACTIVE
+            // RsHistoryPassword::query()->firstOrCreate(
+            //     [
+            //         'user_id' => $user->user_id,
+            //         'password' => $passwordHash,
+            //     ],
+            //     ['modidate' => $data['password_date'] ?? now()],
+            // );
         }
     }
 }
