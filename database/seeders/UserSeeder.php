@@ -108,14 +108,15 @@ class UserSeeder extends Seeder
                 'user_asli' => $data['user_asli'] ?? null,
                 'menu_user' => $data['menu_user'] ?? null,
             ])->save();
-
-        //     RsHistoryPassword::query()->firstOrCreate(
-        //         [
-        //             'user_id' => $user->user_id,
-        //             'password' => $passwordHash,
-        //         ],
-        //         ['modidate' => $data['password_date'] ?? now()],
-        //     );
+ 
+            // // NON-ACTIVE
+            // RsHistoryPassword::query()->firstOrCreate(
+            //     [
+            //         'user_id' => $user->user_id,
+            //         'password' => $passwordHash,
+            //     ],
+            //     ['modidate' => $data['password_date'] ?? now()],
+            // );
         }
     }
 }
