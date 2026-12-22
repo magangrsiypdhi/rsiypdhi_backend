@@ -12,7 +12,7 @@ class RsCatatanMedisPasien extends Model
      *
      * @var string
      */
-    protected $table = 'RS_CATATAN_MEDIS_PASIEN';
+    protected $table = 'rs.RS_CATATAN_MEDIS_PASIEN';
 
     /**
      * The primary key associated with the table.

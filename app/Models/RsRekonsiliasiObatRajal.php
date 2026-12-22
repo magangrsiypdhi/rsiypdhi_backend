@@ -12,7 +12,7 @@ class RsRekonsiliasiObatRajal extends Model
      *
      * @var string
      */
-    protected $table = 'RS_REKONSILIASI_OBAT_RAJAL';
+    protected $table = 'rs.RS_REKONSILIASI_OBAT_RAJAL';
 
     /**
      * The primary key associated with the table.

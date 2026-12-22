@@ -12,7 +12,7 @@ class RsKasir extends Model
      *
      * @var string
      */
-    protected $table = 'RS_KASIR';
+    protected $table = 'rs.RS_KASIR';
 
     /**
      * The primary key associated with the table.

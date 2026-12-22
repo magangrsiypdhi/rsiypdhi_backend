@@ -12,7 +12,7 @@ class RsSep extends Model
      *
      * @var string
      */
-    protected $table = 'RS_SEP';
+    protected $table = 'rs.RS_SEP';
 
     /**
      * The primary key associated with the table.

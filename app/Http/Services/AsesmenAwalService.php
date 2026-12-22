@@ -102,7 +102,7 @@ class AsesmenAwalService
                 ? 'Perlu konsultasi dengan ahli gizi'
                 : 'Tidak perlu konsultasi dengan ahli gizi';
 
-            DB::table('RS_ASS_RAWAT_JALAN_HD')->updateOrInsert(
+            DB::table('rs.RS_ASS_RAWAT_JALAN_HD')->updateOrInsert(
                 ['MEDIS_ID' => $cleanMedisId],
                 [
                     'RIWAYAT_JATUH' => $riwayatJatuh ? '1' : '0',
@@ -121,7 +121,7 @@ class AsesmenAwalService
                 ]
             );
 
-            DB::table('RS_ASS_RAWAT_JALAN')
+            DB::table('rs.RS_ASS_RAWAT_JALAN')
                 ->where('TRX_ID', $cleanMedisId)
                 ->update([
                     'JENIS_RESIKO_JATUH' => 'Asesmen HD',
@@ -291,16 +291,16 @@ class AsesmenAwalService
                 'KEADAAN_UMUM' => trim((string) ($vitalSign['keadaan_umum'] ?? '')),
                 'KESADARAN' => trim((string) ($vitalSign['kesadaran'] ?? '')),
             ];
-            $periksaRow = DB::table('RS_PERIKSA')
+            $periksaRow = DB::table('rs.RS_PERIKSA')
                 ->where('TRX_ID', $cleanMedisId)
                 ->select(['TRX_ID'])
                 ->first();
             if ($periksaRow) {
-                DB::table('RS_PERIKSA')->where('TRX_ID', $cleanMedisId)->update($periksaPayload);
+                DB::table('rs.RS_PERIKSA')->where('TRX_ID', $cleanMedisId)->update($periksaPayload);
             } else {
                 $periksaPayload['TRX_ID'] = $cleanMedisId;
                 $periksaPayload['DT_PERIKSA'] = DB::raw('GETDATE()');
-                DB::table('RS_PERIKSA')->insert($periksaPayload);
+                DB::table('rs.RS_PERIKSA')->insert($periksaPayload);
             }
 
             $rjPayload = [
@@ -365,23 +365,23 @@ class AsesmenAwalService
                 'MODIBY' => $userId,
                 'MODIDATE' => DB::raw('GETDATE()'),
             ];
-            $rjRow = DB::table('RS_ASS_RAWAT_JALAN')
+            $rjRow = DB::table('rs.RS_ASS_RAWAT_JALAN')
                 ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
                 ->select(['TRX_ID'])
                 ->first();
             if ($rjRow) {
-                DB::table('RS_ASS_RAWAT_JALAN')
+                DB::table('rs.RS_ASS_RAWAT_JALAN')
                     ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
                     ->update($rjPayload);
             } else {
                 $rjPayload['TRX_ID'] = $cleanMedisId;
                 $rjPayload['TGL_ASSESMEN'] = DB::raw('GETDATE()');
-                DB::table('RS_ASS_RAWAT_JALAN')->insert($rjPayload);
+                DB::table('rs.RS_ASS_RAWAT_JALAN')->insert($rjPayload);
             }
 
             $rjd1 = filter_var($jatuh['pegang_penopang'] ?? false, FILTER_VALIDATE_BOOLEAN) ? 1 : 0;
             $rjd2 = filter_var($jatuh['berjalan_tidak_seimbang'] ?? false, FILTER_VALIDATE_BOOLEAN) ? 1 : 0;
-            DB::table('RS_ASS_JATUH')->updateOrInsert(
+            DB::table('rs.RS_ASS_JATUH')->updateOrInsert(
                 ['TRX_ID' => $cleanMedisId],
                 [
                     'RJD1' => $rjd1,
@@ -390,7 +390,7 @@ class AsesmenAwalService
                     'HASIL' => $langkahPencegahan,
                 ]
             );
-            DB::table('RS_ASS_GIZI')->updateOrInsert(
+            DB::table('rs.RS_ASS_GIZI')->updateOrInsert(
                 ['TRX_ID' => $cleanMedisId],
                 array_merge($giziFields, [
                     'SKOR' => $skorGizi,
@@ -401,7 +401,7 @@ class AsesmenAwalService
             );
 
             if ($alergi !== '') {
-                DB::table('RS_PASIEN')
+                DB::table('rs.RS_PASIEN')
                     ->where('PASIEN_ID', $cleanPasienId)
                     ->update(['ALERGI' => $alergi]);
             }
@@ -443,7 +443,7 @@ class AsesmenAwalService
             "rs_ass_rawat_jalan:{$cleanMedisId}",
             60,
             function () use ($cleanMedisId): ?array {
-                $row = DB::table(DB::raw('RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
+                $row = DB::table(DB::raw('rs.RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
                     ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
                     ->first();
 
@@ -461,12 +461,12 @@ class AsesmenAwalService
         return Cache::store('file')->remember($cacheKey, 60, function () use ($cleanPasienId, $cleanMedisId) {
             $rj = $this->getRawatJalanRow($cleanMedisId);
 
-            $gizi = DB::table(DB::raw('RS_ASS_GIZI WITH (NOLOCK)'))
+            $gizi = DB::table(DB::raw('rs.RS_ASS_GIZI WITH (NOLOCK)'))
                 ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
                 ->select(['RESIKO_TINGGI as resiko_tinggi'])
                 ->first();
 
-            $diagnosaList = DB::table(DB::raw('RS_DATA_DIAGNOSA_KEPERAWATAN WITH (NOLOCK)'))
+            $diagnosaList = DB::table(DB::raw('rs.RS_DATA_DIAGNOSA_KEPERAWATAN WITH (NOLOCK)'))
                 ->whereRaw('LTRIM(RTRIM(DIAGNOSA_ID)) = ?', [$cleanMedisId])
                 ->orderBy('SEQ_NO')
                 ->select([
@@ -489,7 +489,7 @@ class AsesmenAwalService
                 ->values()
                 ->all();
 
-            $rekonsiliasiList = DB::table(DB::raw('RS_REKONSILIASI_OBAT_RAJAL WITH (NOLOCK)'))
+            $rekonsiliasiList = DB::table(DB::raw('rs.RS_REKONSILIASI_OBAT_RAJAL WITH (NOLOCK)'))
                 ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
                 ->orderBy('ID_OBAT')
                 ->select([
@@ -538,23 +538,23 @@ class AsesmenAwalService
         $kondisiKhususDb = $resikoTinggi ? 'kondisi khusus' : 'bukan kondisi khusus';
 
         DB::transaction(function () use ($cleanMedisId, $resikoTinggiDb, $kondisiKhususDb, $userId) {
-            $giziRow = DB::table(DB::raw('RS_ASS_GIZI WITH (NOLOCK)'))
+            $giziRow = DB::table(DB::raw('rs.RS_ASS_GIZI WITH (NOLOCK)'))
                 ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
                 ->select(['TRX_ID'])
                 ->first();
 
             if ($giziRow) {
-                DB::table('RS_ASS_GIZI')
+                DB::table('rs.RS_ASS_GIZI')
                     ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
                     ->update(['RESIKO_TINGGI' => $resikoTinggiDb]);
             } else {
-                DB::table('RS_ASS_GIZI')->insert([
+                DB::table('rs.RS_ASS_GIZI')->insert([
                     'TRX_ID' => $cleanMedisId,
                     'RESIKO_TINGGI' => $resikoTinggiDb,
                 ]);
             }
 
-            $rjRow = DB::table(DB::raw('RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
+            $rjRow = DB::table(DB::raw('rs.RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
                 ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
                 ->select(['TRX_ID'])
                 ->first();
@@ -566,13 +566,13 @@ class AsesmenAwalService
             ];
 
             if ($rjRow) {
-                DB::table('RS_ASS_RAWAT_JALAN')
+                DB::table('rs.RS_ASS_RAWAT_JALAN')
                     ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
                     ->update($payloadRj);
             } else {
                 $payloadRj['TRX_ID'] = $cleanMedisId;
                 $payloadRj['TGL_ASSESMEN'] = DB::raw('GETDATE()');
-                DB::table('RS_ASS_RAWAT_JALAN')->insert($payloadRj);
+                DB::table('rs.RS_ASS_RAWAT_JALAN')->insert($payloadRj);
             }
         });
 
@@ -584,7 +584,7 @@ class AsesmenAwalService
     {
         $cleanKeyword = trim($keyword);
 
-        $query = DB::table(DB::raw('RS_MASTER_ITEM WITH (NOLOCK)'))
+        $query = DB::table(DB::raw('rs.RS_MASTER_ITEM WITH (NOLOCK)'))
             ->select([
                 'ITEM_CODE as itemCode',
                 'ITEM_NAME as itemName',
@@ -610,7 +610,7 @@ class AsesmenAwalService
         $penggunaanTerakhir = trim((string) ($input['penggunaan_terakhir'] ?? ''));
 
         DB::transaction(function () use ($cleanMedisId, $namaObat, $dosis, $penggunaanTerakhir, $userId) {
-            DB::table('RS_REKONSILIASI_OBAT_RAJAL')->insert([
+            DB::table('rs.RS_REKONSILIASI_OBAT_RAJAL')->insert([
                 'NAMA_OBAT' => $namaObat,
                 'DOSIS' => $dosis,
                 'PENGGUNAAN_TERAKHIR' => $penggunaanTerakhir,
@@ -632,7 +632,7 @@ class AsesmenAwalService
         $cleanMedisId = trim($medisId);
 
         $deleted = DB::transaction(function () use ($cleanMedisId, $idObat, $userId) {
-            $count = DB::table('RS_REKONSILIASI_OBAT_RAJAL')
+            $count = DB::table('rs.RS_REKONSILIASI_OBAT_RAJAL')
                 ->where('ID_OBAT', $idObat)
                 ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
                 ->delete();
@@ -654,7 +654,7 @@ class AsesmenAwalService
 
     private function syncRingkasanObat(string $cleanMedisId, string $userId): void
     {
-        $items = DB::table(DB::raw('RS_REKONSILIASI_OBAT_RAJAL WITH (NOLOCK)'))
+        $items = DB::table(DB::raw('rs.RS_REKONSILIASI_OBAT_RAJAL WITH (NOLOCK)'))
             ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
             ->orderBy('ID_OBAT')
             ->select([
@@ -675,7 +675,7 @@ class AsesmenAwalService
         $riwayatDb = ! empty($ringkasan) ? '1' : '0';
         $obatDipakaiDb = implode("\n", $ringkasan);
 
-        $rjRow = DB::table(DB::raw('RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
+        $rjRow = DB::table(DB::raw('rs.RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
             ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
             ->select(['TRX_ID'])
             ->first();
@@ -688,13 +688,13 @@ class AsesmenAwalService
         ];
 
         if ($rjRow) {
-            DB::table('RS_ASS_RAWAT_JALAN')
+            DB::table('rs.RS_ASS_RAWAT_JALAN')
                 ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
                 ->update($payload);
         } else {
             $payload['TRX_ID'] = $cleanMedisId;
             $payload['TGL_ASSESMEN'] = DB::raw('GETDATE()');
-            DB::table('RS_ASS_RAWAT_JALAN')->insert($payload);
+            DB::table('rs.RS_ASS_RAWAT_JALAN')->insert($payload);
         }
     }
 
@@ -702,7 +702,7 @@ class AsesmenAwalService
     {
         $cleanKeyword = trim($keyword);
 
-        $query = DB::table(DB::raw('RS_DIAGNOSA_KEPERAWATAN WITH (NOLOCK)'))
+        $query = DB::table(DB::raw('rs.RS_DIAGNOSA_KEPERAWATAN WITH (NOLOCK)'))
             ->select([
                 'ID',
                 'NAME',
@@ -736,7 +736,7 @@ class AsesmenAwalService
         $cleanMedisId = trim($medisId);
 
         DB::transaction(function () use ($cleanMedisId, $tindakan, $userId) {
-            $rjRow = DB::table(DB::raw('RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
+            $rjRow = DB::table(DB::raw('rs.RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
                 ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
                 ->select(['TRX_ID'])
                 ->first();
@@ -748,13 +748,13 @@ class AsesmenAwalService
             ];
 
             if ($rjRow) {
-                DB::table('RS_ASS_RAWAT_JALAN')
+                DB::table('rs.RS_ASS_RAWAT_JALAN')
                     ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
                     ->update($payload);
             } else {
                 $payload['TRX_ID'] = $cleanMedisId;
                 $payload['TGL_ASSESMEN'] = DB::raw('GETDATE()');
-                DB::table('RS_ASS_RAWAT_JALAN')->insert($payload);
+                DB::table('rs.RS_ASS_RAWAT_JALAN')->insert($payload);
             }
         });
 
@@ -782,7 +782,7 @@ class AsesmenAwalService
             $namaPerawat,
             $userId
         ) {
-            $duplicate = DB::table(DB::raw('RS_DATA_DIAGNOSA_KEPERAWATAN WITH (NOLOCK)'))
+            $duplicate = DB::table(DB::raw('rs.RS_DATA_DIAGNOSA_KEPERAWATAN WITH (NOLOCK)'))
                 ->whereRaw('LTRIM(RTRIM(DIAGNOSA_ID)) = ?', [$cleanMedisId])
                 ->where('DIAGNOSA', $diagnosa)
                 ->exists();
@@ -791,13 +791,13 @@ class AsesmenAwalService
                 return ['duplicate' => true, 'seq_no' => null];
             }
 
-            $maxSeq = DB::table(DB::raw('RS_DATA_DIAGNOSA_KEPERAWATAN WITH (NOLOCK)'))
+            $maxSeq = DB::table(DB::raw('rs.RS_DATA_DIAGNOSA_KEPERAWATAN WITH (NOLOCK)'))
                 ->whereRaw('LTRIM(RTRIM(DIAGNOSA_ID)) = ?', [$cleanMedisId])
                 ->max('SEQ_NO');
 
             $nextSeq = ((int) ($maxSeq ?? 0)) + 1;
 
-            DB::table('RS_DATA_DIAGNOSA_KEPERAWATAN')->insert([
+            DB::table('rs.RS_DATA_DIAGNOSA_KEPERAWATAN')->insert([
                 'DIAGNOSA_ID' => $cleanMedisId,
                 'SEQ_NO' => $nextSeq,
                 'PERAWAT_ID' => $perawatId,
@@ -839,7 +839,7 @@ class AsesmenAwalService
         $cleanPasienId = trim($pasienId);
         $cleanMedisId = trim($medisId);
 
-        $deleted = DB::table('RS_DATA_DIAGNOSA_KEPERAWATAN')
+        $deleted = DB::table('rs.RS_DATA_DIAGNOSA_KEPERAWATAN')
             ->whereRaw('LTRIM(RTRIM(DIAGNOSA_ID)) = ?', [$cleanMedisId])
             ->where('SEQ_NO', $seqNo)
             ->delete();
@@ -853,7 +853,7 @@ class AsesmenAwalService
 
     private function getHdIntervensiSuggestions(string $idTemplate): array
     {
-        $param = DB::table(DB::raw('RS_PARAM WITH (NOLOCK)'))
+        $param = DB::table(DB::raw('rs.RS_PARAM WITH (NOLOCK)'))
             ->where('PARAM_CODE', 'Diagnosa_intervensi')
             ->value('PARAM_VALUE');
 
@@ -861,7 +861,7 @@ class AsesmenAwalService
             return [];
         }
 
-        return DB::table(DB::raw('RS_INTERVENSI_KEPERAWATAN WITH (NOLOCK)'))
+        return DB::table(DB::raw('rs.RS_INTERVENSI_KEPERAWATAN WITH (NOLOCK)'))
             ->where('DIAGNOSA_TEMPLATE', 'LIKE', "%{$idTemplate}%")
             ->get()
             ->all();
@@ -1033,7 +1033,7 @@ class AsesmenAwalService
             $obatDipakaiDb,
             $userId
         ) {
-            $rjRow = DB::table(DB::raw('RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
+            $rjRow = DB::table(DB::raw('rs.RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
                 ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
                 ->select(['TRX_ID'])
                 ->first();
@@ -1055,13 +1055,13 @@ class AsesmenAwalService
             ];
 
             if ($rjRow) {
-                DB::table('RS_ASS_RAWAT_JALAN')
+                DB::table('rs.RS_ASS_RAWAT_JALAN')
                     ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
                     ->update($payload);
             } else {
                 $payload['TRX_ID'] = $cleanMedisId;
                 $payload['TGL_ASSESMEN'] = DB::raw('GETDATE()');
-                DB::table('RS_ASS_RAWAT_JALAN')->insert($payload);
+                DB::table('rs.RS_ASS_RAWAT_JALAN')->insert($payload);
             }
         });
 
@@ -1116,7 +1116,7 @@ class AsesmenAwalService
         $tindakan = trim((string) ($input['tindakan_resiko_jatuh'] ?? ''));
 
         DB::transaction(function () use ($resolvedMedisId, $tindakan, $userId) {
-            $rjRow = DB::table(DB::raw('RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
+            $rjRow = DB::table(DB::raw('rs.RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
                 ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$resolvedMedisId])
                 ->select(['TRX_ID'])
                 ->first();
@@ -1128,13 +1128,13 @@ class AsesmenAwalService
             ];
 
             if ($rjRow) {
-                DB::table('RS_ASS_RAWAT_JALAN')
+                DB::table('rs.RS_ASS_RAWAT_JALAN')
                     ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$resolvedMedisId])
                     ->update($payload);
             } else {
                 $payload['TRX_ID'] = $resolvedMedisId;
                 $payload['TGL_ASSESMEN'] = DB::raw('GETDATE()');
-                DB::table('RS_ASS_RAWAT_JALAN')->insert($payload);
+                DB::table('rs.RS_ASS_RAWAT_JALAN')->insert($payload);
             }
         });
 
@@ -1148,7 +1148,7 @@ class AsesmenAwalService
         $cleanPasienId = trim($pasienId);
         $cleanMedisId = trim($medisId);
 
-        $gizi = DB::table(DB::raw('RS_ASS_GIZI WITH (NOLOCK)'))
+        $gizi = DB::table(DB::raw('rs.RS_ASS_GIZI WITH (NOLOCK)'))
             ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
             ->select([
                 'GD1', 'GD2', 'GD3', 'GD4', 'GD5', 'GD6',
@@ -1160,7 +1160,7 @@ class AsesmenAwalService
             ])
             ->first();
 
-        $jatuh = DB::table(DB::raw('RS_ASS_JATUH WITH (NOLOCK)'))
+        $jatuh = DB::table(DB::raw('rs.RS_ASS_JATUH WITH (NOLOCK)'))
             ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
             ->select([
                 'RJD1', 'RJD2', 'RJA1',
@@ -1174,7 +1174,7 @@ class AsesmenAwalService
         $isHd = (bool) ($banner['visit']['is_hd'] ?? false);
 
         $hdRow = $isHd
-            ? DB::table('RS_ASS_RAWAT_JALAN_HD')
+            ? DB::table('rs.RS_ASS_RAWAT_JALAN_HD')
                 ->whereRaw('LTRIM(RTRIM(MEDIS_ID)) = ?', [$cleanMedisId])
                 ->select([
                     'RIWAYAT_JATUH as riwayat_jatuh',
@@ -1342,7 +1342,7 @@ class AsesmenAwalService
             $ga1, $ga2, $ga3, $ga4,
             $jenisGizi, $skorGizi, $keteranganGizi, $kesimpulanGizi, $rujukAg, $resikoTinggiDb, $kondisiKhususDb, $rja1
         ) {
-            DB::table('RS_ASS_JATUH')->updateOrInsert(
+            DB::table('rs.RS_ASS_JATUH')->updateOrInsert(
                 ['TRX_ID' => $cleanMedisId],
                 [
                     'RJD1' => $toBit($jatuhInput['pegang_penopang'] ?? false),
@@ -1352,7 +1352,7 @@ class AsesmenAwalService
                 ]
             );
 
-            DB::table('RS_ASS_GIZI')->updateOrInsert(
+            DB::table('rs.RS_ASS_GIZI')->updateOrInsert(
                 ['TRX_ID' => $cleanMedisId],
                 [
                     'GD1' => $gd1,
@@ -1372,7 +1372,7 @@ class AsesmenAwalService
                 ]
             );
 
-            $rjRow = DB::table(DB::raw('RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
+            $rjRow = DB::table(DB::raw('rs.RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
                 ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
                 ->select(['TRX_ID'])
                 ->first();
@@ -1398,13 +1398,13 @@ class AsesmenAwalService
             ];
 
             if ($rjRow) {
-                DB::table('RS_ASS_RAWAT_JALAN')
+                DB::table('rs.RS_ASS_RAWAT_JALAN')
                     ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
                     ->update($rjPayload);
             } else {
                 $rjPayload['TRX_ID'] = $cleanMedisId;
                 $rjPayload['TGL_ASSESMEN'] = DB::raw('GETDATE()');
-                DB::table('RS_ASS_RAWAT_JALAN')->insert($rjPayload);
+                DB::table('rs.RS_ASS_RAWAT_JALAN')->insert($rjPayload);
             }
         });
 
@@ -1423,7 +1423,7 @@ class AsesmenAwalService
         $cleanId = trim($pasienId);
         $cleanMedisId = trim($medisId);
 
-        $periksa = DB::table(DB::raw('RS_PERIKSA WITH (NOLOCK)'))
+        $periksa = DB::table(DB::raw('rs.RS_PERIKSA WITH (NOLOCK)'))
             ->where('TRX_ID', $cleanMedisId)
             ->select([
                 'KELUHAN_UTAMA as keluhan_utama',
@@ -1444,7 +1444,7 @@ class AsesmenAwalService
             ])
             ->first();
 
-        $triase = DB::table(DB::raw('RS_TRIASE WITH (NOLOCK)'))
+        $triase = DB::table(DB::raw('rs.RS_TRIASE WITH (NOLOCK)'))
             ->where('MEDIS_ID', $cleanMedisId)
             ->select([
                 'KELUHAN_UTAMA as ku_triase',
@@ -1532,8 +1532,8 @@ class AsesmenAwalService
         $cleanDrId = trim($drId);
         $cleanExclude = trim($excludeMedisId);
 
-        $query = DB::table(DB::raw('RS_PASIEN_MEDIS as pm WITH (NOLOCK)'))
-            ->join(DB::raw('RS_PERIKSA as pr WITH (NOLOCK)'), 'pr.TRX_ID', '=', 'pm.MEDIS_ID')
+        $query = DB::table(DB::raw('rs.RS_PASIEN_MEDIS as pm WITH (NOLOCK)'))
+            ->join(DB::raw('rs.RS_PERIKSA as pr WITH (NOLOCK)'), 'pr.TRX_ID', '=', 'pm.MEDIS_ID')
             ->where('pm.PASIEN_ID', $cleanId)
             ->where('pm.STATUS_BAYAR', 1)
             ->where('pm.DR_ID', $cleanDrId)
@@ -1584,8 +1584,8 @@ class AsesmenAwalService
         $cleanCursor = trim($cursor);
         $safeLimit = min(max($limit, 1), 50);
 
-        $query = DB::table(DB::raw('RS_PASIEN_MEDIS as pm WITH (NOLOCK)'))
-            ->leftJoin(DB::raw('RS_PERIKSA as pr WITH (NOLOCK)'), 'pr.TRX_ID', '=', 'pm.MEDIS_ID')
+        $query = DB::table(DB::raw('rs.RS_PASIEN_MEDIS as pm WITH (NOLOCK)'))
+            ->leftJoin(DB::raw('rs.RS_PERIKSA as pr WITH (NOLOCK)'), 'pr.TRX_ID', '=', 'pm.MEDIS_ID')
             ->where('pm.PASIEN_ID', $cleanId)
             ->select([
                 'pm.MEDIS_ID as medis_id',
@@ -1695,17 +1695,17 @@ class AsesmenAwalService
                 'INFORMASI_LAIN' => $dbInfo,
             ], $vitalData);
 
-            $periksaRow = DB::table(DB::raw('RS_PERIKSA WITH (NOLOCK)'))
+            $periksaRow = DB::table(DB::raw('rs.RS_PERIKSA WITH (NOLOCK)'))
                 ->where('TRX_ID', $cleanMedisId)
                 ->select(['TRX_ID'])
                 ->first();
 
             if ($periksaRow) {
-                DB::table('RS_PERIKSA')
+                DB::table('rs.RS_PERIKSA')
                     ->where('TRX_ID', $cleanMedisId)
                     ->update($periksaPayload);
             } else {
-                DB::table('RS_PERIKSA')->insert(array_merge([
+                DB::table('rs.RS_PERIKSA')->insert(array_merge([
                     'TRX_ID' => $cleanMedisId,
                     'DT_PERIKSA' => DB::raw('GETDATE()'),
                 ], $periksaPayload));
@@ -1722,24 +1722,24 @@ class AsesmenAwalService
                 'MODIDATE' => DB::raw('GETDATE()'),
             ];
 
-            $assRow = DB::table(DB::raw('RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
+            $assRow = DB::table(DB::raw('rs.RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
                 ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
                 ->select(['TRX_ID'])
                 ->first();
 
             if ($assRow) {
-                DB::table('RS_ASS_RAWAT_JALAN')
+                DB::table('rs.RS_ASS_RAWAT_JALAN')
                     ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
                     ->update($assPayload);
             } else {
-                DB::table('RS_ASS_RAWAT_JALAN')->insert(array_merge([
+                DB::table('rs.RS_ASS_RAWAT_JALAN')->insert(array_merge([
                     'TRX_ID' => $cleanMedisId,
                     'TGL_ASSESMEN' => DB::raw('GETDATE()'),
                 ], $assPayload));
             }
 
             if ($alergiText !== '') {
-                DB::table('RS_PASIEN')
+                DB::table('rs.RS_PASIEN')
                     ->where('PASIEN_ID', $cleanId)
                     ->update(['ALERGI' => $alergiText]);
             }
@@ -1961,7 +1961,7 @@ class AsesmenAwalService
             $tambahanDb,
             $userId
         ) {
-            $rjRow = DB::table(DB::raw('RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
+            $rjRow = DB::table(DB::raw('rs.RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
                 ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$resolvedMedisId])
                 ->select(['TRX_ID'])
                 ->first();
@@ -1980,13 +1980,13 @@ class AsesmenAwalService
             ];
 
             if ($rjRow) {
-                DB::table('RS_ASS_RAWAT_JALAN')
+                DB::table('rs.RS_ASS_RAWAT_JALAN')
                     ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$resolvedMedisId])
                     ->update($payload);
             } else {
                 $payload['TRX_ID'] = $resolvedMedisId;
                 $payload['TGL_ASSESMEN'] = DB::raw('GETDATE()');
-                DB::table('RS_ASS_RAWAT_JALAN')->insert($payload);
+                DB::table('rs.RS_ASS_RAWAT_JALAN')->insert($payload);
             }
         });
 

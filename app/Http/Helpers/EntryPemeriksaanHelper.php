@@ -15,8 +15,7 @@ class EntryPemeriksaanHelper
         string $key,
         string $label,
         string $default
-    ): string 
-    {
+    ): string {
         $value = str_replace(':', '=', trim((string) ($payload[$key] ?? '')));
 
         if ($value === '') {
@@ -116,7 +115,7 @@ class EntryPemeriksaanHelper
             }
         }
 
-        return 'Gejala dan keluhan ' . $namaMasalah . ' membaik.';
+        return 'Gejala dan keluhan '.$namaMasalah.' membaik.';
     }
 
     public function syncRingkasanMasalahMedis(string $trxId): void
@@ -135,7 +134,7 @@ class EntryPemeriksaanHelper
             $sasaran = trim((string) ($row->sasaran ?? $row->SASARAN ?? ''));
 
             if ($nama !== '') {
-                $masalahLines[] = "\t° " . $nama;
+                $masalahLines[] = "\t° ".$nama;
             }
             if ($sasaran !== '') {
                 $sasaranLines[] = $sasaran;
@@ -181,43 +180,43 @@ class EntryPemeriksaanHelper
         $mockData = [
             [
                 'kode_icd9' => '89.03',
-                'nama'      => 'Interview and evaluation, described as brief',
-                'note'      => 'Konsultasi / evaluasi singkat',
+                'nama' => 'Interview and evaluation, described as brief',
+                'note' => 'Konsultasi / evaluasi singkat',
             ],
             [
                 'kode_icd9' => '89.7',
-                'nama'      => 'General physical examination',
-                'note'      => 'Pemeriksaan fisik umum',
+                'nama' => 'General physical examination',
+                'note' => 'Pemeriksaan fisik umum',
             ],
             [
                 'kode_icd9' => '93.11',
-                'nama'      => 'Prophylactic inoculations against certain viral diseases',
-                'note'      => 'Vaksinasi / imunisasi',
+                'nama' => 'Prophylactic inoculations against certain viral diseases',
+                'note' => 'Vaksinasi / imunisasi',
             ],
             [
                 'kode_icd9' => '93.54',
-                'nama'      => 'Application of splint',
-                'note'      => 'Pasang bidai / spalk',
+                'nama' => 'Application of splint',
+                'note' => 'Pasang bidai / spalk',
             ],
             [
                 'kode_icd9' => '96.59',
-                'nama'      => 'Other irrigation of wound',
-                'note'      => 'Perawatan / irigasi luka',
+                'nama' => 'Other irrigation of wound',
+                'note' => 'Perawatan / irigasi luka',
             ],
             [
                 'kode_icd9' => '99.21',
-                'nama'      => 'Injection of antibiotic',
-                'note'      => 'Injeksi antibiotik',
+                'nama' => 'Injection of antibiotic',
+                'note' => 'Injeksi antibiotik',
             ],
             [
                 'kode_icd9' => '99.29',
-                'nama'      => 'Injection or infusion of other therapeutic or prophylactic substance',
-                'note'      => 'Injeksi / infus terapi lain',
+                'nama' => 'Injection or infusion of other therapeutic or prophylactic substance',
+                'note' => 'Injeksi / infus terapi lain',
             ],
             [
                 'kode_icd9' => '89.52',
-                'nama'      => 'Electrocardiogram',
-                'note'      => 'EKG',
+                'nama' => 'Electrocardiogram',
+                'note' => 'EKG',
             ],
         ];
 
@@ -287,43 +286,43 @@ class EntryPemeriksaanHelper
         $mockData = [
             [
                 'kode_icd10' => 'J06.9',
-                'nama'       => 'Acute upper respiratory infection, unspecified',
-                'note'       => 'ISPA',
+                'nama' => 'Acute upper respiratory infection, unspecified',
+                'note' => 'ISPA',
             ],
             [
                 'kode_icd10' => 'K29.5',
-                'nama'       => 'Chronic gastritis, unspecified',
-                'note'       => 'Gastritis kronis',
+                'nama' => 'Chronic gastritis, unspecified',
+                'note' => 'Gastritis kronis',
             ],
             [
                 'kode_icd10' => 'I10',
-                'nama'       => 'Essential (primary) hypertension',
-                'note'       => 'Hipertensi esensial',
+                'nama' => 'Essential (primary) hypertension',
+                'note' => 'Hipertensi esensial',
             ],
             [
                 'kode_icd10' => 'E11.9',
-                'nama'       => 'Type 2 diabetes mellitus without complications',
-                'note'       => 'DM tipe 2',
+                'nama' => 'Type 2 diabetes mellitus without complications',
+                'note' => 'DM tipe 2',
             ],
             [
                 'kode_icd10' => 'A09',
-                'nama'       => 'Infectious gastroenteritis and colitis, unspecified',
-                'note'       => 'Diare / GEA',
+                'nama' => 'Infectious gastroenteritis and colitis, unspecified',
+                'note' => 'Diare / GEA',
             ],
             [
                 'kode_icd10' => 'R51',
-                'nama'       => 'Headache',
-                'note'       => 'Nyeri kepala',
+                'nama' => 'Headache',
+                'note' => 'Nyeri kepala',
             ],
             [
                 'kode_icd10' => 'M54.5',
-                'nama'       => 'Low back pain',
-                'note'       => 'Nyeri punggung bawah',
+                'nama' => 'Low back pain',
+                'note' => 'Nyeri punggung bawah',
             ],
             [
                 'kode_icd10' => 'J45.9',
-                'nama'       => 'Asthma, unspecified',
-                'note'       => 'Asma',
+                'nama' => 'Asthma, unspecified',
+                'note' => 'Asma',
             ],
         ];
 

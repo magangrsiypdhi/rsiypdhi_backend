@@ -12,7 +12,7 @@ class RsPeriksa extends Model
      *
      * @var string
      */
-    protected $table = 'RS_PERIKSA';
+    protected $table = 'rs.RS_PERIKSA';
 
     /**
      * The model has a composite primary key.

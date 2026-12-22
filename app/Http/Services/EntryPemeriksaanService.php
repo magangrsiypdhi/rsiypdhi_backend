@@ -20,9 +20,9 @@ class EntryPemeriksaanService
         $data = DB::table('rs.RS_PASIEN_MEDIS AS A')
             ->join('rs.RS_PERIKSA AS B', 'A.MEDIS_ID', '=', 'B.TRX_ID')
             ->select(['B.TRX_ID', 'B.SUBYEKTIF', 'B.KELUHAN_UTAMA', 'B.RPS', 'B.RPD',
-                      'B.RPK', 'B.INFORMASI_LAIN', 'B.OBYEKTIF', 'B.PF_KEPALA', 'B.PF_LEHER',
-                      'B.PF_THORAX', 'B.PF_COR', 'B.PF_PULMO', 'B.PF_ABDOMEN', 'B.PF_EKSTREMIS',
-                      'B.PF_STATUS_LOKALIS', 'B.PF_PEM_LAIN', 'B.PF_STATUS_MENTAL',
+                'B.RPK', 'B.INFORMASI_LAIN', 'B.OBYEKTIF', 'B.PF_KEPALA', 'B.PF_LEHER',
+                'B.PF_THORAX', 'B.PF_COR', 'B.PF_PULMO', 'B.PF_ABDOMEN', 'B.PF_EKSTREMIS',
+                'B.PF_STATUS_LOKALIS', 'B.PF_PEM_LAIN', 'B.PF_STATUS_MENTAL',
             ])
 
             // _HARDCODED PASIEN_ID ON WHERE
@@ -50,9 +50,9 @@ class EntryPemeriksaanService
 
         $periksa = DB::table('rs.RS_PERIKSA')
             ->select(['TRX_ID', 'SUBYEKTIF', 'KELUHAN_UTAMA', 'RPS', 'RPD', 'RPK',
-                      'INFORMASI_LAIN', 'OBYEKTIF', 'PF_KEPALA', 'PF_LEHER', 'PF_THORAX',
-                      'PF_COR', 'PF_PULMO', 'PF_ABDOMEN', 'PF_EKSTREMIS', 'PF_STATUS_LOKALIS',
-                      'PF_PEM_LAIN', 'PF_STATUS_MENTAL',
+                'INFORMASI_LAIN', 'OBYEKTIF', 'PF_KEPALA', 'PF_LEHER', 'PF_THORAX',
+                'PF_COR', 'PF_PULMO', 'PF_ABDOMEN', 'PF_EKSTREMIS', 'PF_STATUS_LOKALIS',
+                'PF_PEM_LAIN', 'PF_STATUS_MENTAL',
             ])
             ->where('TRX_ID', $trxId)
             ->first();
@@ -102,7 +102,7 @@ class EntryPemeriksaanService
 
         $riwayat = DB::table('rs.RS_PASIEN_MEDIS as A')
             ->leftJoin('rs.RS_PERIKSA as E', 'A.MEDIS_ID', '=', 'E.TRX_ID')
-            ->select(['A.MEDIS_ID as trx_id', 'E.RPD', 'E.RPK','A.DATETIME_MEDIS as datetime_medis'])
+            ->select(['A.MEDIS_ID as trx_id', 'E.RPD', 'E.RPK', 'A.DATETIME_MEDIS as datetime_medis'])
             ->where('A.PASIEN_ID', $pasienId)
             ->where('A.STATUS_BAYAR', 1)
             ->whereRaw('YEAR(A.DATETIME_MEDIS) > (YEAR(GETDATE()) - 5)')
@@ -153,11 +153,11 @@ class EntryPemeriksaanService
             'pulmo' => ['Pulmo', 'SDV (+/+) Rh(-/-) Whz(-/-)'],
             'abdomen' => [
                 'Abdomen',
-                'supel (+) BU (+) N, NT (-), Hepar dan splin tidak teraba, Jejas (-), Ascites (-)'
+                'supel (+) BU (+) N, NT (-), Hepar dan splin tidak teraba, Jejas (-), Ascites (-)',
             ],
             'ekstremitas' => [
                 'Ekstremitas',
-                'akral hangat (+) nadi kuat (+) CRT<2'
+                'akral hangat (+) nadi kuat (+) CRT<2',
             ],
             'status_lokalis' => ['Status Lokalis', '-'],
             'pemeriksaan_lain' => ['Pemeriksaan Lain', '-'],
@@ -172,13 +172,13 @@ class EntryPemeriksaanService
 
         $subyektif = implode('', array_intersect_key(
             $anamnesa,
-            array_flip(['keluhan_utama', 'rps', 'rpd', 'rpk', 'informasi_lain',])
+            array_flip(['keluhan_utama', 'rps', 'rpd', 'rpk', 'informasi_lain'])
         ));
 
         $obyektif = implode('', array_intersect_key(
             $anamnesa,
             array_flip(['kepala', 'leher', 'thorax', 'cor', 'pulmo', 'abdomen', 'ekstremitas',
-                        'status_lokalis', 'pemeriksaan_lain', 'status_mental',
+                'status_lokalis', 'pemeriksaan_lain', 'status_mental',
             ])
         ));
 
@@ -303,11 +303,11 @@ class EntryPemeriksaanService
             throw new InvalidArgumentException('TRX_ID tidak boleh kosong.');
         }
 
-        // Poin 1: Ambil dari RS_PERIKSA LEFT JOIN RS_ASS_RAWAT_JALAN
+        // Poin 1: Ambil dari RS_PERIKSA LEFT JOIN rs.RS_ASS_RAWAT_JALAN
         $periksa = DB::table('rs.RS_PERIKSA as A')
             ->leftJoin('rs.RS_ASS_RAWAT_JALAN as B', 'A.TRX_ID', '=', 'B.TRX_ID')
             ->select(['A.TRX_ID', 'A.TENSI', 'A.SUHU', 'A.NADI', 'A.RESP', 'A.BB', 'A.TB',
-                      'A.LK', 'A.SPO2', 'A.NYERI', 'A.KEADAAN_UMUM', 'A.KESADARAN', 'B.NILAI_NYERI',
+                'A.LK', 'A.SPO2', 'A.NYERI', 'A.KEADAAN_UMUM', 'A.KESADARAN', 'B.NILAI_NYERI',
             ])
             ->where('A.TRX_ID', $trxId)
             ->first();
@@ -466,7 +466,7 @@ class EntryPemeriksaanService
             DB::table('rs.RS_PERIKSA')->where('TRX_ID', $trxId)->update($periksaData);
             $action = 'updated';
         } else {
-            DB::table('rs.RS_PERIKSA')->insert(['TRX_ID' => $trxId,'SEQ' => 1, ...$periksaData]);
+            DB::table('rs.RS_PERIKSA')->insert(['TRX_ID' => $trxId, 'SEQ' => 1, ...$periksaData]);
             $action = 'inserted';
         }
 
@@ -714,9 +714,9 @@ class EntryPemeriksaanService
             $ps = (int) ($row->PS ?? $row->ps ?? 0);
 
             return [
-                'seq_no'      => (int) ($row->SEQ_NO ?? $row->seq_no ?? 0),
-                'ps'          => $ps,
-                'jenis'       => match ($ps) {
+                'seq_no' => (int) ($row->SEQ_NO ?? $row->seq_no ?? 0),
+                'ps' => $ps,
+                'jenis' => match ($ps) {
                     1 => 'primer',
                     2 => 'banding',
                     default => 'sekunder',
@@ -726,8 +726,8 @@ class EntryPemeriksaanService
                     2 => 'Banding',
                     default => 'Sekunder',
                 },
-                'icd10'       => trim((string) ($row->PENYAKIT_ID ?? $row->penyakit_id ?? '')),
-                'diagnosa'    => trim((string) ($row->DIAGNOSA ?? $row->diagnosa ?? '')),
+                'icd10' => trim((string) ($row->PENYAKIT_ID ?? $row->penyakit_id ?? '')),
+                'diagnosa' => trim((string) ($row->DIAGNOSA ?? $row->diagnosa ?? '')),
                 'dt_diagnosa' => $row->DT_DIAGNOSA ?? $row->dt_diagnosa ?? null,
             ];
         })->all();
@@ -741,11 +741,11 @@ class EntryPemeriksaanService
             ->exists();
 
         return [
-            'trx_id'           => $trxId,
-            'status_kasus'     => $statusKasus !== null ? (int) $statusKasus : null,
+            'trx_id' => $trxId,
+            'status_kasus' => $statusKasus !== null ? (int) $statusKasus : null,
             'status_kasus_key' => $statusKasus === null ? null : ((int) $statusKasus === 0 ? 'baru' : 'lama'),
-            'has_primer'       => $hasPrimer,
-            'items'            => $items,
+            'has_primer' => $hasPrimer,
+            'items' => $items,
         ];
     }
 
@@ -822,34 +822,34 @@ class EntryPemeriksaanService
             $note = (string) ($payload['note'] ?? '');
 
             DB::table('rs.RS_DIAGNOSA')->insert([
-                'DIAGNOSA_ID'   => $trxId,
-                'SEQ_NO'        => $seqNo,
-                'PENYAKIT_ID'   => $icd10,
-                'DIAGNOSA'      => $diagnosa,
+                'DIAGNOSA_ID' => $trxId,
+                'SEQ_NO' => $seqNo,
+                'PENYAKIT_ID' => $icd10,
+                'DIAGNOSA' => $diagnosa,
                 'DIAGNOSA_TYPE' => $diagnosaType,
-                'DR_ID'         => $drId,
-                'DT_DIAGNOSA'   => $nowSql,
-                'MODIBY'        => $userId,
-                'MODIDATE'      => DB::raw('GETDATE()'),
-                'PS'            => $ps,
-                'APPROVED'      => 0,
-                'ACTIVE'        => 1,
+                'DR_ID' => $drId,
+                'DT_DIAGNOSA' => $nowSql,
+                'MODIBY' => $userId,
+                'MODIDATE' => DB::raw('GETDATE()'),
+                'PS' => $ps,
+                'APPROVED' => 0,
+                'ACTIVE' => 1,
             ]);
 
             DB::table('rs.RS_DIAGNOSA_DOKTER')->insert([
-                'DIAGNOSA_ID'   => $trxId,
-                'SEQ_NO'        => $seqNo,
-                'PENYAKIT_ID'   => $icd10,
-                'DIAGNOSA'      => $diagnosa,
+                'DIAGNOSA_ID' => $trxId,
+                'SEQ_NO' => $seqNo,
+                'PENYAKIT_ID' => $icd10,
+                'DIAGNOSA' => $diagnosa,
                 'DIAGNOSA_TYPE' => $diagnosaType,
-                'DR_ID'         => $drId,
-                'DT_DIAGNOSA'   => $nowSql,
-                'NOTE'          => $note,
-                'MODIBY'        => $userId,
-                'MODIDATE'      => DB::raw('GETDATE()'),
-                'PS'            => $ps,
-                'APPROVED'      => 0,
-                'ACTIVE'        => 1,
+                'DR_ID' => $drId,
+                'DT_DIAGNOSA' => $nowSql,
+                'NOTE' => $note,
+                'MODIBY' => $userId,
+                'MODIDATE' => DB::raw('GETDATE()'),
+                'PS' => $ps,
+                'APPROVED' => 0,
+                'ACTIVE' => 1,
             ]);
 
             if (trim($pasienId) !== '') {
@@ -859,24 +859,24 @@ class EntryPemeriksaanService
                 $seqMr = $maxMrSeq + 1;
 
                 DB::table('rs.RS_MEDICAL_RECORD')->insert([
-                    'PASIEN_ID'    => $pasienId,
-                    'SEQ_NO'       => $seqMr,
-                    'DATA_MEDIS'   => $diagnosa,
-                    'NOTE'         => $note,
-                    'DT_RECORD'    => $dtDate,
-                    'DR_ID'        => $drId,
-                    'MODIBY'       => $userId,
-                    'MODIDATE'     => DB::raw('GETDATE()'),
-                    'DIAGNOSA_ID'  => $trxId,
-                    'SEQ_NO1'      => $seqMr,
+                    'PASIEN_ID' => $pasienId,
+                    'SEQ_NO' => $seqMr,
+                    'DATA_MEDIS' => $diagnosa,
+                    'NOTE' => $note,
+                    'DT_RECORD' => $dtDate,
+                    'DR_ID' => $drId,
+                    'MODIBY' => $userId,
+                    'MODIDATE' => DB::raw('GETDATE()'),
+                    'DIAGNOSA_ID' => $trxId,
+                    'SEQ_NO1' => $seqMr,
                 ]);
             }
 
             return [
-                'trx_id'   => $trxId,
-                'seq_no'   => $seqNo,
-                'ps'       => $ps,
-                'icd10'    => $icd10,
+                'trx_id' => $trxId,
+                'seq_no' => $seqNo,
+                'ps' => $ps,
+                'icd10' => $icd10,
                 'diagnosa' => $diagnosa,
             ];
         });
@@ -898,8 +898,8 @@ class EntryPemeriksaanService
             ->update(['STATUS_KASUS' => $statusKasus]);
 
         return [
-            'trx_id'        => $trxId,
-            'status_kasus'  => $statusKasus,
+            'trx_id' => $trxId,
+            'status_kasus' => $statusKasus,
             'affected_rows' => $affected,
         ];
     }
@@ -931,10 +931,10 @@ class EntryPemeriksaanService
             $affectedMedis = $qMedis->update(['ACTIVE' => 0]);
 
             return [
-                'trx_id'           => $trxId,
-                'diagnosa'         => $diagnosa,
-                'affected_dokter'  => $affectedDokter,
-                'affected_diagnosa'=> $affectedMedis,
+                'trx_id' => $trxId,
+                'diagnosa' => $diagnosa,
+                'affected_dokter' => $affectedDokter,
+                'affected_diagnosa' => $affectedMedis,
             ];
         });
     }
@@ -954,16 +954,15 @@ class EntryPemeriksaanService
             ->orderBy('A.ID')
             ->get()
             ->map(fn ($row) => [
-                'id'       => (int) ($row->ID ?? $row->id ?? 0),
-                'kode_icd9'=> trim((string) ($row->ICD9 ?? $row->icd9 ?? '')),
-                'nama'     => trim((string) ($row->NAMA ?? $row->nama ?? '')),
+                'id' => (int) ($row->ID ?? $row->id ?? 0),
+                'kode_icd9' => trim((string) ($row->ICD9 ?? $row->icd9 ?? '')),
+                'nama' => trim((string) ($row->NAMA ?? $row->nama ?? '')),
             ])
             ->all();
 
-
         return [
             'trx_id' => $trxId,
-            'items'  => $items,
+            'items' => $items,
         ];
     }
 
@@ -1020,28 +1019,28 @@ class EntryPemeriksaanService
 
         return DB::transaction(function () use ($trxId, $drId, $nama, $icd9) {
             DB::table('rs.RS_PROCEDURE_PASIEN')->insert([
-                'TRX_ID'   => $trxId,
-                'ICD9'     => $icd9,
-                'MODIBY'   => $drId,
+                'TRX_ID' => $trxId,
+                'ICD9' => $icd9,
+                'MODIBY' => $drId,
                 'MODIDATE' => DB::raw('GETDATE()'),
-                'NAMA'     => $nama,
-                'ACTIVE'   => 1,
+                'NAMA' => $nama,
+                'ACTIVE' => 1,
             ]);
 
             $idDokter = DB::table('rs.RS_PROCEDURE_PASIEN_DOKTER')->insertGetId([
-                'TRX_ID'   => $trxId,
-                'ICD9'     => $icd9,
-                'MODIBY'   => $drId,
+                'TRX_ID' => $trxId,
+                'ICD9' => $icd9,
+                'MODIBY' => $drId,
                 'MODIDATE' => DB::raw('GETDATE()'),
-                'NAMA'     => $nama,
-                'ACTIVE'   => 1,
+                'NAMA' => $nama,
+                'ACTIVE' => 1,
             ]);
 
             return [
-                'id'        => (int) $idDokter,
-                'trx_id'    => $trxId,
+                'id' => (int) $idDokter,
+                'trx_id' => $trxId,
                 'kode_icd9' => $icd9,
-                'nama'      => $nama,
+                'nama' => $nama,
             ];
         });
     }
@@ -1077,10 +1076,10 @@ class EntryPemeriksaanService
             }
 
             return [
-                'id'               => $id,
-                'trx_id'           => $trxId,
-                'affected_dokter'  => $affectedDokter,
-                'affected_pasien'  => $affectedPasien,
+                'id' => $id,
+                'trx_id' => $trxId,
+                'affected_dokter' => $affectedDokter,
+                'affected_pasien' => $affectedPasien,
             ];
         });
     }

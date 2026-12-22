@@ -12,7 +12,7 @@ class RsPesanKontrol extends Model
      *
      * @var string
      */
-    protected $table = 'RS_PESAN_KONTROL';
+    protected $table = 'rs.RS_PESAN_KONTROL';
 
     /**
      * The primary key associated with the table.

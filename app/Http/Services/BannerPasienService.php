@@ -51,21 +51,21 @@ class BannerPasienService
         $pasien = null;
 
         if ($isNumericId && strlen($cleanId) >= 10) {
-            $pasien = DB::table(DB::raw('RS_PASIEN WITH (NOLOCK)'))
+            $pasien = DB::table(DB::raw('rs.RS_PASIEN WITH (NOLOCK)'))
                 ->where('PASIEN_ID', $cleanId)
                 ->select($columns)
                 ->first();
         }
 
         if (! $pasien) {
-            $pasien = DB::table(DB::raw('RS_PASIEN WITH (NOLOCK)'))
+            $pasien = DB::table(DB::raw('rs.RS_PASIEN WITH (NOLOCK)'))
                 ->where('NO_RM', $cleanId)
                 ->select($columns)
                 ->first();
         }
 
         if (! $pasien && ! ($isNumericId && strlen($cleanId) >= 10)) {
-            $pasien = DB::table(DB::raw('RS_PASIEN WITH (NOLOCK)'))
+            $pasien = DB::table(DB::raw('rs.RS_PASIEN WITH (NOLOCK)'))
                 ->where('PASIEN_ID', $cleanId)
                 ->select($columns)
                 ->first();
@@ -76,21 +76,21 @@ class BannerPasienService
 
     private function findMedis(string $pasienId, string $medisId): ?object
     {
-        $medisQuery = DB::table(DB::raw('RS_PASIEN_MEDIS as m WITH (NOLOCK)'))
+        $medisQuery = DB::table(DB::raw('rs.RS_PASIEN_MEDIS as m WITH (NOLOCK)'))
             ->leftJoin(
-                DB::raw('RS_SEP as s WITH (NOLOCK)'),
+                DB::raw('rs.RS_SEP as s WITH (NOLOCK)'),
                 's.TRX_ID',
                 '=',
                 'm.MEDIS_ID'
             )
             ->leftJoin(
-                DB::raw('RS_POLIKLINIK as p WITH (NOLOCK)'),
+                DB::raw('rs.RS_POLIKLINIK as p WITH (NOLOCK)'),
                 'p.POLI_ID',
                 '=',
                 'm.POLI_ID'
             )
             ->leftJoin(
-                DB::raw('RS_DOKTER as d WITH (NOLOCK)'),
+                DB::raw('rs.RS_DOKTER as d WITH (NOLOCK)'),
                 'd.DR_ID',
                 '=',
                 'm.DR_ID'

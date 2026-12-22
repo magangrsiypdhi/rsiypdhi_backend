@@ -11,7 +11,7 @@ class AntrianPanggilan extends Model
      *
      * @var string
      */
-    protected $table = 'ANTRIAN_PANGGILAN';
+    protected $table = 'rs.ANTRIAN_PANGGILAN';
 
     /**
      * The primary key associated with the table.

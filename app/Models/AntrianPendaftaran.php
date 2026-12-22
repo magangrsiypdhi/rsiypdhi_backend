@@ -12,7 +12,7 @@ class AntrianPendaftaran extends Model
      *
      * @var string
      */
-    protected $table = 'ANTRIAN_PENDAFTARAN';
+    protected $table = 'rs.ANTRIAN_PENDAFTARAN';
 
     /**
      * The primary key associated with the table.

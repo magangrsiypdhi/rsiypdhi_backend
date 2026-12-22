@@ -12,7 +12,7 @@ class McuDetailPendaftaran extends Model
      *
      * @var string
      */
-    protected $table = 'MCU_DETAIL_PENDAFTARAN';
+    protected $table = 'rs.MCU_DETAIL_PENDAFTARAN';
 
     /**
      * The primary key associated with the table.

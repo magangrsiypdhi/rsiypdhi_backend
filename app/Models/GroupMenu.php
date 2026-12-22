@@ -14,7 +14,7 @@ class GroupMenu extends Pivot
      *
      * @var string
      */
-    protected $table = 'RS_GROUP_MENU';
+    protected $table = 'rs.RS_GROUP_MENU';
 
     /**
      * The model has a composite primary key.

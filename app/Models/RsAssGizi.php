@@ -12,7 +12,7 @@ class RsAssGizi extends Model
      *
      * @var string
      */
-    protected $table = 'RS_ASS_GIZI';
+    protected $table = 'rs.RS_ASS_GIZI';
 
     /**
      * The primary key associated with the table.

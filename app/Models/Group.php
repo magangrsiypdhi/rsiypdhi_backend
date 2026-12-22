@@ -15,7 +15,7 @@ class Group extends Model
      *
      * @var string
      */
-    protected $table = 'RS_GROUP';
+    protected $table = 'rs.RS_GROUP';
 
     /**
      * The primary key associated with the table.

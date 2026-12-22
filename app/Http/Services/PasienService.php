@@ -21,16 +21,16 @@ class PasienService
             throw new InvalidArgumentException('Parameter tanggal, poli_id, dan dr_id wajib diisi.');
         }
 
-        $status  = (string) ($params['statusPeriksa'] ?? 'belum');
+        $status = (string) ($params['statusPeriksa'] ?? 'belum');
         $tanggal = (string) $params['tanggal'];
-        $poliId  = (string) $params['poli_id'];
-        $drId    = (string) $params['dr_id'];
-        $search  = isset($params['search']) && $params['search'] !== '' ? (string) $params['search'] : null;
-        $page    = (int) ($params['page'] ?? 1);
+        $poliId = (string) $params['poli_id'];
+        $drId = (string) $params['dr_id'];
+        $search = isset($params['search']) && $params['search'] !== '' ? (string) $params['search'] : null;
+        $page = (int) ($params['page'] ?? 1);
         $perPage = (int) ($params['per_page'] ?? 10);
 
         // 1. Cek aturan poli tanpa check-in
-        $paramTanpaCheckIn = (string) (DB::table('RS_PARAM')
+        $paramTanpaCheckIn = (string) (DB::table('rs.RS_PARAM')
             ->where('PARAM_CODE', 'POLI_TANPA_CHECK_IN')
             ->value('PARAM_VALUE') ?? '');
 
@@ -42,14 +42,14 @@ class PasienService
             ->where('DR_ID', $drId)
             ->value('CHECK_ASSESMEN');
 
-        $wajibAsesmen = !is_null($checkAss) && (int) $checkAss !== 1;
+        $wajibAsesmen = ! is_null($checkAss) && (int) $checkAss !== 1;
 
         // 3. Bangun query utuh langsung per status
         $query = match ($status) {
-            'belum'        => $this->pasienhelper->queryBelumPeriksa($tanggal, $poliId, $drId, $search, $isPoliTanpaCheckIn, $wajibAsesmen),
-            'sudah'        => $this->pasienhelper->querySudahPeriksa($tanggal, $poliId, $drId, $search, $isPoliTanpaCheckIn),
+            'belum' => $this->pasienhelper->queryBelumPeriksa($tanggal, $poliId, $drId, $search, $isPoliTanpaCheckIn, $wajibAsesmen),
+            'sudah' => $this->pasienhelper->querySudahPeriksa($tanggal, $poliId, $drId, $search, $isPoliTanpaCheckIn),
             'mutasi_ranap' => $this->pasienhelper->queryMutasiRanap($tanggal, $poliId, $drId, $search),
-            default        => $this->pasienhelper->querySemuaPasien($tanggal, $poliId, $drId, $search),
+            default => $this->pasienhelper->querySemuaPasien($tanggal, $poliId, $drId, $search),
         };
 
         $total = (clone $query)->count('P.MEDIS_ID');
@@ -62,16 +62,16 @@ class PasienService
         return [
             'data' => $data,
             'meta' => [
-                'total'     => $total,
-                'page'      => $page,
-                'per_page'  => $perPage,
+                'total' => $total,
+                'page' => $page,
+                'per_page' => $perPage,
                 'last_page' => $perPage > 0 ? (int) ceil($total / $perPage) : 1,
             ],
         ];
     }
 
     public function getRiwayatKunjunganPasien(array $params): array
-    {   
+    {
         $queryRJBayar = DB::table('rs.RS_PASIEN_MEDIS AS A')
             ->leftJoin('rs.RS_DOKTER AS C', 'A.DR_ID', '=', 'C.DR_ID')
             ->leftJoin('rs.RS_POLIKLINIK AS D', 'A.POLI_ID', '=', 'D.POLI_ID')
@@ -129,38 +129,38 @@ class PasienService
             })
             ->whereRaw('YEAR(A.DATETIME_MEDIS) > (YEAR(GETDATE()) - 10)');
 
-            $page    = max(1, (int) ($params['page'] ?? 1));
-            $perPage = max(1, (int) ($params['per_page'] ?? 10));
+        $page = max(1, (int) ($params['page'] ?? 1));
+        $perPage = max(1, (int) ($params['per_page'] ?? 10));
 
-            $union = $queryRJBayar->union($queryRJBelumBayar);
-            $query = DB::query()->fromSub($union, 'X');
-            
-            $total = (clone $query)->count();
+        $union = $queryRJBayar->union($queryRJBelumBayar);
+        $query = DB::query()->fromSub($union, 'X');
 
-            $data = $query
-                ->orderByDesc('DATETIME')
-                ->orderByDesc('TRXID')
-                ->offset(($page - 1) * $perPage)
-                ->limit($perPage)
-                ->get();
+        $total = (clone $query)->count();
 
-            return [
-                'data' => $data,
-                'meta' => [
-                    'page'      => $page,
-                    'per_page'  => $perPage,
-                    'total'     => $total,
-                    'last_page' => (int) ceil($total / $perPage),
-                ],
-            ];
+        $data = $query
+            ->orderByDesc('DATETIME')
+            ->orderByDesc('TRXID')
+            ->offset(($page - 1) * $perPage)
+            ->limit($perPage)
+            ->get();
+
+        return [
+            'data' => $data,
+            'meta' => [
+                'page' => $page,
+                'per_page' => $perPage,
+                'total' => $total,
+                'last_page' => (int) ceil($total / $perPage),
+            ],
+        ];
     }
 
     public function getDetailRiwayatKunjunganPasien(array $params): array
     {
-        $trxId    = $params['trx_id'];
+        $trxId = $params['trx_id'];
         $pasienId = $params['pasien_id'];
-        $drId     = $params['dr_id'] ?? '';
-        $rawat    = strtoupper($params['rawat']);
+        $drId = $params['dr_id'] ?? '';
+        $rawat = strtoupper($params['rawat']);
 
         $pemeriksaan = DB::table('rs.RS_PERIKSA AS A')
             ->leftJoin('rs.RS_DOKTER AS B', 'A.DR_ID', '=', 'B.DR_ID')
@@ -176,14 +176,14 @@ class PasienService
             ->where('A.TRX_ID', $trxId)
             ->first();
 
-        if (!$pemeriksaan) {
+        if (! $pemeriksaan) {
             if ($rawat === 'RJ') {
                 $pemeriksaan = DB::table('rs.RS_PASIEN_MEDIS AS A')
                     ->leftJoin('rs.RS_DOKTER AS B', 'A.DR_ID', '=', 'B.DR_ID')
                     ->select('B.NAME AS DOKTER')
                     ->where('A.MEDIS_ID', $trxId)
                     ->first();
-            } else if ($rawat === 'RI') {
+            } elseif ($rawat === 'RI') {
                 $pemeriksaan = DB::table('rs.RS_PASIEN_OPNAME AS A')
                     ->select('A.DPJP AS DOKTER')
                     ->where('A.OPNAME_ID', $trxId)
@@ -267,7 +267,7 @@ class PasienService
             ->where('RESEP_ID', $trxId)
             ->first();
 
-        if (!$resep) {
+        if (! $resep) {
             $resep = DB::table('rs.RS_RESEP AS Q')
                 ->select('Q.NOTE')
                 ->where('Q.MEDIS_ID', $trxId)
@@ -348,7 +348,7 @@ class PasienService
 
         Log::info('rawat & trx_id', [
             'rawat' => $rawat,
-            'trx_id' => $trxId
+            'trx_id' => $trxId,
         ]);
 
         $detailTable = $rawat === 'RI'
@@ -377,7 +377,7 @@ class PasienService
             ->orderByDesc('Q.MODIDATE')
             ->get();
 
-        Log::info("getlab", ['rows' => $rows]);
+        Log::info('getlab', ['rows' => $rows]);
 
         return ['data' => $rows->toArray()];
     }
