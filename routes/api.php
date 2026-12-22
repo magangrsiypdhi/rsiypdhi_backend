@@ -42,19 +42,20 @@ Route::prefix('rawat-jalan')->group(function () {
         Route::prefix('/{pasienId}')->group(function () {
             Route::get('/banner', [BannerPasienController::class, 'show']);
             Route::get('/pengkajian-keperawatan', [PengkajianKeperawatanController::class, 'show']);
-            // Route::post('/pengkajian-keperawatan', [PengkajianKeperawatanController::class, 'store']);
+            Route::post('/pengkajian-keperawatan', [PengkajianKeperawatanController::class, 'store']);
             Route::get('/risiko-jatuh-gizi', [RisikoJatuhGiziController::class, 'show']);
             Route::get('/asesmen-keperawatan', [AsesmenKeperawatanController::class, 'show']);
             Route::post('/asesmen-keperawatan/simpan-semua', [AsesmenKeperawatanController::class, 'saveAll']);
             Route::get('/asesmen-psikososial', [AsesmenPsikososialController::class, 'show']);
             Route::get('/pengkajian-spiritual', [PengkajianSpiritualController::class, 'show']);
             Route::get('/asesmen-lanjutan', [AsesmenLanjutanController::class, 'show']);
-            // Route::post('/asesmen-lanjutan', [AsesmenLanjutanController::class, 'store']);
-            // Route::post('/pengkajian-spiritual', [PengkajianSpiritualController::class, 'store']);
-            // Route::post('/asesmen-psikososial', [AsesmenPsikososialController::class, 'store']);
-            // Route::post('{pasienId}/asesmen-keperawatan/tindakan-mandiri', [AsesmenKeperawatanController::class, 'saveTindakanMandiri']);
-            // Route::post('{pasienId}/asesmen-keperawatan/diagnosa', [AsesmenKeperawatanController::class, 'storeDiagnosa']);
-            // Route::delete('{pasienId}/asesmen-keperawatan/diagnosa/{seqNo}', [AsesmenKeperawatanController::class, 'deleteDiagnosa']);
+            Route::post('/asesmen-lanjutan', [AsesmenLanjutanController::class, 'store']);
+            Route::post('/pengkajian-spiritual', [PengkajianSpiritualController::class, 'store']);
+            Route::post('/asesmen-psikososial', [AsesmenPsikososialController::class, 'store']);
+            Route::post('/asesmen-keperawatan/tindakan-mandiri', [AsesmenKeperawatanController::class, 'saveTindakanMandiri']);
+            Route::post('/asesmen-keperawatan/diagnosa', [AsesmenKeperawatanController::class, 'storeDiagnosa']);
+            Route::delete('/asesmen-keperawatan/diagnosa/{seqNo}', [AsesmenKeperawatanController::class, 'deleteDiagnosa']);
+            Route::get('/master-diagnosa-keperawatan', [AsesmenKeperawatanController::class, 'masterDiagnosa']);
         });
 
         Route::prefix('/{trx_id}')->group(function () {

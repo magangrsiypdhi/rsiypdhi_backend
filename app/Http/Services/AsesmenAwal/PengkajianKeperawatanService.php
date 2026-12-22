@@ -50,16 +50,17 @@ class PengkajianKeperawatanService
             ])
             ->first();
 
-        $ass = DB::table(DB::raw('RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
-            ->where('TRX_ID', $cleanMedisId)
-            ->select([
-                'METODE_ANAMNESA as metode_anamnesa',
-                'KET_ANAMNESA as ket_anamnesa',
-                'ALAT_BANTU as alat_bantu',
-                'CACAT_TUBUH as cacat_tubuh',
-                'KET_CACAT_TUBUH as ket_cacat_tubuh',
-            ])
-            ->first();
+        $ass = Cache::store('file')->remember(
+            "rs_ass_rawat_jalan:{$cleanMedisId}",
+            60,
+            function () use ($cleanMedisId): ?array {
+                $result = DB::table(DB::raw('RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
+                    ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
+                    ->first();
+
+                return $result ? (array) $result : null;
+            }
+        );
 
         $pick = static function ($primary, $fallback): string {
             $val = trim((string) ($primary ?? ''));
@@ -75,17 +76,17 @@ class PengkajianKeperawatanService
         $rpkRaw = $this->stripPrefix((string) ($periksa->rpk ?? ''), 'Riwayat Penyakit Keluarga:');
         $informasiLain = $this->stripPrefix((string) ($periksa->informasi_lain ?? ''), 'Informasi Lain:');
 
-        $metodeRaw = strtolower(trim((string) ($ass->metode_anamnesa ?? '')));
+        $metodeRaw = strtolower(trim((string) ($ass['METODE_ANAMNESA'] ?? $ass['metode_anamnesa'] ?? '')));
         $metodeAnamnesa = $metodeRaw === 'allo anamnesa' ? 'Allo Anamnesa' : 'Auto Anamnesa';
 
-        $alatRaw = strtolower(trim((string) ($ass->alat_bantu ?? '')));
+        $alatRaw = strtolower(trim((string) ($ass['ALAT_BANTU'] ?? $ass['alat_bantu'] ?? '')));
         $alatBantu = match ($alatRaw) {
             'tongkat' => 'Tongkat',
             'kursi roda' => 'Kursi Roda',
             default => 'Tidak',
         };
 
-        $cacatRaw = strtolower(trim((string) ($ass->cacat_tubuh ?? '')));
+        $cacatRaw = strtolower(trim((string) ($ass['CACAT_TUBUH'] ?? $ass['cacat_tubuh'] ?? '')));
         $cacatAdl = $cacatRaw === 'ya' ? 'Ada' : 'Tidak';
 
         return [
@@ -97,10 +98,10 @@ class PengkajianKeperawatanService
             'rpkList' => $this->parseRiwayatToList($rpkRaw),
             'informasiLain' => $informasiLain,
             'metodeAnamnesa' => $metodeAnamnesa,
-            'sumberAnamnesa' => trim((string) ($ass->ket_anamnesa ?? '')),
+            'sumberAnamnesa' => trim((string) ($ass['KET_ANAMNESA'] ?? $ass['ket_anamnesa'] ?? '')),
             'alatBantu' => $alatBantu,
             'cacatAdl' => $cacatAdl,
-            'cacatAdlKeterangan' => trim((string) ($ass->ket_cacat_tubuh ?? '')),
+            'cacatAdlKeterangan' => trim((string) ($ass['KET_CACAT_TUBUH'] ?? $ass['ket_cacat_tubuh'] ?? '')),
             'vitalSign' => [
                 'tensi' => $pick($periksa->tensi ?? null, $triase->triase_tensi ?? null),
                 'suhu' => $pick($periksa->suhu ?? null, $triase->triase_suhu ?? null),
@@ -282,7 +283,6 @@ class PengkajianKeperawatanService
             $alergiText,
             $userId
         ) {
-            // 1. RS_PERIKSA (keluhan dengan prefix + vital sign lengkap)
             $periksaPayload = array_merge([
                 'SEQ' => 1,
                 'SUBYEKTIF' => $dbSubyektif,
@@ -293,11 +293,12 @@ class PengkajianKeperawatanService
                 'INFORMASI_LAIN' => $dbInfo,
             ], $vitalData);
 
-            $existsPeriksa = DB::table(DB::raw('RS_PERIKSA WITH (NOLOCK)'))
+            $periksaRow = DB::table(DB::raw('RS_PERIKSA WITH (NOLOCK)'))
                 ->where('TRX_ID', $cleanMedisId)
-                ->exists();
+                ->select(['TRX_ID'])
+                ->first();
 
-            if ($existsPeriksa) {
+            if ($periksaRow) {
                 DB::table('RS_PERIKSA')
                     ->where('TRX_ID', $cleanMedisId)
                     ->update($periksaPayload);
@@ -308,7 +309,6 @@ class PengkajianKeperawatanService
                 ], $periksaPayload));
             }
 
-            // 2. RS_ASS_RAWAT_JALAN (keluhan mentah, metode anamnesa, alat bantu, cacat tubuh)
             $assPayload = [
                 'KELUHAN_UTAMA' => $keluhanText,
                 'METODE_ANAMNESA' => $metodeAnamnesaDb,
@@ -320,13 +320,14 @@ class PengkajianKeperawatanService
                 'MODIDATE' => DB::raw('GETDATE()'),
             ];
 
-            $existsAss = DB::table(DB::raw('RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
-                ->where('TRX_ID', $cleanMedisId)
-                ->exists();
+            $assRow = DB::table(DB::raw('RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
+                ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
+                ->select(['TRX_ID'])
+                ->first();
 
-            if ($existsAss) {
+            if ($assRow) {
                 DB::table('RS_ASS_RAWAT_JALAN')
-                    ->where('TRX_ID', $cleanMedisId)
+                    ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
                     ->update($assPayload);
             } else {
                 DB::table('RS_ASS_RAWAT_JALAN')->insert(array_merge([
@@ -335,7 +336,6 @@ class PengkajianKeperawatanService
                 ], $assPayload));
             }
 
-            // 3. Alergi (RS_PASIEN)
             if ($alergiText !== '') {
                 DB::table('RS_PASIEN')
                     ->where('PASIEN_ID', $cleanId)
@@ -343,6 +343,7 @@ class PengkajianKeperawatanService
             }
         });
 
+        Cache::store('file')->forget("rs_ass_rawat_jalan:{$cleanMedisId}");
         Cache::store('file')->forget("banner_pasien:{$cleanId}:");
         Cache::store('file')->forget("banner_pasien:{$cleanId}:{$cleanMedisId}");
     }

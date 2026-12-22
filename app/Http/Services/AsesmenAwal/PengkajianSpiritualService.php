@@ -2,85 +2,48 @@
 
 namespace App\Http\Services\AsesmenAwal;
 
+use App\Http\Services\BannerPasienService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class PengkajianSpiritualService
 {
-    public function resolveBannerContext(string $pasienId, string $medisId = ''): array
-    {
-        $cleanId = trim($pasienId);
-        $cleanMedisId = trim($medisId);
-        $bannerCacheKey = "banner_pasien:{$cleanId}:{$cleanMedisId}";
-
-        $cachedBanner = Cache::store('file')->get($bannerCacheKey);
-        if (is_array($cachedBanner)) {
-            $resolvedPasienId = trim((string) ($cachedBanner['patient']['pasienId'] ?? $cleanId));
-            $resolvedMedisId = $cleanMedisId !== ''
-                ? $cleanMedisId
-                : trim((string) ($cachedBanner['visit']['transactionNo'] ?? ''));
-
-            return [
-                'pasienId' => $resolvedPasienId !== '' ? $resolvedPasienId : $cleanId,
-                'medisId' => $resolvedMedisId,
-            ];
-        }
-
-        $pasien = DB::table(DB::raw('RS_PASIEN WITH (NOLOCK)'))
-            ->where('PASIEN_ID', $cleanId)
-            ->orWhere('NO_RM', $cleanId)
-            ->select(['PASIEN_ID as pasien_id'])
-            ->first();
-
-        $resolvedPasienId = trim((string) ($pasien->pasien_id ?? $cleanId));
-        $resolvedMedisId = $cleanMedisId;
-
-        if ($resolvedMedisId === '') {
-            $medis = DB::table(DB::raw('RS_PASIEN_MEDIS WITH (NOLOCK)'))
-                ->where('PASIEN_ID', $resolvedPasienId)
-                ->orderByDesc('DATETIME_MEDIS')
-                ->orderByDesc('MEDIS_ID')
-                ->select(['MEDIS_ID as medis_id'])
-                ->first();
-
-            $resolvedMedisId = trim((string) ($medis->medis_id ?? ''));
-        }
-
-        return [
-            'pasienId' => $resolvedPasienId,
-            'medisId' => $resolvedMedisId,
-        ];
-    }
+    public function __construct(
+        private BannerPasienService $bannerPasienService
+    ) {}
 
     public function getDetail(string $pasienId, string $medisId = ''): array
     {
-        $ctx = $this->resolveBannerContext($pasienId, $medisId);
-        $resolvedPasienId = $ctx['pasienId'];
-        $resolvedMedisId = $ctx['medisId'];
+        $cleanId = trim($pasienId);
+        $cleanMedisId = trim($medisId);
+        $banner = $this->bannerPasienService->getBannerData($cleanId, $cleanMedisId);
+
+        $resolvedPasienId = trim((string) ($banner['patient']['pasienId'] ?? $cleanId));
+        $resolvedMedisId = $cleanMedisId !== ''
+            ? $cleanMedisId
+            : trim((string) ($banner['visit']['transactionNo'] ?? ''));
 
         $cacheKey = "pengkajian_spiritual:{$resolvedPasienId}:{$resolvedMedisId}";
 
         return Cache::store('file')->remember($cacheKey, 60, function () use ($resolvedPasienId, $resolvedMedisId) {
-            $row = DB::table(DB::raw('RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
-                ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$resolvedMedisId])
-                ->select([
-                    'WAJIB_IBADAH as wajib_ibadah',
-                    'HALANGAN as halangan',
-                    'THOHAROH as thoharoh',
-                    'SHOLAT as sholat',
-                    'DIAGNOSA_SPIRITUAL as diagnosa_spiritual',
-                    'BIMBINGAN as bimbingan',
-                    'NILAI_KEYAKINAN as nilai_keyakinan',
-                    'TAMBAHAN_SPIRITUAL as tambahan_spiritual',
-                ])
-                ->first();
+            $row = Cache::store('file')->remember(
+                "rs_ass_rawat_jalan:{$resolvedMedisId}",
+                60,
+                function () use ($resolvedMedisId): ?array {
+                    $result = DB::table(DB::raw('RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
+                        ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$resolvedMedisId])
+                        ->first();
 
-            $wajibIbadahRaw = strtolower(trim((string) ($row->wajib_ibadah ?? '')));
-            $halanganRaw = strtolower(trim((string) ($row->halangan ?? '')));
-            $thoharohRaw = strtolower(trim((string) ($row->thoharoh ?? '')));
-            $sholatRaw = strtolower(trim((string) ($row->sholat ?? '')));
+                    return $result ? (array) $result : null;
+                }
+            );
 
-            $diagnosaRaw = trim((string) ($row->diagnosa_spiritual ?? ''));
+            $wajibIbadahRaw = strtolower(trim((string) ($row['WAJIB_IBADAH'] ?? $row['wajib_ibadah'] ?? '')));
+            $halanganRaw = strtolower(trim((string) ($row['HALANGAN'] ?? $row['halangan'] ?? '')));
+            $thoharohRaw = strtolower(trim((string) ($row['THOHAROH'] ?? $row['thoharoh'] ?? '')));
+            $sholatRaw = strtolower(trim((string) ($row['SHOLAT'] ?? $row['sholat'] ?? '')));
+
+            $diagnosaRaw = trim((string) ($row['DIAGNOSA_SPIRITUAL'] ?? $row['diagnosa_spiritual'] ?? ''));
             $diagnosaLower = strtolower($diagnosaRaw);
             $diagnosaJenis = 'standar';
             $diagnosaLainnya = '';
@@ -94,12 +57,12 @@ class PengkajianSpiritualService
                 $diagnosaLainnya = $diagnosaRaw;
             }
 
-            $bimbinganRaw = trim((string) ($row->bimbingan ?? ''));
+            $bimbinganRaw = trim((string) ($row['BIMBINGAN'] ?? $row['bimbingan'] ?? ''));
             $bimbinganLower = strtolower($bimbinganRaw);
             $bimbinganSpiritual = $bimbinganRaw !== '' && (str_contains($bimbinganLower, 'motivasi') || str_contains($bimbinganLower, 'spiritual'));
             $bimbinganIbadah = $bimbinganRaw !== '' && str_contains($bimbinganLower, 'ibadah');
 
-            $nilaiKeyakinanRaw = trim((string) ($row->nilai_keyakinan ?? ''));
+            $nilaiKeyakinanRaw = trim((string) ($row['NILAI_KEYAKINAN'] ?? $row['nilai_keyakinan'] ?? ''));
             $hasNilaiKeyakinan = $nilaiKeyakinanRaw !== ''
                 && strcasecmp($nilaiKeyakinanRaw, 'tidak') !== 0
                 && strcasecmp($nilaiKeyakinanRaw, 'tidak ada') !== 0;
@@ -107,7 +70,7 @@ class PengkajianSpiritualService
                 ? trim((string) preg_replace('/^(ya|ada)\s*[:,-]?\s*/i', '', $nilaiKeyakinanRaw))
                 : '';
 
-            $tambahanRaw = trim((string) ($row->tambahan_spiritual ?? ''));
+            $tambahanRaw = trim((string) ($row['TAMBAHAN_SPIRITUAL'] ?? $row['tambahan_spiritual'] ?? ''));
             $tambahanList = array_values(array_filter(
                 array_map('trim', explode('|', $tambahanRaw)),
                 fn (string $v): bool => $v !== ''
@@ -130,10 +93,10 @@ class PengkajianSpiritualService
                 'nilaiKeyakinanKeterangan' => $nilaiKeyakinanKet,
                 'tambahanSpiritual' => $tambahanList,
                 'raw' => [
-                    'WAJIB_IBADAH' => trim((string) ($row->wajib_ibadah ?? '')),
-                    'HALANGAN' => trim((string) ($row->halangan ?? '')),
-                    'THOHAROH' => trim((string) ($row->thoharoh ?? '')),
-                    'SHOLAT' => trim((string) ($row->sholat ?? '')),
+                    'WAJIB_IBADAH' => trim((string) ($row['WAJIB_IBADAH'] ?? $row['wajib_ibadah'] ?? '')),
+                    'HALANGAN' => trim((string) ($row['HALANGAN'] ?? $row['halangan'] ?? '')),
+                    'THOHAROH' => trim((string) ($row['THOHAROH'] ?? $row['thoharoh'] ?? '')),
+                    'SHOLAT' => trim((string) ($row['SHOLAT'] ?? $row['sholat'] ?? '')),
                     'DIAGNOSA_SPIRITUAL' => $diagnosaRaw,
                     'BIMBINGAN' => $bimbinganRaw,
                     'NILAI_KEYAKINAN' => $nilaiKeyakinanRaw,
@@ -145,9 +108,14 @@ class PengkajianSpiritualService
 
     public function save(string $pasienId, string $medisId, array $input, string $userId = 'SYSTEM'): void
     {
-        $ctx = $this->resolveBannerContext($pasienId, $medisId);
-        $resolvedPasienId = $ctx['pasienId'];
-        $resolvedMedisId = $ctx['medisId'];
+        $cleanId = trim($pasienId);
+        $cleanMedisId = trim($medisId);
+        $banner = $this->bannerPasienService->getBannerData($cleanId, $cleanMedisId);
+
+        $resolvedPasienId = trim((string) ($banner['patient']['pasienId'] ?? $cleanId));
+        $resolvedMedisId = $cleanMedisId !== ''
+            ? $cleanMedisId
+            : trim((string) ($banner['visit']['transactionNo'] ?? ''));
 
         $wajibIbadahDb = filter_var($input['baligh'] ?? true, FILTER_VALIDATE_BOOLEAN)
             ? 'baligh'
@@ -206,9 +174,10 @@ class PengkajianSpiritualService
             $tambahanDb,
             $userId
         ) {
-            $exists = DB::table(DB::raw('RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
+            $rjRow = DB::table(DB::raw('RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
                 ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$resolvedMedisId])
-                ->exists();
+                ->select(['TRX_ID'])
+                ->first();
 
             $payload = [
                 'WAJIB_IBADAH' => $wajibIbadahDb,
@@ -223,16 +192,18 @@ class PengkajianSpiritualService
                 'MODIDATE' => DB::raw('GETDATE()'),
             ];
 
-            if (! $exists) {
+            if ($rjRow) {
+                DB::table('RS_ASS_RAWAT_JALAN')
+                    ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$resolvedMedisId])
+                    ->update($payload);
+            } else {
+                $payload['TRX_ID'] = $resolvedMedisId;
                 $payload['TGL_ASSESMEN'] = DB::raw('GETDATE()');
+                DB::table('RS_ASS_RAWAT_JALAN')->insert($payload);
             }
-
-            DB::table('RS_ASS_RAWAT_JALAN')->updateOrInsert(
-                ['TRX_ID' => $resolvedMedisId],
-                $payload
-            );
         });
 
+        Cache::store('file')->forget("rs_ass_rawat_jalan:{$resolvedMedisId}");
         Cache::store('file')->forget("pengkajian_spiritual:{$resolvedPasienId}:{$resolvedMedisId}");
     }
 }

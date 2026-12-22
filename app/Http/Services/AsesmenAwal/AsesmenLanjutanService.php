@@ -2,77 +2,47 @@
 
 namespace App\Http\Services\AsesmenAwal;
 
+use App\Http\Services\BannerPasienService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class AsesmenLanjutanService
 {
-    public function resolveBannerContext(string $pasienId, string $medisId = ''): array
-    {
-        $cleanId = trim($pasienId);
-        $cleanMedisId = trim($medisId);
-        $bannerCacheKey = "banner_pasien:{$cleanId}:{$cleanMedisId}";
-
-        $cachedBanner = Cache::store('file')->get($bannerCacheKey);
-        if (is_array($cachedBanner)) {
-            $resolvedPasienId = trim((string) ($cachedBanner['patient']['pasienId'] ?? $cleanId));
-            $resolvedMedisId = $cleanMedisId !== ''
-                ? $cleanMedisId
-                : trim((string) ($cachedBanner['visit']['transactionNo'] ?? ''));
-
-            return [
-                'pasienId' => $resolvedPasienId !== '' ? $resolvedPasienId : $cleanId,
-                'medisId' => $resolvedMedisId,
-            ];
-        }
-
-        $pasien = DB::table(DB::raw('RS_PASIEN WITH (NOLOCK)'))
-            ->where('PASIEN_ID', $cleanId)
-            ->orWhere('NO_RM', $cleanId)
-            ->select(['PASIEN_ID as pasien_id'])
-            ->first();
-
-        $resolvedPasienId = trim((string) ($pasien->pasien_id ?? $cleanId));
-        $resolvedMedisId = $cleanMedisId;
-
-        if ($resolvedMedisId === '') {
-            $medis = DB::table(DB::raw('RS_PASIEN_MEDIS WITH (NOLOCK)'))
-                ->where('PASIEN_ID', $resolvedPasienId)
-                ->orderByDesc('DATETIME_MEDIS')
-                ->orderByDesc('MEDIS_ID')
-                ->select(['MEDIS_ID as medis_id'])
-                ->first();
-
-            $resolvedMedisId = trim((string) ($medis->medis_id ?? ''));
-        }
-
-        return [
-            'pasienId' => $resolvedPasienId,
-            'medisId' => $resolvedMedisId,
-        ];
-    }
+    public function __construct(
+        private BannerPasienService $bannerPasienService
+    ) {}
 
     public function getDetail(string $pasienId, string $medisId = ''): array
     {
-        $ctx = $this->resolveBannerContext($pasienId, $medisId);
-        $resolvedPasienId = $ctx['pasienId'];
-        $resolvedMedisId = $ctx['medisId'];
+        $cleanId = trim($pasienId);
+        $cleanMedisId = trim($medisId);
+        $banner = $this->bannerPasienService->getBannerData($cleanId, $cleanMedisId);
+
+        $resolvedPasienId = trim((string) ($banner['patient']['pasienId'] ?? $cleanId));
+        $resolvedMedisId = $cleanMedisId !== ''
+            ? $cleanMedisId
+            : trim((string) ($banner['visit']['transactionNo'] ?? ''));
 
         $cacheKey = "asesmen_lanjutan:{$resolvedPasienId}:{$resolvedMedisId}";
 
         return Cache::store('file')->remember($cacheKey, 60, function () use ($resolvedPasienId, $resolvedMedisId) {
-            $row = DB::table(DB::raw('RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
-                ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$resolvedMedisId])
-                ->select([
-                    'TRX_ID as trx_id',
-                    'JENIS_RESIKO_JATUH as jenis_resiko_jatuh',
-                    'NILAI_RESIKO_JATUH as nilai_resiko_jatuh',
-                    'KET_RESIKO_JATUH as ket_resiko_jatuh',
-                    'TINDAKAN_RESIKO_JATUH as tindakan_resiko_jatuh',
-                ])
-                ->first();
+            $row = Cache::store('file')->remember(
+                "rs_ass_rawat_jalan:{$resolvedMedisId}",
+                60,
+                function () use ($resolvedMedisId): ?array {
+                    $result = DB::table(DB::raw('RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
+                        ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$resolvedMedisId])
+                        ->first();
+
+                    return $result ? (array) $result : null;
+                }
+            );
 
             $isSaved = $row !== null;
+            $jenis = trim((string) ($row['JENIS_RESIKO_JATUH'] ?? $row['jenis_resiko_jatuh'] ?? ''));
+            $nilai = trim((string) ($row['NILAI_RESIKO_JATUH'] ?? $row['nilai_resiko_jatuh'] ?? ''));
+            $ket = trim((string) ($row['KET_RESIKO_JATUH'] ?? $row['ket_resiko_jatuh'] ?? ''));
+            $tindakan = trim((string) ($row['TINDAKAN_RESIKO_JATUH'] ?? $row['tindakan_resiko_jatuh'] ?? ''));
 
             return [
                 'meta' => [
@@ -80,15 +50,15 @@ class AsesmenLanjutanService
                     'medisId' => $resolvedMedisId,
                 ],
                 'isSaved' => $isSaved,
-                'jenisResikoJatuh' => trim((string) ($row->jenis_resiko_jatuh ?? '')),
-                'nilaiResikoJatuh' => trim((string) ($row->nilai_resiko_jatuh ?? '')),
-                'ketResikoJatuh' => trim((string) ($row->ket_resiko_jatuh ?? '')),
-                'tindakanResikoJatuh' => trim((string) ($row->tindakan_resiko_jatuh ?? '')),
+                'jenisResikoJatuh' => $jenis,
+                'nilaiResikoJatuh' => $nilai,
+                'ketResikoJatuh' => $ket,
+                'tindakanResikoJatuh' => $tindakan,
                 'raw' => [
-                    'JENIS_RESIKO_JATUH' => trim((string) ($row->jenis_resiko_jatuh ?? '')),
-                    'NILAI_RESIKO_JATUH' => trim((string) ($row->nilai_resiko_jatuh ?? '')),
-                    'KET_RESIKO_JATUH' => trim((string) ($row->ket_resiko_jatuh ?? '')),
-                    'TINDAKAN_RESIKO_JATUH' => trim((string) ($row->tindakan_resiko_jatuh ?? '')),
+                    'JENIS_RESIKO_JATUH' => $jenis,
+                    'NILAI_RESIKO_JATUH' => $nilai,
+                    'KET_RESIKO_JATUH' => $ket,
+                    'TINDAKAN_RESIKO_JATUH' => $tindakan,
                 ],
             ];
         });
@@ -96,16 +66,22 @@ class AsesmenLanjutanService
 
     public function save(string $pasienId, string $medisId, array $input, string $userId = 'SYSTEM'): void
     {
-        $ctx = $this->resolveBannerContext($pasienId, $medisId);
-        $resolvedPasienId = $ctx['pasienId'];
-        $resolvedMedisId = $ctx['medisId'];
+        $cleanId = trim($pasienId);
+        $cleanMedisId = trim($medisId);
+        $banner = $this->bannerPasienService->getBannerData($cleanId, $cleanMedisId);
+
+        $resolvedPasienId = trim((string) ($banner['patient']['pasienId'] ?? $cleanId));
+        $resolvedMedisId = $cleanMedisId !== ''
+            ? $cleanMedisId
+            : trim((string) ($banner['visit']['transactionNo'] ?? ''));
 
         $tindakan = trim((string) ($input['tindakanResikoJatuh'] ?? ''));
 
         DB::transaction(function () use ($resolvedMedisId, $tindakan, $userId) {
-            $exists = DB::table(DB::raw('RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
+            $rjRow = DB::table(DB::raw('RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
                 ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$resolvedMedisId])
-                ->exists();
+                ->select(['TRX_ID'])
+                ->first();
 
             $payload = [
                 'TINDAKAN_RESIKO_JATUH' => $tindakan,
@@ -113,16 +89,18 @@ class AsesmenLanjutanService
                 'MODIDATE' => DB::raw('GETDATE()'),
             ];
 
-            if (! $exists) {
+            if ($rjRow) {
+                DB::table('RS_ASS_RAWAT_JALAN')
+                    ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$resolvedMedisId])
+                    ->update($payload);
+            } else {
+                $payload['TRX_ID'] = $resolvedMedisId;
                 $payload['TGL_ASSESMEN'] = DB::raw('GETDATE()');
+                DB::table('RS_ASS_RAWAT_JALAN')->insert($payload);
             }
-
-            DB::table('RS_ASS_RAWAT_JALAN')->updateOrInsert(
-                ['TRX_ID' => $resolvedMedisId],
-                $payload
-            );
         });
 
+        Cache::store('file')->forget("rs_ass_rawat_jalan:{$resolvedMedisId}");
         Cache::store('file')->forget("asesmen_lanjutan:{$resolvedPasienId}:{$resolvedMedisId}");
     }
 }

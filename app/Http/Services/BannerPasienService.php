@@ -72,33 +72,47 @@ class BannerPasienService
         return $pasien;
     }
 
-    private function findMedis(string $pasienId, string $medisId): ?object
-    {
-        $medisQuery = DB::table(DB::raw('RS_PASIEN_MEDIS as m WITH (NOLOCK)'))
-            ->leftJoin(
-                DB::raw('RS_SEP as s WITH (NOLOCK)'),
-                DB::raw('CAST(s.TRX_ID AS VARCHAR(50))'),
-                '=',
-                DB::raw('CAST(m.MEDIS_ID AS VARCHAR(50))')
-            )
-            ->select([
-                'm.MEDIS_ID as medis_id',
-                'm.POLI_ID as poli_id',
-                'm.DR_ID as dr_id',
-                'm.DATETIME_MEDIS as datetime_medis',
-                's.NO_SEP as no_sep',
-            ]);
+   private function findMedis(string $pasienId, string $medisId): ?object
+{
+    $medisQuery = DB::table(DB::raw('RS_PASIEN_MEDIS as m WITH (NOLOCK)'))
+        ->leftJoin(
+            DB::raw('RS_SEP as s WITH (NOLOCK)'),
+            's.TRX_ID',
+            '=',
+            'm.MEDIS_ID'
+        )
+        ->leftJoin(
+            DB::raw('RS_POLIKLINIK as p WITH (NOLOCK)'),
+            'p.POLI_ID',
+            '=',
+            'm.POLI_ID'
+        )
+        ->leftJoin(
+            DB::raw('RS_DOKTER as d WITH (NOLOCK)'),
+            'd.DR_ID',
+            '=',
+            'm.DR_ID'
+        )
+        ->select([
+            'm.MEDIS_ID as medis_id',
+            'm.POLI_ID as poli_id',
+            'p.NAME as name_poli',
+            'm.DR_ID as dr_id',
+            'd.NAME as name_dokter',
+            'm.DATETIME_MEDIS as datetime_medis',
+            's.NO_SEP as no_sep',
+        ]);
 
-        if ($medisId !== '') {
-            return $medisQuery->where('m.MEDIS_ID', $medisId)->first();
-        }
-
-        return $medisQuery
-            ->where('m.PASIEN_ID', $pasienId)
-            ->orderByDesc('m.DATETIME_MEDIS')
-            ->orderByDesc('m.MEDIS_ID')
-            ->first();
+    if ($medisId !== '') {
+        return $medisQuery->where('m.MEDIS_ID', $medisId)->first();
     }
+
+    return $medisQuery
+        ->where('m.PASIEN_ID', $pasienId)
+        ->orderByDesc('m.DATETIME_MEDIS')
+        ->orderByDesc('m.MEDIS_ID')
+        ->first();
+}
 
     private function formatPayload(object $pasien, ?object $medis): array
     {
@@ -180,20 +194,21 @@ class BannerPasienService
                 'cardNo' => (string) ($pasien->asuransi_polis ?? ''),
                 'status' => 'Aktif',
             ],
-            'visit' => [
-                'type' => 'Rawat Jalan',
-                'category' => 'Umum',
-                'unit' => 'Poliklinik',
-                'poliId' => (string) ($medis->poli_id ?? ''),
-                'drId' => (string) ($medis->dr_id ?? ''),
-                'transactionNo' => (string) ($medis->medis_id ?? ''),
-                'noSep' => $noSep !== '' ? $noSep : '-',
-                'date' => $visitDate,
-                'doctor' => (string) ($medis->dr_id ?? '-'),
-                'isHd' => $isHd,
-                'jenisGizi' => $jenisGizi,
-                'jenisRisikoJatuh' => $jenisRisikoJatuh,
-            ],
+         'visit' => [
+    'type' => 'Rawat Jalan',
+    'category' => 'Umum',
+    'unit' => trim((string) ($medis->name_poli ?? '')) ?: 'Poliklinik',
+    'poliId' => (string) ($medis->poli_id ?? ''),
+    'poliName' => trim((string) ($medis->name_poli ?? '')),
+    'drId' => (string) ($medis->dr_id ?? ''),
+    'transactionNo' => (string) ($medis->medis_id ?? ''),
+    'noSep' => $noSep !== '' ? $noSep : '-',
+    'date' => $visitDate,
+    'doctor' => trim((string) ($medis->name_dokter ?? '')) ?: (string) ($medis->dr_id ?? '-'),
+    'isHd' => $isHd,
+    'jenisGizi' => $jenisGizi,
+    'jenisRisikoJatuh' => $jenisRisikoJatuh,
+],
         ];
     }
 }

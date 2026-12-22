@@ -2,28 +2,32 @@
 
 namespace App\Http\Services\AsesmenAwal;
 
+use App\Http\Services\BannerPasienService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class AsesmenKeperawatanService
 {
-    public function saveAssAwalHd(string $medisId, array $input): void
+    public function __construct(
+        private BannerPasienService $bannerPasienService
+    ) {}
+
+    public function saveAssAwalHd(string $medisId, array $input, string $pasienId = ''): void
     {
         $cleanMedisId = trim($medisId);
         if ($cleanMedisId === '') {
             return;
         }
 
-        $pasienId = DB::transaction(function () use ($cleanMedisId, $input): string {
-            $visit = DB::table('RS_PASIEN_MEDIS')
-                ->whereRaw('LTRIM(RTRIM(MEDIS_ID)) = ?', [$cleanMedisId])
-                ->select(['PASIEN_ID', 'POLI_ID'])
-                ->first();
+        $cleanPasienId = trim($pasienId);
+        $banner = $this->bannerPasienService->getBannerData($cleanPasienId, $cleanMedisId);
+        if (! ($banner['visit']['isHd'] ?? false)) {
+            return;
+        }
 
-            if (strtoupper(trim((string) ($visit->POLI_ID ?? $visit->poli_id ?? ''))) !== 'HEMODIALIS') {
-                return '';
-            }
+        $resolvedPasienId = trim((string) ($banner['patient']['pasienId'] ?? $cleanPasienId));
 
+        DB::transaction(function () use ($cleanMedisId, $input): void {
             $yes = static fn (mixed $value): bool => in_array(
                 strtoupper(trim((string) $value)),
                 ['1', 'YA', 'YES', 'TRUE'],
@@ -103,13 +107,12 @@ class AsesmenKeperawatanService
                     'NILAI_RESIKO_JATUH' => '',
                     'KET_RESIKO_JATUH' => $hasilRisikoJatuh,
                 ]);
-
-            return trim((string) ($visit->PASIEN_ID ?? $visit->pasien_id ?? ''));
         });
 
-        if ($pasienId !== '') {
-            $this->forgetAsesmenCaches($pasienId, $cleanMedisId);
-            Cache::store('file')->forget("banner_pasien:{$pasienId}:{$cleanMedisId}");
+        Cache::store('file')->forget("rs_ass_rawat_jalan:{$cleanMedisId}");
+        if ($resolvedPasienId !== '') {
+            $this->forgetAsesmenCaches($resolvedPasienId, $cleanMedisId);
+            Cache::store('file')->forget("banner_pasien:{$resolvedPasienId}:{$cleanMedisId}");
         }
     }
 
@@ -289,13 +292,17 @@ class AsesmenKeperawatanService
                 'KEADAAN_UMUM' => trim((string) ($vitalSign['keadaanUmum'] ?? '')),
                 'KESADARAN' => trim((string) ($vitalSign['kesadaran'] ?? '')),
             ];
-            $periksaExists = DB::table('RS_PERIKSA')
+            $periksaRow = DB::table('RS_PERIKSA')
                 ->where('TRX_ID', $cleanMedisId)
-                ->exists();
-            if (! $periksaExists) {
+                ->select(['TRX_ID'])
+                ->first();
+            if ($periksaRow) {
+                DB::table('RS_PERIKSA')->where('TRX_ID', $cleanMedisId)->update($periksaPayload);
+            } else {
+                $periksaPayload['TRX_ID'] = $cleanMedisId;
                 $periksaPayload['DT_PERIKSA'] = DB::raw('GETDATE()');
+                DB::table('RS_PERIKSA')->insert($periksaPayload);
             }
-            DB::table('RS_PERIKSA')->updateOrInsert(['TRX_ID' => $cleanMedisId], $periksaPayload);
 
             $rjPayload = [
                 'KELUHAN_UTAMA' => trim((string) ($pengkajian['keluhanUtama'] ?? '')),
@@ -359,13 +366,19 @@ class AsesmenKeperawatanService
                 'MODIBY' => $userId,
                 'MODIDATE' => DB::raw('GETDATE()'),
             ];
-            $rjExists = DB::table('RS_ASS_RAWAT_JALAN')
-                ->where('TRX_ID', $cleanMedisId)
-                ->exists();
-            if (! $rjExists) {
+            $rjRow = DB::table('RS_ASS_RAWAT_JALAN')
+                ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
+                ->select(['TRX_ID'])
+                ->first();
+            if ($rjRow) {
+                DB::table('RS_ASS_RAWAT_JALAN')
+                    ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
+                    ->update($rjPayload);
+            } else {
+                $rjPayload['TRX_ID'] = $cleanMedisId;
                 $rjPayload['TGL_ASSESMEN'] = DB::raw('GETDATE()');
+                DB::table('RS_ASS_RAWAT_JALAN')->insert($rjPayload);
             }
-            DB::table('RS_ASS_RAWAT_JALAN')->updateOrInsert(['TRX_ID' => $cleanMedisId], $rjPayload);
 
             $rjd1 = filter_var($jatuh['pegangPenopang'] ?? false, FILTER_VALIDATE_BOOLEAN) ? 1 : 0;
             $rjd2 = filter_var($jatuh['berjalanTidakSeimbang'] ?? false, FILTER_VALIDATE_BOOLEAN) ? 1 : 0;
@@ -395,9 +408,10 @@ class AsesmenKeperawatanService
             }
 
             $hdInput = is_array($input['asesmenHd'] ?? null) ? $input['asesmenHd'] : [];
-            $this->saveAssAwalHd($cleanMedisId, $hdInput);
+            $this->saveAssAwalHd($cleanMedisId, $hdInput, $cleanPasienId);
         });
 
+        Cache::store('file')->forget("rs_ass_rawat_jalan:{$cleanMedisId}");
         $this->forgetAsesmenCaches($cleanPasienId, $cleanMedisId);
 
         if ($alergi !== '') {
@@ -424,6 +438,21 @@ class AsesmenKeperawatanService
         return filter_var($value, FILTER_VALIDATE_BOOLEAN) ? trim($trueText) : $falseText;
     }
 
+   private function getRawatJalanRow(string $cleanMedisId): ?array
+{
+    return Cache::store('file')->remember(
+        "rs_ass_rawat_jalan:{$cleanMedisId}",
+        60,
+        function () use ($cleanMedisId): ?array {
+            $row = DB::table(DB::raw('RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
+                ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
+                ->first();
+
+            return $row ? (array) $row : null;
+        }
+    );
+}
+
     public function getDetail(string $pasienId, string $medisId): array
     {
         $cleanPasienId = trim($pasienId);
@@ -431,80 +460,73 @@ class AsesmenKeperawatanService
         $cacheKey = "asesmen_keperawatan:{$cleanPasienId}:{$cleanMedisId}";
 
         return Cache::store('file')->remember($cacheKey, 60, function () use ($cleanPasienId, $cleanMedisId) {
-            $rj = DB::table(DB::raw('RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
-                ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
-                ->select([
-                    'TINDAKAN_KEP_MANDIRI as tindakan_kep_mandiri',
-                    'KONDISI_KHUSUS as kondisi_khusus',
-                    'RIWAYAT_PENGOBATAN as riwayat_pengobatan',
-                    'OBAT_DIPAKAI as obat_dipakai',
-                ])
-                ->first();
+            $rj = $this->getRawatJalanRow($cleanMedisId);
 
             $gizi = DB::table(DB::raw('RS_ASS_GIZI WITH (NOLOCK)'))
                 ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
                 ->select(['RESIKO_TINGGI as resiko_tinggi'])
                 ->first();
 
-          $diagnosaList = DB::table(DB::raw('RS_DATA_DIAGNOSA_KEPERAWATAN WITH (NOLOCK)'))
-    ->whereRaw('LTRIM(RTRIM(DIAGNOSA_ID)) = ?', [$cleanMedisId])
-    ->orderBy('SEQ_NO')
-    ->select([
-        'PENYAKIT_ID',
-        'DIAGNOSA',
-        'SEQ_NO',
-        'PERAWAT_ID',
-        'NAMA_PERAWAT',
-        'DT_DIAGNOSA',
-    ])
-    ->get()
-    ->map(fn ($row) => [
-        'penyakitId' => trim((string) ($row->PENYAKIT_ID ?? $row->penyakit_id ?? '')),
-        'diagnosa' => trim((string) ($row->DIAGNOSA ?? $row->diagnosa ?? '')),
-        'seqNo' => (int) ($row->SEQ_NO ?? $row->seq_no ?? 0),
-        'perawatId' => trim((string) ($row->PERAWAT_ID ?? $row->perawat_id ?? '')),
-        'namaPerawat' => trim((string) ($row->NAMA_PERAWAT ?? $row->nama_perawat ?? '')),
-        'dtDiagnosa' => (string) ($row->DT_DIAGNOSA ?? $row->dt_diagnosa ?? ''),
-    ])
-    ->values()
-    ->all();
+            $diagnosaList = DB::table(DB::raw('RS_DATA_DIAGNOSA_KEPERAWATAN WITH (NOLOCK)'))
+                ->whereRaw('LTRIM(RTRIM(DIAGNOSA_ID)) = ?', [$cleanMedisId])
+                ->orderBy('SEQ_NO')
+                ->select([
+                    'PENYAKIT_ID',
+                    'DIAGNOSA',
+                    'SEQ_NO',
+                    'PERAWAT_ID',
+                    'NAMA_PERAWAT',
+                    'DT_DIAGNOSA',
+                ])
+                ->get()
+                ->map(fn ($row) => [
+                    'penyakitId' => trim((string) ($row->PENYAKIT_ID ?? $row->penyakit_id ?? '')),
+                    'diagnosa' => trim((string) ($row->DIAGNOSA ?? $row->diagnosa ?? '')),
+                    'seqNo' => (int) ($row->SEQ_NO ?? $row->seq_no ?? 0),
+                    'perawatId' => trim((string) ($row->PERAWAT_ID ?? $row->perawat_id ?? '')),
+                    'namaPerawat' => trim((string) ($row->NAMA_PERAWAT ?? $row->nama_perawat ?? '')),
+                    'dtDiagnosa' => (string) ($row->DT_DIAGNOSA ?? $row->dt_diagnosa ?? ''),
+                ])
+                ->values()
+                ->all();
 
-$rekonsiliasiList = DB::table(DB::raw('RS_REKONSILIASI_OBAT_RAJAL WITH (NOLOCK)'))
-    ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
-    ->orderBy('ID_OBAT')
-    ->select([
-        'ID_OBAT',
-        'NAMA_OBAT',
-        'DOSIS',
-        'PENGGUNAAN_TERAKHIR',
-    ])
-    ->get()
-    ->map(fn ($row) => [
-        'idObat' => (int) ($row->ID_OBAT ?? $row->id_obat ?? 0),
-        'namaObat' => trim((string) ($row->NAMA_OBAT ?? $row->nama_obat ?? '')),
-        'dosis' => trim((string) ($row->DOSIS ?? $row->dosis ?? '')),
-        'penggunaanTerakhir' => trim((string) ($row->PENGGUNAAN_TERAKHIR ?? $row->penggunaan_terakhir ?? '')),
-    ])
-    ->values()
-    ->all();
+            $rekonsiliasiList = DB::table(DB::raw('RS_REKONSILIASI_OBAT_RAJAL WITH (NOLOCK)'))
+                ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
+                ->orderBy('ID_OBAT')
+                ->select([
+                    'ID_OBAT',
+                    'NAMA_OBAT',
+                    'DOSIS',
+                    'PENGGUNAAN_TERAKHIR',
+                ])
+                ->get()
+                ->map(fn ($row) => [
+                    'idObat' => (int) ($row->ID_OBAT ?? $row->id_obat ?? 0),
+                    'namaObat' => trim((string) ($row->NAMA_OBAT ?? $row->nama_obat ?? '')),
+                    'dosis' => trim((string) ($row->DOSIS ?? $row->dosis ?? '')),
+                    'penggunaanTerakhir' => trim((string) ($row->PENGGUNAAN_TERAKHIR ?? $row->penggunaan_terakhir ?? '')),
+                ])
+                ->values()
+                ->all();
 
-            $resikoTinggiVal = trim((string) ($gizi->resiko_tinggi ?? '0'));
-            $kondisiKhususVal = strtolower(trim((string) ($rj->kondisi_khusus ?? '')));
-            $isResikoTinggi = $resikoTinggiVal === '1' || $kondisiKhususVal === 'kondisi khusus';
+           $resikoTinggiVal = trim((string) ($gizi->resiko_tinggi ?? '0'));
+           $kondisiKhususVal = strtolower(trim((string) ($rj['KONDISI_KHUSUS'] ?? $rj['kondisi_khusus'] ?? '')));
+$isResikoTinggi = $resikoTinggiVal === '1' || $kondisiKhususVal === 'kondisi khusus';
+$riwayatObatVal = trim((string) ($rj['RIWAYAT_PENGOBATAN'] ?? $rj['riwayat_pengobatan'] ?? '0'));
 
-            return [
-                'meta' => [
-                    'pasienId' => $cleanPasienId,
-                    'medisId' => $cleanMedisId,
-                ],
-                'tindakanKeperawatanMandiri' => trim((string) ($rj->tindakan_kep_mandiri ?? '')),
-                'resikoTinggi' => $isResikoTinggi,
-                'kondisiKhusus' => $isResikoTinggi ? 'kondisi khusus' : 'bukan kondisi khusus',
-                'riwayatPengobatan' => trim((string) ($rj->riwayat_pengobatan ?? '0')) === '1' || strtolower(trim((string) ($rj->riwayat_pengobatan ?? ''))) === 'ada',
-                'obatDipakai' => trim((string) ($rj->obat_dipakai ?? '')),
-                'diagnosaList' => $diagnosaList,
-                'rekonsiliasiList' => $rekonsiliasiList,
-            ];
+return [
+    'meta' => [
+        'pasienId' => $cleanPasienId,
+        'medisId' => $cleanMedisId,
+    ],
+    'tindakanKeperawatanMandiri' => trim((string) ($rj['TINDAKAN_KEP_MANDIRI'] ?? $rj['tindakan_kep_mandiri'] ?? '')),
+    'resikoTinggi' => $isResikoTinggi,
+    'kondisiKhusus' => $isResikoTinggi ? 'kondisi khusus' : 'bukan kondisi khusus',
+    'riwayatPengobatan' => $riwayatObatVal === '1' || strtolower($riwayatObatVal) === 'ada',
+    'obatDipakai' => trim((string) ($rj['OBAT_DIPAKAI'] ?? $rj['obat_dipakai'] ?? '')),
+    'diagnosaList' => $diagnosaList,
+    'rekonsiliasiList' => $rekonsiliasiList,
+];
         });
     }
 
@@ -517,11 +539,12 @@ $rekonsiliasiList = DB::table(DB::raw('RS_REKONSILIASI_OBAT_RAJAL WITH (NOLOCK)'
         $kondisiKhususDb = $resikoTinggi ? 'kondisi khusus' : 'bukan kondisi khusus';
 
         DB::transaction(function () use ($cleanMedisId, $resikoTinggiDb, $kondisiKhususDb, $userId) {
-            $existsGizi = DB::table(DB::raw('RS_ASS_GIZI WITH (NOLOCK)'))
+            $giziRow = DB::table(DB::raw('RS_ASS_GIZI WITH (NOLOCK)'))
                 ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
-                ->exists();
+                ->select(['TRX_ID'])
+                ->first();
 
-            if ($existsGizi) {
+            if ($giziRow) {
                 DB::table('RS_ASS_GIZI')
                     ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
                     ->update(['RESIKO_TINGGI' => $resikoTinggiDb]);
@@ -532,9 +555,10 @@ $rekonsiliasiList = DB::table(DB::raw('RS_REKONSILIASI_OBAT_RAJAL WITH (NOLOCK)'
                 ]);
             }
 
-            $existsRj = DB::table(DB::raw('RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
+            $rjRow = DB::table(DB::raw('RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
                 ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
-                ->exists();
+                ->select(['TRX_ID'])
+                ->first();
 
             $payloadRj = [
                 'KONDISI_KHUSUS' => $kondisiKhususDb,
@@ -542,16 +566,18 @@ $rekonsiliasiList = DB::table(DB::raw('RS_REKONSILIASI_OBAT_RAJAL WITH (NOLOCK)'
                 'MODIDATE' => DB::raw('GETDATE()'),
             ];
 
-            if (! $existsRj) {
+            if ($rjRow) {
+                DB::table('RS_ASS_RAWAT_JALAN')
+                    ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
+                    ->update($payloadRj);
+            } else {
+                $payloadRj['TRX_ID'] = $cleanMedisId;
                 $payloadRj['TGL_ASSESMEN'] = DB::raw('GETDATE()');
+                DB::table('RS_ASS_RAWAT_JALAN')->insert($payloadRj);
             }
-
-            DB::table('RS_ASS_RAWAT_JALAN')->updateOrInsert(
-                ['TRX_ID' => $cleanMedisId],
-                $payloadRj
-            );
         });
 
+        Cache::store('file')->forget("rs_ass_rawat_jalan:{$cleanMedisId}");
         Cache::store('file')->forget("asesmen_keperawatan:{$cleanPasienId}:{$cleanMedisId}");
     }
 
@@ -597,6 +623,7 @@ $rekonsiliasiList = DB::table(DB::raw('RS_REKONSILIASI_OBAT_RAJAL WITH (NOLOCK)'
             $this->syncRingkasanObat($cleanMedisId, $userId);
         });
 
+        Cache::store('file')->forget("rs_ass_rawat_jalan:{$cleanMedisId}");
         Cache::store('file')->forget("asesmen_keperawatan:{$cleanPasienId}:{$cleanMedisId}");
     }
 
@@ -619,6 +646,7 @@ $rekonsiliasiList = DB::table(DB::raw('RS_REKONSILIASI_OBAT_RAJAL WITH (NOLOCK)'
         });
 
         if ($deleted > 0) {
+            Cache::store('file')->forget("rs_ass_rawat_jalan:{$cleanMedisId}");
             Cache::store('file')->forget("asesmen_keperawatan:{$cleanPasienId}:{$cleanMedisId}");
         }
 
@@ -648,15 +676,27 @@ $rekonsiliasiList = DB::table(DB::raw('RS_REKONSILIASI_OBAT_RAJAL WITH (NOLOCK)'
         $riwayatDb = ! empty($ringkasan) ? '1' : '0';
         $obatDipakaiDb = implode("\n", $ringkasan);
 
-        DB::table('RS_ASS_RAWAT_JALAN')->updateOrInsert(
-            ['TRX_ID' => $cleanMedisId],
-            [
-                'RIWAYAT_PENGOBATAN' => $riwayatDb,
-                'OBAT_DIPAKAI' => $obatDipakaiDb,
-                'MODIBY' => $userId,
-                'MODIDATE' => DB::raw('GETDATE()'),
-            ]
-        );
+        $rjRow = DB::table(DB::raw('RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
+            ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
+            ->select(['TRX_ID'])
+            ->first();
+
+        $payload = [
+            'RIWAYAT_PENGOBATAN' => $riwayatDb,
+            'OBAT_DIPAKAI' => $obatDipakaiDb,
+            'MODIBY' => $userId,
+            'MODIDATE' => DB::raw('GETDATE()'),
+        ];
+
+        if ($rjRow) {
+            DB::table('RS_ASS_RAWAT_JALAN')
+                ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
+                ->update($payload);
+        } else {
+            $payload['TRX_ID'] = $cleanMedisId;
+            $payload['TGL_ASSESMEN'] = DB::raw('GETDATE()');
+            DB::table('RS_ASS_RAWAT_JALAN')->insert($payload);
+        }
     }
 
     public function searchMasterDiagnosa(string $keyword = ''): array
@@ -665,10 +705,10 @@ $rekonsiliasiList = DB::table(DB::raw('RS_REKONSILIASI_OBAT_RAJAL WITH (NOLOCK)'
 
         $query = DB::table(DB::raw('RS_DIAGNOSA_KEPERAWATAN WITH (NOLOCK)'))
             ->select([
-                'ID as id',
-                'NAME as name',
-                'KODE_DIAGNOSA as kodeDiagnosa',
-                'ID_TEMPLATE as idTemplate',
+                'ID',
+                'NAME',
+                'KODE_DIAGNOSA',
+                'ID_TEMPLATE',
             ])
             ->orderBy('ID')
             ->limit(100);
@@ -680,7 +720,15 @@ $rekonsiliasiList = DB::table(DB::raw('RS_REKONSILIASI_OBAT_RAJAL WITH (NOLOCK)'
             });
         }
 
-        return $query->get()->all();
+        return $query->get()
+            ->map(fn ($row) => [
+                'id' => trim((string) ($row->ID ?? $row->id ?? '')),
+                'name' => trim((string) ($row->NAME ?? $row->name ?? '')),
+                'kodeDiagnosa' => trim((string) ($row->KODE_DIAGNOSA ?? $row->kode_diagnosa ?? '')),
+                'idTemplate' => trim((string) ($row->ID_TEMPLATE ?? $row->id_template ?? '')),
+            ])
+            ->values()
+            ->all();
     }
 
     public function saveTindakanMandiri(string $pasienId, string $medisId, string $tindakan, string $userId = 'SYSTEM'): void
@@ -689,9 +737,10 @@ $rekonsiliasiList = DB::table(DB::raw('RS_REKONSILIASI_OBAT_RAJAL WITH (NOLOCK)'
         $cleanMedisId = trim($medisId);
 
         DB::transaction(function () use ($cleanMedisId, $tindakan, $userId) {
-            $exists = DB::table(DB::raw('RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
+            $rjRow = DB::table(DB::raw('RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
                 ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
-                ->exists();
+                ->select(['TRX_ID'])
+                ->first();
 
             $payload = [
                 'TINDAKAN_KEP_MANDIRI' => trim($tindakan),
@@ -699,16 +748,18 @@ $rekonsiliasiList = DB::table(DB::raw('RS_REKONSILIASI_OBAT_RAJAL WITH (NOLOCK)'
                 'MODIDATE' => DB::raw('GETDATE()'),
             ];
 
-            if (! $exists) {
+            if ($rjRow) {
+                DB::table('RS_ASS_RAWAT_JALAN')
+                    ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
+                    ->update($payload);
+            } else {
+                $payload['TRX_ID'] = $cleanMedisId;
                 $payload['TGL_ASSESMEN'] = DB::raw('GETDATE()');
+                DB::table('RS_ASS_RAWAT_JALAN')->insert($payload);
             }
-
-            DB::table('RS_ASS_RAWAT_JALAN')->updateOrInsert(
-                ['TRX_ID' => $cleanMedisId],
-                $payload
-            );
         });
 
+        Cache::store('file')->forget("rs_ass_rawat_jalan:{$cleanMedisId}");
         Cache::store('file')->forget("asesmen_keperawatan:{$cleanPasienId}:{$cleanMedisId}");
     }
 
