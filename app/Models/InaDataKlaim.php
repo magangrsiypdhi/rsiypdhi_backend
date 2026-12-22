@@ -12,7 +12,7 @@ class InaDataKlaim extends Model
      *
      * @var string
      */
-    protected $table = 'INA_DATA_KLAIM';
+    protected $table = 'rs.INA_DATA_KLAIM';
 
     /**
      * The primary key associated with the table.

@@ -12,7 +12,7 @@ class RsOpnameTindakan extends Model
      *
      * @var string
      */
-    protected $table = 'RS_OPNAME_TINDAKAN';
+    protected $table = 'rs.RS_OPNAME_TINDAKAN';
 
     /**
      * The model has a composite primary key.

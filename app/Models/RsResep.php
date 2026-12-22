@@ -13,7 +13,7 @@ class RsResep extends Model
      *
      * @var string
      */
-    protected $table = 'RS_RESEP';
+    protected $table = 'rs.RS_RESEP';
 
     /**
      * The primary key associated with the table.

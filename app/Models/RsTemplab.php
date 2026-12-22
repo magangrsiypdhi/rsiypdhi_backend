@@ -13,7 +13,7 @@ class RsTemplab extends Model
      *
      * @var string
      */
-    protected $table = 'RS_TEMPLAB';
+    protected $table = 'rs.RS_TEMPLAB';
 
     /**
      * The primary key associated with the table.

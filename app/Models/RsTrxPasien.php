@@ -11,7 +11,7 @@ class RsTrxPasien extends Model
      *
      * @var string
      */
-    protected $table = 'RS_TRX_PASIEN';
+    protected $table = 'rs.RS_TRX_PASIEN';
 
     /**
      * The model has a composite primary key.

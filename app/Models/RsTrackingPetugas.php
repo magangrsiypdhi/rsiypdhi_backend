@@ -12,7 +12,7 @@ class RsTrackingPetugas extends Model
      *
      * @var string
      */
-    protected $table = 'RS_TRACKING_PETUGAS';
+    protected $table = 'rs.RS_TRACKING_PETUGAS';
 
     /**
      * The primary key associated with the table.

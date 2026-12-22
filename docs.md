@@ -123,17 +123,17 @@ Base URL: `http://localhost:8000/api`
 | --- | --- | --- | --- |
 | POST | `/auth/register` | - | Registrasi user |
 | POST | `/auth/login` | - | Login + hCaptcha |
-| POST | `/auth/ganti-password` | sanctum | Ubah password user yang sedang login |
-| GET | `/auth/current-user` | sanctum | User aktif + group/roles |
+| POST | `/auth/ganti_password` | sanctum | Ubah password user yang sedang login |
+| GET | `/auth/current_user` | sanctum | User aktif + group/roles |
 | POST | `/auth/logout` | sanctum | Logout |
 
 ### Dashboard Layout
 
 | Method | Endpoint | Keterangan |
 | --- | --- | --- |
-| GET | `/dashboard/layout/menu-items` | List menu (default tree) |
-| GET | `/dashboard/layout/menu-items?formatter=tree` | Menu berbentuk tree dengan `children` |
-| GET | `/dashboard/layout/menu-items?formatter=list` | Menu datar tanpa `children` |
+| GET | `/dashboard/layout/menu_items` | List menu (default tree) |
+| GET | `/dashboard/layout/menu_items?formatter=tree` | Menu berbentuk tree dengan `children` |
+| GET | `/dashboard/layout/menu_items?formatter=list` | Menu datar tanpa `children` |
 
 Semua endpoint menu memerlukan `auth:sanctum` dan group `admin`, `dokter`, atau `perawat`. Endpoint menu belum memfilter daftar menu berdasarkan group; middleware `role` hanya membatasi akses ke endpoint.
 

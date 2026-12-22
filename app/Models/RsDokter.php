@@ -13,7 +13,7 @@ class RsDokter extends Model
      *
      * @var string
      */
-    protected $table = 'RS_DOKTER';
+    protected $table = 'rs.RS_DOKTER';
 
     /**
      * The primary key associated with the table.

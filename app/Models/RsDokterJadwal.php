@@ -12,7 +12,7 @@ class RsDokterJadwal extends Model
      *
      * @var string
      */
-    protected $table = 'RS_DOKTER_JADWAL';
+    protected $table = 'rs.RS_DOKTER_JADWAL';
 
     /**
      * The model has a composite primary key.

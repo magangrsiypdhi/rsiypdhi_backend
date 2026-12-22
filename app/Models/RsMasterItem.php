@@ -12,7 +12,7 @@ class RsMasterItem extends Model
      *
      * @var string
      */
-    protected $table = 'RS_MASTER_ITEM';
+    protected $table = 'rs.RS_MASTER_ITEM';
 
     /**
      * The primary key associated with the table.

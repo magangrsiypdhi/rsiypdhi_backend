@@ -11,7 +11,7 @@ class RsParam extends Model
      *
      * @var string
      */
-    protected $table = 'RS_PARAM';
+    protected $table = 'rs.RS_PARAM';
 
     /**
      * The primary key associated with the table.

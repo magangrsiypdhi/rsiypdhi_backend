@@ -17,19 +17,18 @@ class PasienHelper
         ?string $search,
         bool $isPoliTanpaCheckIn,
         bool $wajibAsesmen
-    ): Builder 
-    {
+    ): Builder {
         $query = RsPasienMedis::query()
-            ->from('dbo.RS_PASIEN_MEDIS as P')
-            ->leftJoin('dbo.RS_PASIEN as Q', 'P.PASIEN_ID', '=', 'Q.PASIEN_ID')
-            ->leftJoin('dbo.RS_ASURANSI as R', 'Q.ASURANSI_ID', '=', 'R.ASURANSI_ID')
-            ->leftJoin('dbo.RS_POLIKLINIK as S', 'P.POLI_ID', '=', 'S.POLI_ID')
-            ->leftJoin('dbo.RS_DOKTER as D', 'P.DR_ID', '=', 'D.DR_ID')
-            ->leftJoin('dbo.RS_TRIASE as W', 'W.MEDIS_ID', '=', 'P.MEDIS_ID')
-            ->leftJoin('dbo.RS_PASIEN_CATATAN_DOKTER as X', 'X.ID_PASIEN', '=', 'Q.PASIEN_ID')
-            ->leftJoin('dbo.RS_KONSULTASI as Z', 'P.KONSUL_ID', '=', 'Z.KONSULTASI_ID')
+            ->from('rs.RS_PASIEN_MEDIS as P')
+            ->leftJoin('rs.RS_PASIEN as Q', 'P.PASIEN_ID', '=', 'Q.PASIEN_ID')
+            ->leftJoin('rs.RS_ASURANSI as R', 'Q.ASURANSI_ID', '=', 'R.ASURANSI_ID')
+            ->leftJoin('rs.RS_POLIKLINIK as S', 'P.POLI_ID', '=', 'S.POLI_ID')
+            ->leftJoin('rs.RS_DOKTER as D', 'P.DR_ID', '=', 'D.DR_ID')
+            ->leftJoin('rs.RS_TRIASE as W', 'W.MEDIS_ID', '=', 'P.MEDIS_ID')
+            ->leftJoin('rs.RS_PASIEN_CATATAN_DOKTER as X', 'X.ID_PASIEN', '=', 'Q.PASIEN_ID')
+            ->leftJoin('rs.RS_KONSULTASI as Z', 'P.KONSUL_ID', '=', 'Z.KONSULTASI_ID')
             ->select([
-                DB::raw("CONCAT(P.ANTRIAN, P.GROUP_ANTRIAN) as NO_ANTRI"),
+                DB::raw('CONCAT(P.ANTRIAN, P.GROUP_ANTRIAN) as NO_ANTRI'),
                 'P.MEDIS_ID', 'P.PASIEN_ID', 'Q.NO_RM', 'Q.NAME', 'Q.ADDRESS',
                 'P.POTENSI_PRB', 'P.SRB', 'P.ASURANSI_ID as ASURANSI_PASIEN',
                 'P.ANTRIAN', 'P.GROUP_ANTRIAN', 'P.FIX_PRB', 'P.KONSUL_ID',
@@ -58,7 +57,7 @@ class PasienHelper
         }
 
         if ($wajibAsesmen) {
-            return $query->join('dbo.RS_ASS_RAWAT_JALAN as A', 'A.TRX_ID', '=', 'P.MEDIS_ID')
+            return $query->join('rs.RS_ASS_RAWAT_JALAN as A', 'A.TRX_ID', '=', 'P.MEDIS_ID')
                 ->where('P.STATUS_BAYAR', '0')
                 ->orderBy('P.ANTRIAN')
                 ->orderBy('P.TGL_CETAK_CHECKLIST');
@@ -77,23 +76,22 @@ class PasienHelper
         string $drId,
         ?string $search,
         bool $isPoliTanpaCheckIn
-    ): Builder 
-    {
+    ): Builder {
         $query = RsPasienMedis::query()
-            ->from('dbo.RS_PASIEN_MEDIS as P')
-            ->leftJoin('dbo.RS_PASIEN as Q', 'P.PASIEN_ID', '=', 'Q.PASIEN_ID')
-            ->leftJoin('dbo.RS_ASURANSI as R', 'Q.ASURANSI_ID', '=', 'R.ASURANSI_ID')
-            ->leftJoin('dbo.RS_POLIKLINIK as S', 'P.POLI_ID', '=', 'S.POLI_ID')
-            ->leftJoin('dbo.RS_DOKTER as D', 'P.DR_ID', '=', 'D.DR_ID')
-            ->leftJoin('dbo.RS_TRIASE as W', 'W.MEDIS_ID', '=', 'P.MEDIS_ID')
+            ->from('rs.RS_PASIEN_MEDIS as P')
+            ->leftJoin('rs.RS_PASIEN as Q', 'P.PASIEN_ID', '=', 'Q.PASIEN_ID')
+            ->leftJoin('rs.RS_ASURANSI as R', 'Q.ASURANSI_ID', '=', 'R.ASURANSI_ID')
+            ->leftJoin('rs.RS_POLIKLINIK as S', 'P.POLI_ID', '=', 'S.POLI_ID')
+            ->leftJoin('rs.RS_DOKTER as D', 'P.DR_ID', '=', 'D.DR_ID')
+            ->leftJoin('rs.RS_TRIASE as W', 'W.MEDIS_ID', '=', 'P.MEDIS_ID')
             ->select([
-                DB::raw("CONCAT(P.ANTRIAN, P.GROUP_ANTRIAN) as NO_ANTRI"),
+                DB::raw('CONCAT(P.ANTRIAN, P.GROUP_ANTRIAN) as NO_ANTRI'),
                 'P.MEDIS_ID', 'P.PASIEN_ID', 'Q.NO_RM', 'Q.NAME', 'Q.ADDRESS',
                 'P.POTENSI_PRB', 'P.SRB', 'P.ASURANSI_ID as ASURANSI_PASIEN',
                 'P.ANTRIAN', 'P.GROUP_ANTRIAN', 'W.CATATAN', 'P.FIX_PRB', 'P.KONSUL_ID',
                 'P.STATUS_ANTRI', 'P.PRIORITAS',
 
-                DB::raw("CASE WHEN W.MEDIS_ID IS NULL THEN 1 ELSE 0 END as BELUM_TRIASE"),
+                DB::raw('CASE WHEN W.MEDIS_ID IS NULL THEN 1 ELSE 0 END as BELUM_TRIASE'),
                 DB::raw("CASE WHEN Q.TGL_LAHIR IS NOT NULL THEN CONCAT(DATEDIFF(YEAR, Q.TGL_LAHIR, P.DATETIME_MEDIS), ' Th') ELSE '-' END as UMUR"),
 
                 DB::raw("CASE WHEN P.KONSUL_ID <> '' THEN 'KONSUL' ELSE '' END as KETERANGAN"),
@@ -123,24 +121,23 @@ class PasienHelper
         string $poliId,
         string $drId,
         ?string $search
-    ): Builder 
-    {
+    ): Builder {
         return RsPasienMedis::query()
-            ->from('dbo.RS_PASIEN_MEDIS as P')
-            ->leftJoin('dbo.RS_PASIEN as Q', 'P.PASIEN_ID', '=', 'Q.PASIEN_ID')
-            ->leftJoin('dbo.RS_ASURANSI as R', 'Q.ASURANSI_ID', '=', 'R.ASURANSI_ID')
-            ->leftJoin('dbo.RS_POLIKLINIK as S', 'P.POLI_ID', '=', 'S.POLI_ID')
-            ->leftJoin('dbo.RS_DOKTER as D', 'P.DR_ID', '=', 'D.DR_ID')
-            ->join('dbo.RS_PASIEN_OPNAME as OP', 'P.MEDIS_ID', '=', 'OP.MEDIS_ID')
-            ->leftJoin('dbo.RS_TRIASE as W', 'W.MEDIS_ID', '=', 'P.MEDIS_ID')
+            ->from('rs.RS_PASIEN_MEDIS as P')
+            ->leftJoin('rs.RS_PASIEN as Q', 'P.PASIEN_ID', '=', 'Q.PASIEN_ID')
+            ->leftJoin('rs.RS_ASURANSI as R', 'Q.ASURANSI_ID', '=', 'R.ASURANSI_ID')
+            ->leftJoin('rs.RS_POLIKLINIK as S', 'P.POLI_ID', '=', 'S.POLI_ID')
+            ->leftJoin('rs.RS_DOKTER as D', 'P.DR_ID', '=', 'D.DR_ID')
+            ->join('rs.RS_PASIEN_OPNAME as OP', 'P.MEDIS_ID', '=', 'OP.MEDIS_ID')
+            ->leftJoin('rs.RS_TRIASE as W', 'W.MEDIS_ID', '=', 'P.MEDIS_ID')
             ->select([
-                DB::raw("CONCAT(P.ANTRIAN, P.GROUP_ANTRIAN) as NO_ANTRI"),
+                DB::raw('CONCAT(P.ANTRIAN, P.GROUP_ANTRIAN) as NO_ANTRI'),
                 'P.MEDIS_ID', 'P.PASIEN_ID', 'Q.NO_RM', 'Q.NAME', 'Q.ADDRESS',
                 'P.POTENSI_PRB', 'P.SRB', 'P.ASURANSI_ID as ASURANSI_PASIEN',
                 'P.ANTRIAN', 'P.GROUP_ANTRIAN', 'W.CATATAN', 'P.FIX_PRB', 'P.KONSUL_ID',
                 'P.STATUS_ANTRI', 'P.PRIORITAS',
 
-                DB::raw("CASE WHEN W.MEDIS_ID IS NULL THEN 1 ELSE 0 END as BELUM_TRIASE"),
+                DB::raw('CASE WHEN W.MEDIS_ID IS NULL THEN 1 ELSE 0 END as BELUM_TRIASE'),
                 DB::raw("CASE WHEN Q.TGL_LAHIR IS NOT NULL THEN CONCAT(DATEDIFF(YEAR, Q.TGL_LAHIR, P.DATETIME_MEDIS), ' Th') ELSE '-' END as UMUR"),
 
                 DB::raw("CASE WHEN P.KONSUL_ID <> '' THEN 'KONSUL' ELSE '' END as KETERANGAN"),
@@ -163,25 +160,24 @@ class PasienHelper
         string $poliId,
         string $drId,
         ?string $search
-    ): Builder 
-    {
+    ): Builder {
         return RsPasienMedis::query()
-            ->from('dbo.RS_PASIEN_MEDIS as P')
-            ->leftJoin('dbo.RS_PASIEN as Q', 'P.PASIEN_ID', '=', 'Q.PASIEN_ID')
-            ->leftJoin('dbo.RS_ASURANSI as R', 'P.ASURANSI_ID', '=', 'R.ASURANSI_ID')
-            ->leftJoin('dbo.RS_POLIKLINIK as S', 'P.POLI_ID', '=', 'S.POLI_ID')
-            ->leftJoin('dbo.RS_DOKTER as D', 'P.DR_ID', '=', 'D.DR_ID')
-            ->leftJoin('dbo.RS_TRIASE as W', 'W.MEDIS_ID', '=', 'P.MEDIS_ID')
-            ->leftJoin('dbo.RS_PASIEN_CATATAN_DOKTER as X', 'X.ID_PASIEN', '=', 'Q.PASIEN_ID')
+            ->from('rs.RS_PASIEN_MEDIS as P')
+            ->leftJoin('rs.RS_PASIEN as Q', 'P.PASIEN_ID', '=', 'Q.PASIEN_ID')
+            ->leftJoin('rs.RS_ASURANSI as R', 'P.ASURANSI_ID', '=', 'R.ASURANSI_ID')
+            ->leftJoin('rs.RS_POLIKLINIK as S', 'P.POLI_ID', '=', 'S.POLI_ID')
+            ->leftJoin('rs.RS_DOKTER as D', 'P.DR_ID', '=', 'D.DR_ID')
+            ->leftJoin('rs.RS_TRIASE as W', 'W.MEDIS_ID', '=', 'P.MEDIS_ID')
+            ->leftJoin('rs.RS_PASIEN_CATATAN_DOKTER as X', 'X.ID_PASIEN', '=', 'Q.PASIEN_ID')
             ->select([
-                DB::raw("CONCAT(P.ANTRIAN, P.GROUP_ANTRIAN) as NO_ANTRI"),
+                DB::raw('CONCAT(P.ANTRIAN, P.GROUP_ANTRIAN) as NO_ANTRI'),
                 'P.MEDIS_ID', 'P.PASIEN_ID', 'Q.NO_RM', 'Q.NAME', 'Q.ADDRESS',
                 'P.POTENSI_PRB', 'P.SRB', 'P.ASURANSI_ID as ASURANSI_PASIEN',
                 'P.ANTRIAN', 'P.GROUP_ANTRIAN', 'P.FIX_PRB', 'P.KONSUL_ID',
                 'P.STATUS_ANTRI', 'P.PRIORITAS',
                 DB::raw("COALESCE(R.NAME, 'UMUM') as TIPE_PASIEN"),
 
-                DB::raw("CASE WHEN W.MEDIS_ID IS NULL THEN 1 ELSE 0 END as BELUM_TRIASE"),
+                DB::raw('CASE WHEN W.MEDIS_ID IS NULL THEN 1 ELSE 0 END as BELUM_TRIASE'),
                 DB::raw("CASE WHEN Q.TGL_LAHIR IS NOT NULL THEN CONCAT(DATEDIFF(YEAR, Q.TGL_LAHIR, P.DATETIME_MEDIS), ' Th') ELSE '-' END as UMUR"),
 
                 DB::raw("CONCAT('Catatan Dokter: ', X.CATATAN, ' Alergi : ', Q.ALERGI, ' Catatan : ', W.CATATAN) AS CATATAN"),

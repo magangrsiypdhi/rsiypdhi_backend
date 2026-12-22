@@ -12,7 +12,7 @@ class RsPoliklinik extends Model
      *
      * @var string
      */
-    protected $table = 'RS_POLIKLINIK';
+    protected $table = 'rs.RS_POLIKLINIK';
 
     /**
      * The primary key associated with the table.

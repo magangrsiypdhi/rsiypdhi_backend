@@ -12,7 +12,7 @@ class RsAssRawatJalan extends Model
      *
      * @var string
      */
-    protected $table = 'RS_ASS_RAWAT_JALAN';
+    protected $table = 'rs.RS_ASS_RAWAT_JALAN';
 
     /**
      * The primary key associated with the table.

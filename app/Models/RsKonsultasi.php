@@ -12,7 +12,7 @@ class RsKonsultasi extends Model
      *
      * @var string
      */
-    protected $table = 'RS_KONSULTASI';
+    protected $table = 'rs.RS_KONSULTASI';
 
     /**
      * The primary key associated with the table.
