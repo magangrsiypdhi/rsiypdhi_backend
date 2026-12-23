@@ -81,7 +81,8 @@ Route::prefix('rawat_jalan')->group(function () {
             });
 
             // ASESMEN AWAL
-            Route::prefix('/asesmen_awal')->group(function () {
+           Route::prefix('/asesmen_awal')->group(function () {
+                Route::get('/latest_medis', [AsesmenAwalController::class, 'latestMedisId']);
 
                 // ASESMEN KEPERAWATAN
                 Route::get('/keperawatan', [AsesmenAwalController::class, 'showKeperawatan']);
@@ -107,7 +108,6 @@ Route::prefix('rawat_jalan')->group(function () {
 
                 // ASESMEN PSIKOSOSIAL
                 Route::get('/psikososial', [AsesmenAwalController::class, 'showPsikososial']);
-                Route::post('/psikososial', [AsesmenAwalController::class, 'storePsikososial']);
 
                 // PENGKAJIAN SPIRITUAL
                 Route::get('/spiritual', [AsesmenAwalController::class, 'showSpiritual']);

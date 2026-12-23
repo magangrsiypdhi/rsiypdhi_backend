@@ -20,6 +20,7 @@ class AsesmenAwalController
 
         return trim((string) (
             $request->input('user_id')
+            ?? $request->input('userId')
             ?? data_get($currentUser, 'user_id')
             ?? data_get($currentUser, 'USER_ID')
             ?? data_get($currentUser, 'id')
@@ -28,14 +29,14 @@ class AsesmenAwalController
     }
 
     /**
-     * Normalize medisId / medis_id body keys into a single validated value.
+     * Normalize medis_id / medisId body keys into a single validated value.
      *
-     * @return array{medisId: string, userId: string}
+     * @return array{medis_id: string, user_id: string}
      */
     private function validateMedisIdBody(Request $request): array
     {
         $input = $request->all();
-        $input['medis_id'] = trim((string) ($request->input('medis_id') ?? ''));
+        $input['medis_id'] = trim((string) ($request->input('medis_id') ?? $request->input('medisId') ?? ''));
 
         $validated = Validator::make($input, [
             'medis_id' => ['required', 'string'],
@@ -81,7 +82,10 @@ class AsesmenAwalController
     {
         $context = $this->validateMedisIdBody($request);
 
-        $resikoTinggi = filter_var($request->input('resiko_tinggi') ?? false, FILTER_VALIDATE_BOOLEAN);
+        $resikoTinggi = filter_var(
+            $request->input('resiko_tinggi') ?? $request->input('resikoTinggi') ?? false,
+            FILTER_VALIDATE_BOOLEAN
+        );
 
         $this->asesmenAwalService->saveResikoTinggi(
             (string) $pasien_id,
@@ -97,7 +101,12 @@ class AsesmenAwalController
     {
         $context = $this->validateMedisIdBody($request);
 
-        $tindakan = (string) $request->input('tindakan_keperawatan_mandiri', '');
+        $tindakan = (string) (
+            $request->input('tindakan_keperawatan_mandiri')
+            ?? $request->input('tindakan_mandiri')
+            ?? $request->input('tindakanKeperawatanMandiri')
+            ?? ''
+        );
 
         $this->asesmenAwalService->saveTindakanMandiri(
             (string) $pasien_id,
@@ -243,19 +252,6 @@ class AsesmenAwalController
         return SuccessResponse::make($data, 'get asesmen psikososial successful');
     }
 
-    public function storePsikososial(Request $request, string $pasien_id)
-    {
-        $context = $this->validateMedisIdBody($request);
-
-        $this->asesmenAwalService->savePsikososial(
-            (string) $pasien_id,
-            $context['medis_id'],
-            $request->all(),
-            $context['user_id'],
-        );
-
-        return SuccessResponse::make(null, 'Asesmen psikologis, status psikososial, dan status ekonomi berhasil disimpan.');
-    }
 
     // ASESMEN LANJUTAN (PENCEGAHAN RISIKO JATUH)
 
@@ -272,24 +268,7 @@ class AsesmenAwalController
         return SuccessResponse::make($data, 'get asesmen lanjutan successful');
     }
 
-    public function storeLanjutan(Request $request, string $pasien_id)
-    {
-        $medisId = trim((string) ($request->input('medis_id') ?? ''));
-        $ctx = $this->asesmenAwalService->resolveBannerContext((string) $pasien_id, $medisId);
-
-        if ($ctx['medis_id'] === '') {
-            return ErrorResponse::make(422, 'ID transaksi medis (medisId) wajib diisi.');
-        }
-
-        $this->asesmenAwalService->saveLanjutan(
-            $ctx['pasien_id'],
-            $ctx['medis_id'],
-            $request->all(),
-            $this->resolveUserId($request),
-        );
-
-        return SuccessResponse::make(null, 'Langkah pencegahan risiko jatuh berhasil disimpan.');
-    }
+   
 
     // RISIKO JATUH & SKRINING GIZI
 
@@ -307,19 +286,7 @@ class AsesmenAwalController
         return SuccessResponse::make($data, 'get risiko jatuh gizi successful');
     }
 
-    public function storeRisikoJatuhGizi(Request $request, string $pasien_id)
-    {
-        $context = $this->validateMedisIdBody($request);
-
-        $this->asesmenAwalService->saveRisikoJatuhGizi(
-            (string) $pasien_id,
-            $context['medis_id'],
-            $request->all(),
-            $context['user_id'],
-        );
-
-        return SuccessResponse::make(null, 'Data risiko jatuh, gizi, nyeri, dan edukasi berhasil disimpan.');
-    }
+   
 
     // PENGKAJIAN KEPERAWATAN
 
@@ -375,7 +342,7 @@ class AsesmenAwalController
     public function storePengkajianKeperawatan(Request $request, string $pasien_id)
     {
         $input = $request->all();
-        $input['medis_id'] = trim((string) ($request->input('medis_id') ?? ''));
+        $input['medis_id'] = trim((string) ($request->input('medis_id') ?? $request->input('medisId') ?? ''));
 
         $validated = Validator::make($input, [
             'medis_id' => ['required', 'string'],
@@ -421,22 +388,10 @@ class AsesmenAwalController
         return SuccessResponse::make($data, 'get pengkajian spiritual successful');
     }
 
-    public function storeSpiritual(Request $request, string $pasien_id)
-    {
-        $medisId = trim((string) ($request->input('medis_id') ?? ''));
-        $ctx = $this->asesmenAwalService->resolveBannerContext((string) $pasien_id, $medisId);
+    public function latestMedisId(string $pasien_id)
+{
+    $medisId = $this->asesmenAwalService->getLatestMedisId((string) $pasien_id);
 
-        if ($ctx['medis_id'] === '') {
-            return ErrorResponse::make(422, 'ID transaksi medis (medisId) wajib diisi.');
-        }
-
-        $this->asesmenAwalService->saveSpiritual(
-            $ctx['pasien_id'],
-            $ctx['medis_id'],
-            $request->all(),
-            $this->resolveUserId($request),
-        );
-
-        return SuccessResponse::make(null, 'Pengkajian spiritual berhasil disimpan.');
-    }
+    return SuccessResponse::make(['medis_id' => $medisId], 'get latest medis id successful');
+}
 }
