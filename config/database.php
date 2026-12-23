@@ -122,6 +122,20 @@ return [
             ] : [],
         ],
 
+        'sqlsrv_b' => [
+    'driver' => 'sqlsrv',
+    'host' => env('DB_B_HOST', 'localhost'),
+    'port' => env('DB_B_PORT', '1433'),
+    'database' => env('DB_B_DATABASE'),
+    'username' => env('DB_B_USERNAME'),
+    'password' => env('DB_B_PASSWORD'),
+    'charset' => 'utf8',
+    'prefix' => '',
+    'prefix_indexes' => true,
+    'encrypt' => env('DB_B_ENCRYPT', 'yes'),
+    'trust_server_certificate' => env('DB_B_TRUST_SERVER_CERTIFICATE', 'false'),
+],
+
     ],
 
     /*
