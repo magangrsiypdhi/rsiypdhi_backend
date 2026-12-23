@@ -8,14 +8,26 @@ use App\Rules\HCaptcha;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use PhpParser\Node\Scalar;
 
 class AuthController extends Controller
 {
     public function __construct(
         private readonly AuthService $authService,
     ) {}
+
+    public function getDokter(Request $request)
+    {
+        $validated = Validator::make($request->query(), [
+            "dokter_id" => ['required', 'string']
+        ])->validate();
+
+        $service = $this->authService->getDokter(['dokterId' => $validated['dokter_id']]);
+        return SuccessResponse::make($service['data'], 'get dokter successful');
+    }
 
     public function register(Request $request): SuccessResponse
     {

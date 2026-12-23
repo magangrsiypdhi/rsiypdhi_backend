@@ -24,6 +24,16 @@ class AuthService
         private readonly SdmwsPasswordHasherHelper $passwordHasher,
     ) {}
 
+    public function getDokter(array $params)
+    {
+        $dokterId = $params['dokterId'];
+        $query = DB::table('rs.RS_DOKTER AS A')
+            ->where('A.DR_ID', '=', $dokterId)
+            ->first();
+
+        return ['data' => $query];
+    }
+
     public function register(array $data, ?string $ip = null, ?string $userAgent = null): User
     {
         $passwordHash = $this->passwordHasher->hash($data['password']);
