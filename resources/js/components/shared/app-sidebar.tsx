@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { usePage } from '@inertiajs/react'
 import {
     ChartBarIcon,
     ClipboardListIcon,
@@ -22,19 +22,14 @@ import {
     Sidebar,
     SidebarContent,
     SidebarFooter,
-    SidebarGroup,
-    SidebarGroupContent,
-    SidebarGroupLabel,
     SidebarHeader,
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
     SidebarRail,
 } from '~/components/ui/sidebar'
-import { Skeleton } from '~/components/ui/skeleton'
 import { useTheme } from '~/hooks/use-theme'
-import { requireUserAuth, requireDashboardListMenu } from '~/lib/guards'
-import type { DashboardRsMenu } from '~/lib/types'
+import type { DashboardRsMenu, UserAuth } from '~/lib/types'
 
 const iconByMenuPrefix: Record<string, LucideIcon> = {
     DASH: LayoutDashboardIcon,
@@ -115,52 +110,25 @@ const secondaryItems = [
     },
 ]
 
-function MenuSkeleton() {
-    return (
-        <SidebarGroup>
-            <SidebarGroupLabel className="text-[12px] text-sidebar-foreground">Menu Utama</SidebarGroupLabel>
-            <SidebarGroupContent>
-                <SidebarMenu>
-                    {Array.from({ length: 6 }).map((_, index) => (
-                        <SidebarMenuItem key={index}>
-                            <div className="flex h-8 items-center gap-2 rounded-md px-2">
-                                <Skeleton className="size-4 rounded" />
-                                <Skeleton className="h-3 flex-1" />
-                            </div>
-                        </SidebarMenuItem>
-                    ))}
-                </SidebarMenu>
-            </SidebarGroupContent>
-        </SidebarGroup>
-    )
-}
-
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     const { pathname } = useLocation()
     const { isDark, toggleTheme } = useTheme()
+    const { props: pageProps } = usePage<{
+        auth?: { user?: UserAuth | null }
+        menuItems?: DashboardRsMenu[]
+    }>()
 
-    const {
-        data: menuListData,
-        isLoading,
-        isError,
-    } = useQuery({
-        queryKey: ['dashboard-layout-sidebar'],
-        queryFn: async () => requireDashboardListMenu(),
-    })
-
-    const { data: currentUser } = useQuery({
-        queryKey: ['current-user'],
-        queryFn: async () => await requireUserAuth(),
-    })
+    const menuListData = pageProps.menuItems
+    const currentUser = pageProps.auth?.user
 
     const navItems = useMemo(() => {
-        if (!Array.isArray(menuListData) || isError) return []
+        if (!Array.isArray(menuListData)) return []
         return menuListData.map((menu) => mapMenuToNavItem(menu, pathname))
-    }, [isError, menuListData, pathname])
+    }, [menuListData, pathname])
 
     const navUser = {
         name: currentUser?.user_name || currentUser?.username || 'Pengguna',
-        email: currentUser?.groups[0]?.name || '',
+        email: currentUser?.groups?.[0]?.name || '',
         avatar: '',
     }
 
@@ -182,7 +150,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 </SidebarMenu>
             </SidebarHeader>
             <SidebarContent>
-                {isLoading ? <MenuSkeleton /> : <NavMain items={navItems} />}
+                <NavMain items={navItems} />
                 {/* <NavSecondary items={secondaryItems} className="mt-auto" /> */}
             </SidebarContent>
 

@@ -3,6 +3,7 @@ import type { BagianPengisianId } from '../components/entry-pemeriksaan-leftside
 import Anamnesa from '../tabs/anamnesa/anamnesa'
 import CatatanPentingStatus from '../tabs/catatan-penting-status'
 import DiagnosaProsedur from '../tabs/diagnosa-procedure/diagnosa-procedure'
+import LayananKfr from '../tabs/layanan-kedokteran-fisik-rehab/layanan-kfr'
 import PenunjangHistori from '../tabs/penunjang-history'
 import PermasalahanMedis from '../tabs/permasalahan-medis/permasalahan-medis'
 import ResepObat from '../tabs/resep-obat'
@@ -16,6 +17,7 @@ const VALID_TABS: BagianPengisianId[] = [
     'anamnesa',
     'vital_sign',
     'permasalahan_medis',
+    'layanan_kedokteran',
     'diagnosa_prosedur',
     'resep_obat',
     'tata_laksana',
@@ -43,6 +45,8 @@ function EntryPemeriksaanPage() {
             return <VitalSign />
         case 'permasalahan_medis':
             return <PermasalahanMedis />
+        case 'layanan_kedokteran':
+            return <LayananKfr />
         case 'diagnosa_prosedur':
             return <DiagnosaProsedur />
         case 'resep_obat':

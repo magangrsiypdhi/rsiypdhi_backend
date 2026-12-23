@@ -1,13 +1,10 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { memo, useMemo } from 'react'
-import { useParams, useSearchParams } from '~/lib/router'
+import { usePage } from '@inertiajs/react'
+import { memo } from 'react'
 
 import { Avatar, AvatarFallback, AvatarImage } from '~/components/ui/avatar'
 import { Badge } from '~/components/ui/badge'
 import { ButtonGroup, ButtonGroupText } from '~/components/ui/button-group'
 import { Card, CardContent } from '~/components/ui/card'
-import { api } from '~/lib/axios'
-import { parseCatatanKlinis } from '../../list/components/tables/utils'
 
 type BannerPatient = {
     pasien_id: string
@@ -50,16 +47,6 @@ type BannerResponse = {
     visit: BannerVisit
 }
 
-type BannerListCacheItem = {
-    no_rm?: string
-    pasien_id?: string
-    name?: string
-    address?: string
-    tipe_pasien?: string
-    umur?: string
-    catatan?: string
-}
-
 const SummaryField = memo(function SummaryField({ label, value }: { label: string; value: string }) {
     return (
         <div className="flex items-center justify-between gap-4 whitespace-nowrap">
@@ -70,109 +57,14 @@ const SummaryField = memo(function SummaryField({ label, value }: { label: strin
 })
 
 export const PatientBanner = memo(function PatientBanner() {
-    const params = useParams<{ pasien_id?: string; rmId?: string; pasienId?: string }>()
-    const [searchParams] = useSearchParams()
-    const targetId = params.pasien_id ?? params.rmId ?? params.pasienId
-    const medisId =
-        searchParams.get('trx_id') ?? searchParams.get('medisId') ?? searchParams.get('medis_id') ?? undefined
-    const queryClient = useQueryClient()
+    const { props } = usePage<{ banner?: BannerResponse | null }>()
+    const data = props.banner
 
-    const placeholderData = useMemo<BannerResponse | undefined>(() => {
-        if (!targetId) return undefined
-
-        const cachedLists = queryClient.getQueriesData<{ data?: BannerListCacheItem[] }>({
-            queryKey: ['pasien-list'],
-        })
-
-        for (const [, listResponse] of cachedLists) {
-            const found = listResponse?.data?.find(
-                (item) => String(item.no_rm) === targetId || String(item.pasien_id) === targetId,
-            )
-            if (found) {
-                const alergiText = parseCatatanKlinis(found.catatan)?.teks.replace(/^Alergi:\s*/i, '')
-                const insurance =
-                    String(found.tipe_pasien ?? 'Umum').toUpperCase() === 'BPJS'
-                        ? 'BPJS'
-                        : String(found.tipe_pasien ?? 'Umum')
-
-                return {
-                    patient: {
-                        pasien_id: String(found.pasien_id ?? targetId),
-                        name: String(found.name ?? 'Memuat...'),
-                        rm_number: String(found.no_rm ?? targetId),
-                        address: String(found.address ?? '...'),
-                        religion: '...',
-                        weight_kg: 0,
-                        height_cm: 0,
-                        insurance,
-                        birth_date: '...',
-                        age: String(found.umur ?? '0 th'),
-                        age_years: null,
-                        gender: '...',
-                        allergies: alergiText ? [alergiText] : [],
-                        avatar_url: '',
-                        occupation: '...',
-                        card_no: '',
-                        status: 'Aktif',
-                    },
-                    visit: {
-                        type: 'Rawat Jalan',
-                        category: 'Umum',
-                        unit: '_',
-                        poli_id: '',
-                        poli_name: '',
-                        dr_id: '',
-                        transaction_no: '-',
-                        no_sep: '-',
-                        date: '_',
-                        doctor: '_',
-                        is_hd: false,
-                        jenis_gizi: 'dewasa',
-                        jenis_risiko_jatuh: 'dewasa',
-                    },
-                }
-            }
-        }
-        return undefined
-    }, [queryClient, targetId])
-
-    const { data, isLoading, isError, error } = useQuery({
-        queryKey: ['banner-pasien', targetId, medisId],
-        enabled: Boolean(targetId),
-        placeholderData,
-        staleTime: 5 * 60_000,
-        gcTime: 15 * 60_000,
-        refetchOnWindowFocus: false,
-        queryFn: async ({ signal }) => {
-            const response = await api.get<BannerResponse>(`/api/rawat_jalan/pasien/${targetId}/banner`, {
-                params: medisId ? { medis_id: medisId } : undefined,
-                signal,
-            })
-
-            return response.data
-        },
-    })
-
-    if (!targetId) {
+    if (!data?.patient) {
         return (
             <Card className="gap-0 border-destructive/40 bg-destructive/5 py-3 shadow-none">
                 <CardContent className="px-3 text-xs text-destructive">
-                    Parameter ID pasien tidak ditemukan pada URL route.
-                </CardContent>
-            </Card>
-        )
-    }
-
-    if (isLoading && !data) {
-        return <div className="h-22 animate-pulse rounded-xl border bg-muted/40" />
-    }
-
-    if ((isError && !data) || !data?.patient) {
-        return (
-            <Card className="gap-0 border-destructive/40 bg-destructive/5 py-3 shadow-none">
-                <CardContent className="px-3 text-xs text-destructive">
-                    Gagal memuat data identitas pasien
-                    {error instanceof Error ? `: ${error.message}` : '.'}
+                    Data identitas pasien tidak ditemukan.
                 </CardContent>
             </Card>
         )

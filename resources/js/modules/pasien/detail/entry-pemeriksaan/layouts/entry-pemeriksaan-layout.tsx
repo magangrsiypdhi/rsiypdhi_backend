@@ -1,10 +1,7 @@
 import { useEffect, type ReactNode } from 'react'
 import { ScrollArea } from '~/components/ui/scroll-area'
 import { useReduceQueryParams } from '~/lib/use-reduce-query-params'
-import EntryPemeriksaanLeftside, {
-    initialPemeriksaanState,
-    type BagianPengisianId,
-} from '../components/entry-pemeriksaan-leftside'
+import EntryPemeriksaanLeftside, { initialPemeriksaanState, type BagianPengisianId } from '../components/entry-pemeriksaan-leftside'
 
 const DEFAULT_TAB: BagianPengisianId = 'anamnesa'
 
@@ -12,10 +9,12 @@ function EntryPemeriksaanLayout({ children }: { children: ReactNode }) {
     const { searchParams, setSearchParams } = useReduceQueryParams()
 
     useEffect(() => {
-        setSearchParams((old) => ({
-            ...Object.fromEntries(old),
-            tab: DEFAULT_TAB,
-        }))
+        if (!searchParams.get('tab')) {
+            setSearchParams((old) => ({
+                ...Object.fromEntries(old),
+                tab: DEFAULT_TAB,
+            }))
+        }
     }, [])
 
     return (

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { router, usePage } from '@inertiajs/react'
 import { ClipboardCheck, Plus, Target, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useParams, useSearchParams } from '~/lib/router'
@@ -11,66 +11,26 @@ import { Separator } from '~/components/ui/separator'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/components/ui/table'
 import { Textarea } from '~/components/ui/textarea'
 import { toast } from '~/components/ui/toast'
-import { api } from '~/lib/axios'
-import type { AddPermasalahanMedisPayload, DeletePermasalahanMedisPayload, GetPermasalahanMedisResponse } from './types'
+import type { GetPermasalahanMedisResponse } from './types'
 
 export default function PermasalahanMedis() {
     const { pasien_id } = useParams()
     const [s] = useSearchParams()
-    const queryClient = useQueryClient()
+    const { props } = usePage<{
+        pasien_id?: string
+        trx_id?: string
+        masalahMedis?: GetPermasalahanMedisResponse
+    }>()
 
-    // _HARDCODED fallback
-    const pasienId = pasien_id ?? '041100002794'
-    const trxId = s.get('trx_id') ?? '051000006514201311182042'
+    const pasienId = props.pasien_id ?? pasien_id ?? ''
+    const trxId = s.get('trx_id') ?? props.trx_id ?? ''
 
     const [namaMasalah, setNamaMasalah] = useState('')
     const [sasaran, setSasaran] = useState('')
+    const [isAdding, setIsAdding] = useState(false)
     const [deletingId, setDeletingId] = useState<number | null>(null)
 
-    const { data, isPending, isError } = useQuery({
-        queryKey: ['get-permasalahan-medis', pasienId, trxId],
-        queryFn: async () => {
-            const response = await api.get<GetPermasalahanMedisResponse>(`/api/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/permasalahan_medis`, {
-                params: { trx_id: trxId },
-            })
-
-            return response.data
-        },
-    })
-
-    const { mutateAsync: addMasalah, isPending: isAdding } = useMutation({
-        mutationKey: ['add-permasalahan-medis', pasienId, trxId],
-        mutationFn: async (payload: AddPermasalahanMedisPayload) => {
-            const response = await api.post(`/api/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/permasalahan_medis`, payload, {
-                params: { trx_id: trxId },
-            })
-
-            return response.data
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({
-                queryKey: ['get-permasalahan-medis', pasienId, trxId],
-            })
-        },
-    })
-
-    const { mutateAsync: deleteMasalah } = useMutation({
-        mutationKey: ['delete-permasalahan-medis', pasienId, trxId],
-        mutationFn: async (payload: DeletePermasalahanMedisPayload) => {
-            const response = await api.post(`/api/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/permasalahan_medis/delete`, payload, {
-                params: { trx_id: trxId },
-            })
-
-            return response.data
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({
-                queryKey: ['get-permasalahan-medis', pasienId, trxId],
-            })
-        },
-    })
-
-    const handleTambah = async () => {
+    const handleTambah = () => {
         if (!namaMasalah.trim()) {
             toast.add({
                 type: 'error',
@@ -80,60 +40,67 @@ export default function PermasalahanMedis() {
             return
         }
 
-        try {
-            await addMasalah({
+        router.post(
+            `/dashboard/pasien/${pasienId}/entry_pemeriksaan/permasalahan_medis?trx_id=${encodeURIComponent(trxId)}`,
+            {
                 nama_masalah: namaMasalah.trim(),
                 sasaran: sasaran.trim(),
-            })
-
-            setNamaMasalah('')
-            setSasaran('')
-
-            toast.add({
-                type: 'success',
-                description: 'Berhasil menambahkan permasalahan medis',
-            })
-        } catch {
-            toast.add({
-                type: 'error',
-                description: 'Gagal menambahkan permasalahan medis',
-            })
-        }
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                only: ['masalahMedis', 'flash'],
+                onStart: () => setIsAdding(true),
+                onFinish: () => setIsAdding(false),
+                onSuccess: () => {
+                    setNamaMasalah('')
+                    setSasaran('')
+                    toast.add({
+                        type: 'success',
+                        description: 'Berhasil menambahkan permasalahan medis',
+                    })
+                },
+                onError: () => {
+                    toast.add({
+                        type: 'error',
+                        description: 'Gagal menambahkan permasalahan medis',
+                    })
+                },
+            },
+        )
     }
 
-    const handleHapus = async (id: number) => {
-        setDeletingId(id)
-
-        try {
-            await deleteMasalah({
+    const handleHapus = (id: number) => {
+        router.post(
+            `/dashboard/pasien/${pasienId}/entry_pemeriksaan/permasalahan_medis/delete`,
+            {
                 trx_id: trxId,
                 id,
-            })
-
-            toast.add({
-                type: 'success',
-                description: 'Berhasil menghapus permasalahan medis',
-            })
-        } catch {
-            toast.add({
-                type: 'error',
-                description: 'Gagal menghapus permasalahan medis',
-            })
-        } finally {
-            setDeletingId(null)
-        }
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                only: ['masalahMedis', 'flash'],
+                onStart: () => setDeletingId(id),
+                onFinish: () => setDeletingId(null),
+                onSuccess: () => {
+                    toast.add({
+                        type: 'success',
+                        description: 'Berhasil menghapus permasalahan medis',
+                    })
+                },
+                onError: () => {
+                    toast.add({
+                        type: 'error',
+                        description: 'Gagal menghapus permasalahan medis',
+                    })
+                },
+            },
+        )
     }
 
-    if (isPending) {
-        return <div className="p-4 text-xs text-muted-foreground">Memuat data permasalahan medis...</div>
-    }
-
-    if (isError) {
-        return <div className="p-4 text-xs text-destructive">Gagal memuat data permasalahan medis.</div>
-    }
-
-    const items = data?.items ?? []
-    const tolakUkur = data?.summary?.tolak_ukur ?? ''
+    const items = props.masalahMedis?.items ?? []
+    const tolakUkur = props.masalahMedis?.summary?.tolak_ukur ?? ''
 
     return (
         <div className="space-y-3 p-px text-xs">

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { router, usePage } from '@inertiajs/react'
 import { format } from 'date-fns'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Fragment, useEffect, useState } from 'react'
@@ -12,18 +12,17 @@ import { Input } from '~/components/ui/input'
 import { Item, ItemContent, ItemDescription, ItemGroup, ItemSeparator, ItemTitle } from '~/components/ui/item'
 import { ScrollArea } from '~/components/ui/scroll-area'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/components/ui/select'
-import { api } from '~/lib/axios'
 import type { UserAuth } from '~/lib/types'
 import { cn } from '~/lib/utils'
 import { legend, stripe } from './consts'
 import RenderDialogDocument from './dialog-document'
-import { RiwayatKunjunganLoadingSkeleton } from './loading-skeleton'
+import { RiwayatKunjunganSkeleton } from '~/components/loading-skeletons'
 import RenderRiwayatPasienDetail from './riwayat-kunjungan-detail'
 import type { RiwayatKunjunganItem } from './types'
 
 const PER_PAGE_OPTIONS = [10, 20, 50, 100]
 
-type Meta = { total?: number; last_page?: number }
+type Meta = { total?: number; last_page?: number; page?: number; per_page?: number }
 
 type RiwayatKunjunganProps = {
     pasienId: string
@@ -31,33 +30,41 @@ type RiwayatKunjunganProps = {
 }
 
 export function RiwayatKunjungan({ pasienId, userAuth }: RiwayatKunjunganProps) {
+    const { props } = usePage<{
+        riwayatKunjungan?: {
+            data: RiwayatKunjunganItem[]
+            meta?: Meta
+        }
+    }>()
+
     const [onlyMine, setOnlyMine] = useState(false)
-    const [page, setPage] = useState(1)
-    const [perPage, setPerPage] = useState(10)
+    const [page, setPage] = useState(Number(props.riwayatKunjungan?.meta?.page ?? 1))
+    const [perPage, setPerPage] = useState(Number(props.riwayatKunjungan?.meta?.per_page ?? 10))
+    const [isFetching, setIsFetching] = useState(false)
 
-    useEffect(() => {
-        setPage(1)
-    }, [pasienId])
+    function reloadRiwayat(next: { onlyMine?: boolean; page?: number; perPage?: number }) {
+        const nextOnlyMine = next.onlyMine ?? onlyMine
+        const nextPage = next.page ?? page
+        const nextPerPage = next.perPage ?? perPage
 
-    const drId = onlyMine ? userAuth.dr_id : ''
+        setOnlyMine(nextOnlyMine)
+        setPage(nextPage)
+        setPerPage(nextPerPage)
 
-    const { data, isLoading, isError, isFetching, refetch } = useQuery({
-        queryKey: ['riwayat-kunjungan-pasien', pasienId, drId, page, perPage],
-        queryFn: async () => {
-            const response = await api.get(`/api/rawat_jalan/pasien/${pasienId}/rekam_medis/riwayat_kunjungan`, {
-                params: { dr_id: drId, page, per_page: perPage },
-            })
-            return {
-                items: (response.data ?? []) as RiwayatKunjunganItem[],
-                meta: (response as unknown as { meta?: Meta }).meta,
-            }
-        },
-        // data lama hanya ditahan untuk pasien yang sama
-        placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[1] === pasienId ? previous : undefined),
-    })
+        router.reload({
+            data: {
+                dr_id: nextOnlyMine ? userAuth.dr_id ?? '' : '',
+                page: nextPage,
+                per_page: nextPerPage,
+            },
+            only: ['riwayatKunjungan'],
+            onStart: () => setIsFetching(true),
+            onFinish: () => setIsFetching(false),
+        })
+    }
 
-    const items = data?.items ?? []
-    const lastPage = data?.meta?.last_page
+    const items = props.riwayatKunjungan?.data ?? []
+    const lastPage = props.riwayatKunjungan?.meta?.last_page
     const canNext = lastPage ? page < lastPage : items.length === perPage
 
     return (
@@ -70,8 +77,7 @@ export function RiwayatKunjungan({ pasienId, userAuth }: RiwayatKunjunganProps) 
                         id="dokter-saya"
                         checked={onlyMine}
                         onCheckedChange={(v) => {
-                            setOnlyMine(v === true)
-                            setPage(1)
+                            reloadRiwayat({ onlyMine: v === true, page: 1 })
                         }}
                         className="cursor-pointer"
                     />
@@ -95,16 +101,9 @@ export function RiwayatKunjungan({ pasienId, userAuth }: RiwayatKunjunganProps) 
                 <span>Rawat</span>
             </div>
 
-            {isLoading || isFetching ? (
+            {isFetching && items.length === 0 ? (
                 <div className="min-h-0 flex-1 px-2 py-1">
-                    <RiwayatKunjunganLoadingSkeleton />
-                </div>
-            ) : isError ? (
-                <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 px-3 text-xs text-muted-foreground">
-                    <p>Riwayat kunjungan gagal dimuat.</p>
-                    <Button type="button" variant="outline" size="sm" onClick={() => refetch()}>
-                        Coba lagi
-                    </Button>
+                    <RiwayatKunjunganSkeleton />
                 </div>
             ) : (
                 <ScrollArea key={`${pasienId}-${page}`} className={cn('min-h-0 flex-1 transition-opacity', isFetching && 'opacity-60')}>
@@ -169,13 +168,10 @@ export function RiwayatKunjungan({ pasienId, userAuth }: RiwayatKunjunganProps) 
                 page={page}
                 perPage={perPage}
                 lastPage={lastPage}
-                total={data?.meta?.total}
+                total={props.riwayatKunjungan?.meta?.total}
                 canNext={canNext}
-                onPageChange={setPage}
-                onPerPageChange={(size) => {
-                    setPerPage(size)
-                    setPage(1)
-                }}
+                onPageChange={(nextPage) => reloadRiwayat({ page: nextPage })}
+                onPerPageChange={(size) => reloadRiwayat({ perPage: size, page: 1 })}
             />
         </Card>
     )

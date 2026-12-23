@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { router, usePage } from '@inertiajs/react'
 import { ClipboardCheck, Download, Plus, Trash2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from '~/components/ui/button'
@@ -8,7 +8,6 @@ import { Label } from '~/components/ui/label'
 import { Tabs, TabsList, TabsTrigger } from '~/components/ui/tabs'
 import { Textarea } from '~/components/ui/textarea'
 import { toast } from '~/components/ui/toast'
-import { api } from '~/lib/axios'
 import type {
     PengkajianKeperawatanLatestResponse,
     PengkajianKeperawatanResponse,
@@ -57,26 +56,22 @@ export function PengkajianKeperawatanSection({
     drId = '',
     registerGetter,
 }: PengkajianKeperawatanSectionProps) {
+    const { props } = usePage<{ pengkajianKeperawatan?: PengkajianKeperawatanResponse | null }>()
+    const data = props.pengkajianKeperawatan
+    const [isFetching, setIsFetching] = useState(false)
     const [pengkajian, setPengkajian] = useState<PengkajianKeperawatanState>(INITIAL_PENGKAJIAN)
 
     useEffect(() => {
         registerGetter?.(() => pengkajian)
     }, [pengkajian, registerGetter])
 
-    const { data, isFetching, refetch } = useQuery({
-        queryKey: ['pengkajian-keperawatan', pasienId, medisId],
-        enabled: Boolean(pasienId && medisId),
-        staleTime: 60_000,
-        refetchOnWindowFocus: false,
-        queryFn: async ({ signal }) => {
-            const response = await api.get<PengkajianKeperawatanResponse>(
-                `/api/rawat_jalan/pasien/${pasienId}/asesmen_awal/pengkajian_keperawatan`,
-                { params: { medis_id: medisId }, signal },
-            )
-
-            return response.data
-        },
-    })
+    const refetch = () => {
+        router.reload({
+            only: ['pengkajianKeperawatan'],
+            onStart: () => setIsFetching(true),
+            onFinish: () => setIsFetching(false),
+        })
+    }
 
     useEffect(() => {
         if (!data) return
@@ -96,7 +91,7 @@ export function PengkajianKeperawatanSection({
         }))
     }, [data])
 
-    async function handleTarikSubjektifTerakhir() {
+    function handleTarikSubjektifTerakhir() {
         if (!pasienId || !medisId) return
 
         if (!drId.trim()) {
@@ -105,27 +100,33 @@ export function PengkajianKeperawatanSection({
             return
         }
 
-        try {
-            const response = await api.get<PengkajianKeperawatanLatestResponse>(
-                `/api/rawat_jalan/pasien/${pasienId}/asesmen_awal/pengkajian_keperawatan/latest`,
-                { params: { dr_id: drId, exclude_medis_id: medisId } },
-            )
-            const latest = response.data
-            if (!latest) return
+        router.reload({
+            data: {
+                latest_dr_id: drId,
+                exclude_medis_id: medisId,
+            },
+            only: ['latestSubjektif'],
+            onStart: () => setIsFetching(true),
+            onFinish: () => setIsFetching(false),
+            onSuccess: (page) => {
+                const latest = (page.props as { latestSubjektif?: PengkajianKeperawatanLatestResponse | null }).latestSubjektif
+                if (!latest) return
 
-            setPengkajian((prev) => ({
-                ...prev,
-                keluhanUtama: latest.keluhan_utama || prev.keluhanUtama,
-                riwayatSekarang: latest.rps || prev.riwayatSekarang,
-                rpdList: latest.rpd_list?.length ? latest.rpd_list : prev.rpdList,
-                rpkList: latest.rpk_list?.length ? latest.rpk_list : prev.rpkList,
-                informasiLain: latest.informasi_lain || prev.informasiLain,
-            }))
+                setPengkajian((prev) => ({
+                    ...prev,
+                    keluhanUtama: latest.keluhan_utama || prev.keluhanUtama,
+                    riwayatSekarang: latest.rps || prev.riwayatSekarang,
+                    rpdList: latest.rpd_list?.length ? latest.rpd_list : prev.rpdList,
+                    rpkList: latest.rpk_list?.length ? latest.rpk_list : prev.rpkList,
+                    informasiLain: latest.informasi_lain || prev.informasiLain,
+                }))
 
-            toast.add({ type: 'success', description: 'Subjektif terakhir berhasil ditarik.' })
-        } catch {
-            toast.add({ type: 'error', description: 'Gagal menarik subjektif terakhir.' })
-        }
+                toast.add({ type: 'success', description: 'Subjektif terakhir berhasil ditarik.' })
+            },
+            onError: () => {
+                toast.add({ type: 'error', description: 'Gagal menarik subjektif terakhir.' })
+            },
+        })
     }
 
     function handleSimpanRpd() {

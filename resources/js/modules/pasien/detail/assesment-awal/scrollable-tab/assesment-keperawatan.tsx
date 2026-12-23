@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { router, usePage } from '@inertiajs/react'
 import { Pill, Plus, Trash2, X } from 'lucide-react'
 import { type Dispatch, type ReactNode, type SetStateAction, useCallback, useEffect, useRef, useState } from 'react'
 import { useInView } from 'react-intersection-observer'
@@ -10,7 +10,7 @@ import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/components/ui/table'
 import { toast } from '~/components/ui/toast'
-import { api } from '~/lib/axios'
+import type { UserAuth } from '~/lib/types'
 import { AsesmenLanjutanSection } from './asesmen-lanjutan-tab'
 import { AsesmenPsikologisSection } from './asesmen-psikologis-tab'
 import { PengkajianKeperawatanSection } from './pengkajian-keperawatan-tab'
@@ -91,13 +91,23 @@ export default function AssesmentKeperawatan({
     onRegisterSave,
     onSavingChange,
 }: AssesmentKeperawatanTabProps = {}) {
-    const queryClient = useQueryClient()
-    const { pasien_id: pasienId = '' } = useParams<{ pasien_id: string }>()
+    const { pasien_id: paramPasienId = '' } = useParams<{ pasien_id: string }>()
     const [sp] = useSearchParams()
+    const { props } = usePage<{
+        auth: { user: UserAuth }
+        pasien_id?: string
+        medis_id?: string
+        banner?: { visit?: { poli_id?: string; is_hd?: boolean } } | null
+        keperawatan?: AsesmenKeperawatanResponse | null
+        pengkajianKeperawatan?: PengkajianKeperawatanResponse | null
+        risikoJatuhGizi?: RisikoJatuhGiziResponse | null
+        masterObat?: MasterObatItem[]
+    }>()
 
-    const medisId = sp.get('trx_id') ?? sp.get('medisId') ?? sp.get('medis_id') ?? ''
-    const drId = sp.get('dr_id') ?? ''
-    const poliId = (sp.get('poli-id') ?? 'non-hd') as PoliId
+    const pasienId = props.pasien_id ?? paramPasienId
+    const medisId = sp.get('trx_id') ?? sp.get('medisId') ?? sp.get('medis_id') ?? props.medis_id ?? ''
+    const drId = sp.get('dr_id') ?? props.auth.user.dr_id ?? ''
+    const poliId = (sp.get('poli-id') ?? (props.banner?.visit?.is_hd ? 'hd' : 'non-hd')) as PoliId
     const isHd = poliId === 'hd'
     const umur = cekUmurPasienEnums(sp.get('umur'))
 
@@ -118,6 +128,10 @@ export default function AssesmentKeperawatan({
     const [debouncedKeywordObat, setDebouncedKeywordObat] = useState('')
     const [dosisObat, setDosisObat] = useState('')
     const [penggunaanTerakhir, setPenggunaanTerakhir] = useState('')
+    const [isSavingResikoTinggi, setIsSavingResikoTinggi] = useState(false)
+    const [isAddingRekonsiliasi, setIsAddingRekonsiliasi] = useState(false)
+    const [isDeletingRekonsiliasi, setIsDeletingRekonsiliasi] = useState(false)
+    const [isSavingAll, setIsSavingAll] = useState(false)
 
     const pengkajianGetterRef = useRef<(() => PengkajianKeperawatanState) | null>(null)
     const risikoGetterRef = useRef<(() => RisikoJatuhSectionOutput) | null>(null)
@@ -141,20 +155,7 @@ export default function AssesmentKeperawatan({
         tindakanGetterRef.current = getter
     }, [])
 
-    const { data: asesmenData } = useQuery({
-        queryKey: ['asesmen-keperawatan', pasienId, medisId],
-        enabled: Boolean(pasienId && medisId),
-        staleTime: 60_000,
-        refetchOnWindowFocus: false,
-        queryFn: async ({ signal }) => {
-            const response = await api.get<AsesmenKeperawatanResponse>(`/api/rawat_jalan/pasien/${pasienId}/asesmen_awal/keperawatan`, {
-                params: { medis_id: medisId },
-                signal,
-            })
-
-            return response.data
-        },
-    })
+    const asesmenData = props.keperawatan
 
     useEffect(() => {
         if (!asesmenData) return
@@ -171,230 +172,257 @@ export default function AssesmentKeperawatan({
         return () => clearTimeout(timer)
     }, [keywordObat])
 
-    const { data: masterObatList = [], isFetching: isFetchingObat } = useQuery({
-        queryKey: ['master-obat-keperawatan', debouncedKeywordObat],
-        enabled: Boolean(pasienId) && isRekonsiliasiOpen && debouncedKeywordObat.length > 0,
-        staleTime: 60_000,
-        refetchOnWindowFocus: false,
-        queryFn: async ({ signal }) => {
-            const response = await api.get<MasterObatItem[]>(`/api/rawat_jalan/pasien/${pasienId}/asesmen_awal/keperawatan/obat/master`, {
-                params: { q: debouncedKeywordObat },
-                signal,
-            })
+    const [isFetchingObat, setIsFetchingObat] = useState(false)
 
-            return Array.isArray(response.data) ? response.data : []
-        },
-    })
+    useEffect(() => {
+        if (!pasienId || !isRekonsiliasiOpen || debouncedKeywordObat.length === 0) return
 
-    const saveResikoTinggiMutation = useMutation({
-        mutationFn: async (checked: boolean) => {
+        router.reload({
+            data: { obat_q: debouncedKeywordObat },
+            only: ['masterObat'],
+            onStart: () => setIsFetchingObat(true),
+            onFinish: () => setIsFetchingObat(false),
+        })
+    }, [pasienId, isRekonsiliasiOpen, debouncedKeywordObat])
+
+    const masterObatList = debouncedKeywordObat.length > 0 ? (props.masterObat ?? []) : []
+
+    const saveResikoTinggiMutation = {
+        isPending: isSavingResikoTinggi,
+        mutate: (checked: boolean) => {
             if (!pasienId || !medisId) return
 
-            await api.post(`/api/rawat_jalan/pasien/${pasienId}/asesmen_awal/keperawatan/resiko_tinggi`, {
-                medis_id: medisId,
-                resiko_tinggi: checked,
-            })
+            router.post(
+                `/dashboard/pasien/${pasienId}/asesmen_awal/keperawatan/resiko_tinggi`,
+                {
+                    medis_id: medisId,
+                    resiko_tinggi: checked,
+                },
+                {
+                    preserveScroll: true,
+                    preserveState: true,
+                    only: ['keperawatan', 'risikoJatuhGizi', 'flash'],
+                    onStart: () => setIsSavingResikoTinggi(true),
+                    onFinish: () => setIsSavingResikoTinggi(false),
+                },
+            )
         },
-        onSuccess: () => {
-            void queryClient.invalidateQueries({ queryKey: ['asesmen-keperawatan', pasienId, medisId] })
-            void queryClient.invalidateQueries({ queryKey: ['risiko-jatuh-gizi', pasienId, medisId] })
-        },
-    })
+    }
 
-    const addRekonsiliasiMutation = useMutation({
-        mutationFn: async () => {
+    const addRekonsiliasiMutation = {
+        isPending: isAddingRekonsiliasi,
+        mutate: () => {
             if (!pasienId || !medisId || !namaObat.trim()) {
-                throw new Error('Nama obat wajib diisi.')
+                toast.add({ type: 'error', description: 'Nama obat wajib diisi.' })
+                return
             }
 
-            await api.post(`/api/rawat_jalan/pasien/${pasienId}/asesmen_awal/keperawatan/obat`, {
-                medis_id: medisId,
-                nama_obat: namaObat.trim(),
-                dosis: dosisObat.trim(),
-                penggunaan_terakhir: penggunaanTerakhir.trim(),
-            })
+            router.post(
+                `/dashboard/pasien/${pasienId}/asesmen_awal/keperawatan/obat`,
+                {
+                    medis_id: medisId,
+                    nama_obat: namaObat.trim(),
+                    dosis: dosisObat.trim(),
+                    penggunaan_terakhir: penggunaanTerakhir.trim(),
+                },
+                {
+                    preserveScroll: true,
+                    preserveState: true,
+                    only: ['keperawatan', 'flash'],
+                    onStart: () => setIsAddingRekonsiliasi(true),
+                    onFinish: () => setIsAddingRekonsiliasi(false),
+                    onSuccess: () => {
+                        setNamaObat('')
+                        setDosisObat('')
+                        setPenggunaanTerakhir('')
+                        setKeywordObat('')
+                        toast.add({ type: 'success', description: 'Obat rekonsiliasi berhasil ditambahkan.' })
+                    },
+                    onError: () => {
+                        toast.add({ type: 'error', description: 'Gagal menambahkan obat rekonsiliasi.' })
+                    },
+                },
+            )
         },
-        onSuccess: () => {
-            setNamaObat('')
-            setDosisObat('')
-            setPenggunaanTerakhir('')
-            setKeywordObat('')
-            void queryClient.invalidateQueries({ queryKey: ['asesmen-keperawatan', pasienId, medisId] })
-            toast.add({ type: 'success', description: 'Obat rekonsiliasi berhasil ditambahkan.' })
-        },
-        onError: (error: unknown) => {
-            const message =
-                (error as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-                (error instanceof Error ? error.message : 'Gagal menambahkan obat rekonsiliasi.')
-            toast.add({ type: 'error', description: message })
-        },
-    })
+    }
 
-    const deleteRekonsiliasiMutation = useMutation({
-        mutationFn: async (idObat: number) => {
+    const deleteRekonsiliasiMutation = {
+        isPending: isDeletingRekonsiliasi,
+        mutate: (idObat: number) => {
             if (!pasienId || !medisId) return
 
-            await api.post(`/api/rawat_jalan/pasien/${pasienId}/asesmen_awal/keperawatan/obat/delete`, {
-                medis_id: medisId,
-                id_obat: idObat,
-            })
+            router.post(
+                `/dashboard/pasien/${pasienId}/asesmen_awal/keperawatan/obat/delete`,
+                {
+                    medis_id: medisId,
+                    id_obat: idObat,
+                },
+                {
+                    preserveScroll: true,
+                    preserveState: true,
+                    only: ['keperawatan', 'flash'],
+                    onStart: () => setIsDeletingRekonsiliasi(true),
+                    onFinish: () => setIsDeletingRekonsiliasi(false),
+                    onSuccess: () => {
+                        toast.add({ type: 'success', description: 'Obat rekonsiliasi berhasil dihapus.' })
+                    },
+                    onError: () => {
+                        toast.add({ type: 'error', description: 'Gagal menghapus obat rekonsiliasi.' })
+                    },
+                },
+            )
         },
-        onSuccess: () => {
-            void queryClient.invalidateQueries({ queryKey: ['asesmen-keperawatan', pasienId, medisId] })
-            toast.add({ type: 'success', description: 'Obat rekonsiliasi berhasil dihapus.' })
-        },
-        onError: (error: unknown) => {
-            const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Gagal menghapus obat rekonsiliasi.'
-            toast.add({ type: 'error', description: message })
-        },
-    })
+    }
 
-    const saveAllMutation = useMutation({
-        mutationFn: async () => {
+    const saveAllMutation = {
+        isPending: isSavingAll,
+        mutate: () => {
             if (!pasienId || !medisId) {
-                throw new Error('ID pasien atau medis belum tersedia.')
+                toast.add({ type: 'error', description: 'ID pasien atau medis belum tersedia.' })
+                return
             }
 
-            const pengkajian = getRegisteredState(pengkajianGetterRef.current, 'pengkajian keperawatan')
-            const risiko = getRegisteredState(risikoGetterRef.current, 'risiko jatuh dan gizi')
-            const psikososial = getRegisteredState(psikososialGetterRef.current, 'asesmen psikologis')
-            const spiritual = getRegisteredState(spiritualGetterRef.current, 'pengkajian spiritual')
-            const tindakanMandiri = getRegisteredState(tindakanGetterRef.current, 'tindakan mandiri')
+            let pengkajian: PengkajianKeperawatanState
+            let risiko: RisikoJatuhSectionOutput
+            let psikososial: PsikososialState
+            let spiritual: SpiritualState
+            let tindakanMandiri: string
 
-            let pengkajianCached = queryClient.getQueryData<PengkajianKeperawatanResponse>(['pengkajian-keperawatan', pasienId, medisId])
-            if (!pengkajianCached) {
-                try {
-                    await queryClient.refetchQueries({
-                        queryKey: ['pengkajian-keperawatan', pasienId, medisId],
-                        exact: true,
-                    })
-                    pengkajianCached = queryClient.getQueryData<PengkajianKeperawatanResponse>(['pengkajian-keperawatan', pasienId, medisId])
-                } catch {
-                    pengkajianCached = undefined
-                }
+            try {
+                pengkajian = getRegisteredState(pengkajianGetterRef.current, 'pengkajian keperawatan')
+                risiko = getRegisteredState(risikoGetterRef.current, 'risiko jatuh dan gizi')
+                psikososial = getRegisteredState(psikososialGetterRef.current, 'asesmen psikologis')
+                spiritual = getRegisteredState(spiritualGetterRef.current, 'pengkajian spiritual')
+                tindakanMandiri = getRegisteredState(tindakanGetterRef.current, 'tindakan mandiri')
+            } catch (err) {
+                toast.add({
+                    type: 'error',
+                    description: err instanceof Error ? err.message : 'Form belum siap.',
+                })
+                return
             }
 
-            const risikoCached = queryClient.getQueryData<RisikoJatuhGiziResponse>(['risiko-jatuh-gizi', pasienId, medisId])
+            const pengkajianCached = props.pengkajianKeperawatan
+            const risikoCached = props.risikoJatuhGizi
 
-            await api.post(`/api/rawat_jalan/pasien/${pasienId}/asesmen_awal/keperawatan`, {
-                medis_id: medisId,
-                resiko_tinggi: resikoTinggi,
-                tindakan_mandiri: tindakanMandiri,
-                ...(isHd && risiko.asesmenHd ? { asesmen_hd: risiko.asesmenHd } : {}),
-                pengkajian_keperawatan: {
-                    keluhan_utama: pengkajian.keluhanUtama,
-                    riwayat_sekarang: pengkajian.riwayatSekarang,
-                    rpd_list: pengkajian.rpdList,
-                    rpk_list: pengkajian.rpkList,
-                    informasi_lain: pengkajian.informasiLain,
-                    alergi: buildAlergiText(pengkajian.alergiList),
-                    metode_anamnesa: pengkajian.metodeAnamnesa,
-                    sumber_anamnesa: pengkajian.sumberAnamnesa,
-                    alat_bantu: pengkajian.alatBantu,
-                    cacat_adl: pengkajian.cacatAdl,
-                    cacat_adl_keterangan: pengkajian.cacatAdlKeterangan,
-                    ...(pengkajianCached?.vital_sign ? { vital_sign: pengkajianCached.vital_sign } : {}),
-                },
-                risiko_jatuh_gizi: {
-                    risiko_jatuh: {
-                        pegang_penopang: risiko.risikoJatuh.pegangPenopang,
-                        berjalan_tidak_seimbang: risiko.risikoJatuh.berjalanTidakSeimbang,
-                        humpty_dumpty_score: risiko.risikoJatuh.humptyDumptyScore,
-                        ...(risikoCached?.risiko_jatuh?.jenis ? { jenis: risikoCached.risiko_jatuh.jenis } : {}),
-                        ...(risikoCached?.risiko_jatuh?.nilai ? { nilai: risikoCached.risiko_jatuh.nilai } : {}),
-                        ...(risikoCached?.risiko_jatuh?.keterangan ? { keterangan: risikoCached.risiko_jatuh.keterangan } : {}),
-                        tindakan: risiko.risikoJatuh.langkahPencegahan,
+            router.post(
+                `/dashboard/pasien/${pasienId}/asesmen_awal/keperawatan`,
+                {
+                    medis_id: medisId,
+                    resiko_tinggi: resikoTinggi,
+                    tindakan_mandiri: tindakanMandiri,
+                    ...(isHd && risiko.asesmenHd ? { asesmen_hd: risiko.asesmenHd } : {}),
+                    pengkajian_keperawatan: {
+                        keluhan_utama: pengkajian.keluhanUtama,
+                        riwayat_sekarang: pengkajian.riwayatSekarang,
+                        rpd_list: pengkajian.rpdList,
+                        rpk_list: pengkajian.rpkList,
+                        informasi_lain: pengkajian.informasiLain,
+                        alergi: buildAlergiText(pengkajian.alergiList),
+                        metode_anamnesa: pengkajian.metodeAnamnesa,
+                        sumber_anamnesa: pengkajian.sumberAnamnesa,
+                        alat_bantu: pengkajian.alatBantu,
+                        cacat_adl: pengkajian.cacatAdl,
+                        cacat_adl_keterangan: pengkajian.cacatAdlKeterangan,
+                        ...(pengkajianCached?.vital_sign ? { vital_sign: pengkajianCached.vital_sign } : {}),
                     },
-                    skrining_gizi: {
-                        terlihat_kurus: risiko.skriningGizi.terlihatKurus,
-                        pakaian_longgar: risiko.skriningGizi.pakaianLonggar,
-                        kehilangan_bb: risiko.skriningGizi.kehilanganBb,
-                        penurunan_asupan: risiko.skriningGizi.penurunanAsupan,
-                        lemah_lelah: risiko.skriningGizi.lemahLelah,
-                        penyakit_perubahan_makan: risiko.skriningGizi.penyakitPerubahanMakan,
-                        anak_tampak_kurus: risiko.skriningGizi.anakTampakKurus,
-                        anak_penurunan_berat_badan: risiko.skriningGizi.anakPenurunanBeratBadan,
-                        anak_diare_muntah: risiko.skriningGizi.anakDiareMuntah,
-                        anak_kondisi_berisiko_malnutrisi: risiko.skriningGizi.anakKondisiBerisikoMalnutrisi,
-                        jenis: risiko.giziAssessment.jenis,
-                        skor: risiko.giziAssessment.skor,
-                        keterangan: risiko.giziAssessment.keterangan,
-                        kesimpulan: risiko.giziAssessment.kesimpulan,
-                        rujuk_ahli_gizi: risiko.skriningGizi.rujukAhliGizi,
-                        kondisi_khusus: risiko.skriningGizi.kondisiKhusus,
+                    risiko_jatuh_gizi: {
+                        risiko_jatuh: {
+                            pegang_penopang: risiko.risikoJatuh.pegangPenopang,
+                            berjalan_tidak_seimbang: risiko.risikoJatuh.berjalanTidakSeimbang,
+                            humpty_dumpty_score: risiko.risikoJatuh.humptyDumptyScore,
+                            ...(risikoCached?.risiko_jatuh?.jenis ? { jenis: risikoCached.risiko_jatuh.jenis } : {}),
+                            ...(risikoCached?.risiko_jatuh?.nilai ? { nilai: risikoCached.risiko_jatuh.nilai } : {}),
+                            ...(risikoCached?.risiko_jatuh?.keterangan ? { keterangan: risikoCached.risiko_jatuh.keterangan } : {}),
+                            tindakan: risiko.risikoJatuh.langkahPencegahan,
+                        },
+                        skrining_gizi: {
+                            terlihat_kurus: risiko.skriningGizi.terlihatKurus,
+                            pakaian_longgar: risiko.skriningGizi.pakaianLonggar,
+                            kehilangan_bb: risiko.skriningGizi.kehilanganBb,
+                            penurunan_asupan: risiko.skriningGizi.penurunanAsupan,
+                            lemah_lelah: risiko.skriningGizi.lemahLelah,
+                            penyakit_perubahan_makan: risiko.skriningGizi.penyakitPerubahanMakan,
+                            anak_tampak_kurus: risiko.skriningGizi.anakTampakKurus,
+                            anak_penurunan_berat_badan: risiko.skriningGizi.anakPenurunanBeratBadan,
+                            anak_diare_muntah: risiko.skriningGizi.anakDiareMuntah,
+                            anak_kondisi_berisiko_malnutrisi: risiko.skriningGizi.anakKondisiBerisikoMalnutrisi,
+                            jenis: risiko.giziAssessment.jenis,
+                            skor: risiko.giziAssessment.skor,
+                            keterangan: risiko.giziAssessment.keterangan,
+                            kesimpulan: risiko.giziAssessment.kesimpulan,
+                            rujuk_ahli_gizi: risiko.skriningGizi.rujukAhliGizi,
+                            kondisi_khusus: risiko.skriningGizi.kondisiKhusus,
+                        },
+                        nyeri: {
+                            nyeri: risiko.nyeriEdukasi.keluhanNyeri === 'Ada Nyeri' ? 'ya' : 'tidak',
+                            metode: risiko.nyeriEdukasi.metodeSkala,
+                            nilai: String(risiko.nyeriEdukasi.skorNyeri),
+                            keterangan: risikoCached?.nyeri?.keterangan ?? '',
+                        },
+                        kebutuhan_edukasi: {
+                            ada: risiko.nyeriEdukasi.kebutuhanEdukasi === 'Ada Kebutuhan' ? 'ada' : 'tidak',
+                            keterangan: risiko.nyeriEdukasi.kebutuhanEdukasiKeterangan,
+                        },
                     },
-                    nyeri: {
-                        nyeri: risiko.nyeriEdukasi.keluhanNyeri === 'Ada Nyeri' ? 'ya' : 'tidak',
-                        metode: risiko.nyeriEdukasi.metodeSkala,
-                        nilai: String(risiko.nyeriEdukasi.skorNyeri),
-                        keterangan: risikoCached?.nyeri?.keterangan ?? '',
+                    asesmen_psikologis: {
+                        emosi: psikososial.emosi.toLowerCase(),
+                        masalah_perilaku: psikososial.masalahPerilaku,
+                        masalah_perilaku_keterangan: psikososial.masalahPerilakuKeterangan,
+                        riwayat_gangguan_jiwa: psikososial.riwayatGangguanJiwa,
+                        riwayat_keluarga_gangguan_jiwa: psikososial.riwayatKeluargaGangguanJiwa,
+                        hubungan_keluarga_baik: psikososial.hubunganKeluargaBaik,
+                        tempat_tinggal: psikososial.tempatTinggal.toLowerCase(),
+                        tempat_tinggal_keterangan: psikososial.tempatTinggalKeterangan,
+                        status_ekonomi: psikososial.statusEkonomi.toLowerCase(),
+                        bimbingan_spiritual: psikososial.bimbinganSpiritual,
+                        bimbingan_ibadah: psikososial.bimbinganIbadah,
+                        nilai_kebudayaan_khusus: psikososial.nilaiKebudayaanKhusus,
+                        nilai_keyakinan_keterangan: psikososial.nilaiKebudayaanKhususKeterangan,
+                        riwayat_pengobatan: riwayatPengobatan,
+                        obat_dipakai: obatDipakai,
                     },
-                    kebutuhan_edukasi: {
-                        ada: risiko.nyeriEdukasi.kebutuhanEdukasi === 'Ada Kebutuhan' ? 'ada' : 'tidak',
-                        keterangan: risiko.nyeriEdukasi.kebutuhanEdukasiKeterangan,
+                    pengkajian_spiritual: {
+                        baligh: spiritual.baligh,
+                        halangan_ibadah: spiritual.halanganIbadah,
+                        thoharoh_berwudhu: spiritual.thoharohBerwudhu,
+                        posisi_sholat: spiritual.posisiSholat.toLowerCase(),
+                        diagnosis_spiritual:
+                            spiritual.diagnosisSpiritual === 'Perlu Bimbingan'
+                                ? 'bimbingan'
+                                : spiritual.diagnosisSpiritual === 'Lainnya'
+                                  ? 'lainnya'
+                                  : 'standar',
+                        diagnosis_spiritual_lainnya: spiritual.diagnosisSpiritualLainnya,
+                        kondisi_emosional_berat: spiritual.kondisiEmosionalBerat,
+                        hambatan_thoharoh: spiritual.hambatanThoharoh,
+                        hambatan_ibadah: spiritual.hambatanIbadah,
+                        kebutuhan_konseling: spiritual.kebutuhanKonseling,
+                        fase_terminal: spiritual.faseTerminal,
+                        kondisi_sekaratul_maut: spiritual.kondisiSekaratulMaut,
+                        bimbingan_spiritual: psikososial.bimbinganSpiritual,
+                        bimbingan_ibadah: psikososial.bimbinganIbadah,
+                    },
+                    asesmen_lanjutan: {
+                        tindakan_resiko_jatuh: risiko.risikoJatuh.langkahPencegahan,
+                    },
+                } as any,
+                {
+                    preserveScroll: true,
+                    preserveState: true,
+                    only: ['keperawatan', 'pengkajianKeperawatan', 'risikoJatuhGizi', 'psikososial', 'spiritual', 'lanjutan', 'flash'],
+                    onStart: () => setIsSavingAll(true),
+                    onFinish: () => setIsSavingAll(false),
+                    onSuccess: () => {
+                        toast.add({ type: 'success', description: 'Asesmen awal rawat jalan berhasil disimpan.' })
+                    },
+                    onError: () => {
+                        toast.add({ type: 'error', description: 'Gagal menyimpan asesmen awal rawat jalan.' })
                     },
                 },
-                asesmen_psikologis: {
-                    emosi: psikososial.emosi.toLowerCase(),
-                    masalah_perilaku: psikososial.masalahPerilaku,
-                    masalah_perilaku_keterangan: psikososial.masalahPerilakuKeterangan,
-                    riwayat_gangguan_jiwa: psikososial.riwayatGangguanJiwa,
-                    riwayat_keluarga_gangguan_jiwa: psikososial.riwayatKeluargaGangguanJiwa,
-                    hubungan_keluarga_baik: psikososial.hubunganKeluargaBaik,
-                    tempat_tinggal: psikososial.tempatTinggal.toLowerCase(),
-                    tempat_tinggal_keterangan: psikososial.tempatTinggalKeterangan,
-                    status_ekonomi: psikososial.statusEkonomi.toLowerCase(),
-                    bimbingan_spiritual: psikososial.bimbinganSpiritual,
-                    bimbingan_ibadah: psikososial.bimbinganIbadah,
-                    nilai_kebudayaan_khusus: psikososial.nilaiKebudayaanKhusus,
-                    nilai_keyakinan_keterangan: psikososial.nilaiKebudayaanKhususKeterangan,
-                    riwayat_pengobatan: riwayatPengobatan,
-                    obat_dipakai: obatDipakai,
-                },
-                pengkajian_spiritual: {
-                    baligh: spiritual.baligh,
-                    halangan_ibadah: spiritual.halanganIbadah,
-                    thoharoh_berwudhu: spiritual.thoharohBerwudhu,
-                    posisi_sholat: spiritual.posisiSholat.toLowerCase(),
-                    diagnosis_spiritual:
-                        spiritual.diagnosisSpiritual === 'Perlu Bimbingan'
-                            ? 'bimbingan'
-                            : spiritual.diagnosisSpiritual === 'Lainnya'
-                              ? 'lainnya'
-                              : 'standar',
-                    diagnosis_spiritual_lainnya: spiritual.diagnosisSpiritualLainnya,
-                    kondisi_emosional_berat: spiritual.kondisiEmosionalBerat,
-                    hambatan_thoharoh: spiritual.hambatanThoharoh,
-                    hambatan_ibadah: spiritual.hambatanIbadah,
-                    kebutuhan_konseling: spiritual.kebutuhanKonseling,
-                    fase_terminal: spiritual.faseTerminal,
-                    kondisi_sekaratul_maut: spiritual.kondisiSekaratulMaut,
-                    bimbingan_spiritual: psikososial.bimbinganSpiritual,
-                    bimbingan_ibadah: psikososial.bimbinganIbadah,
-                },
-                asesmen_lanjutan: {
-                    tindakan_resiko_jatuh: risiko.risikoJatuh.langkahPencegahan,
-                },
-            })
+            )
         },
-        onSuccess: async () => {
-            await Promise.all([
-                queryClient.invalidateQueries({ queryKey: ['asesmen-keperawatan', pasienId, medisId] }),
-                queryClient.invalidateQueries({ queryKey: ['pengkajian-keperawatan', pasienId, medisId] }),
-                queryClient.invalidateQueries({ queryKey: ['risiko-jatuh-gizi', pasienId, medisId] }),
-                queryClient.invalidateQueries({ queryKey: ['asesmen-psikososial', pasienId, medisId] }),
-                queryClient.invalidateQueries({ queryKey: ['pengkajian-spiritual', pasienId, medisId] }),
-                queryClient.invalidateQueries({ queryKey: ['asesmen-lanjutan', pasienId, medisId] }),
-            ])
-            toast.add({ type: 'success', description: 'Asesmen awal rawat jalan berhasil disimpan.' })
-        },
-        onError: (error: unknown) => {
-            const message =
-                (error as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-                (error instanceof Error ? error.message : 'Gagal menyimpan asesmen awal rawat jalan.')
-            toast.add({ type: 'error', description: message })
-        },
-    })
+    }
 
     const saveAllMutationRef = useRef(saveAllMutation.mutate)
     useEffect(() => {

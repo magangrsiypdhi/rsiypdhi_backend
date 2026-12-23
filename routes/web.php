@@ -1,9 +1,65 @@
 <?php
 
+use App\Http\Controllers\Inertia\InertiaAsesmenAwalController;
+use App\Http\Controllers\Inertia\InertiaAuthController;
+use App\Http\Controllers\Inertia\InertiaEntryPemeriksaanController;
+use App\Http\Controllers\Inertia\InertiaPasienController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
-Route::get('/', function () {
-    return view('welcome');
+Route::get('/', fn () => Inertia::render('index'));
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [InertiaAuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [InertiaAuthController::class, 'login']);
+});
+
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [InertiaAuthController::class, 'logout'])->name('logout');
+    Route::get('/ganti_password', [InertiaAuthController::class, 'showChangePassword']);
+    Route::post('/ganti_password', [InertiaAuthController::class, 'changePassword']);
+
+    Route::prefix('dashboard')->group(function () {
+        Route::get('/', fn () => Inertia::render('dashboard/index'));
+
+        Route::prefix('pasien')->group(function () {
+            Route::get('/', fn () => redirect('/dashboard/pasien/list'));
+            Route::get('/list', [InertiaPasienController::class, 'list']);
+
+            Route::prefix('{pasien_id}')->group(function () {
+                Route::get('/', function (Request $request, string $pasien_id) {
+                    $query = $request->getQueryString();
+                    $target = "/dashboard/pasien/{$pasien_id}/rekam_medis";
+
+                    return redirect($query ? "{$target}?{$query}" : $target);
+                });
+                
+                Route::get('/rekam_medis', [InertiaPasienController::class, 'rekamMedis']);
+                Route::get('/assesment_awal', [InertiaPasienController::class, 'assesmentAwal']);
+                Route::post('/asesmen_awal/keperawatan', [InertiaAsesmenAwalController::class, 'saveAll']);
+                Route::post('/asesmen_awal/keperawatan/resiko_tinggi', [InertiaAsesmenAwalController::class, 'saveResikoTinggi']);
+                Route::post('/asesmen_awal/keperawatan/tindakan_mandiri', [InertiaAsesmenAwalController::class, 'saveTindakanMandiri']);
+                Route::post('/asesmen_awal/keperawatan/obat', [InertiaAsesmenAwalController::class, 'addRekonsiliasiObat']);
+                Route::post('/asesmen_awal/keperawatan/obat/delete', [InertiaAsesmenAwalController::class, 'deleteRekonsiliasiObat']);
+                Route::post('/asesmen_awal/keperawatan/diagnosa', [InertiaAsesmenAwalController::class, 'storeDiagnosa']);
+                Route::post('/asesmen_awal/keperawatan/diagnosa/delete', [InertiaAsesmenAwalController::class, 'deleteDiagnosa']);
+                Route::post('/asesmen_awal/pengkajian_keperawatan', [InertiaAsesmenAwalController::class, 'storePengkajianKeperawatan']);
+
+                Route::get('/entry_pemeriksaan', [InertiaPasienController::class, 'entryPemeriksaan']);
+                Route::post('/entry_pemeriksaan/anamnesa', [InertiaEntryPemeriksaanController::class, 'saveAnamnesa']);
+                Route::post('/entry_pemeriksaan/vital_sign', [InertiaEntryPemeriksaanController::class, 'saveVitalSign']);
+                Route::post('/entry_pemeriksaan/permasalahan_medis', [InertiaEntryPemeriksaanController::class, 'saveMasalahMedis']);
+                Route::post('/entry_pemeriksaan/permasalahan_medis/delete', [InertiaEntryPemeriksaanController::class, 'deleteMasalahMedis']);
+                Route::post('/entry_pemeriksaan/diagnosa', [InertiaEntryPemeriksaanController::class, 'saveDiagnosa']);
+                Route::post('/entry_pemeriksaan/diagnosa/kasus', [InertiaEntryPemeriksaanController::class, 'updateStatusKasus']);
+                Route::post('/entry_pemeriksaan/diagnosa/delete', [InertiaEntryPemeriksaanController::class, 'deleteDiagnosa']);
+                Route::post('/entry_pemeriksaan/prosedur', [InertiaEntryPemeriksaanController::class, 'saveProsedur']);
+                Route::post('/entry_pemeriksaan/prosedur/delete', [InertiaEntryPemeriksaanController::class, 'deleteProsedur']);
+                Route::get('/surat', [InertiaPasienController::class, 'surat']);
+            });
+        });
+    });
 });
 
 /*
