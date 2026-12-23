@@ -1,8 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { router, usePage } from '@inertiajs/react'
 import { FileCheck2, Plus, Stethoscope, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useParams, useSearchParams } from '~/lib/router'
-import { DiagnosaProcedureSkeleton } from '~/components/loading-skeletons'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
@@ -12,18 +11,13 @@ import { RadioGroup, RadioGroupItem } from '~/components/ui/radio-group'
 import { Separator } from '~/components/ui/separator'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/components/ui/table'
 import { toast } from '~/components/ui/toast'
-import { api } from '~/lib/axios'
+import type { UserAuth } from '~/lib/types'
 import { HARDCODED_PEMERIKSAAN_STATE } from '../mock-data'
 import type {
-    AddDiagnosaPayload,
-    AddProsedurPayload,
-    DeleteDiagnosaPayload,
-    DeleteProsedurPayload,
     DiagnosaJenis,
     GetDiagnosaResponse,
     GetProsedurResponse,
     StatusKasusKey,
-    UpdateStatusKasusPayload,
 } from './types'
 
 function formatNowDateTime() {
@@ -35,143 +29,73 @@ function formatNowDateTime() {
 export default function DiagnosaProsedur() {
     const { pasien_id } = useParams()
     const [s] = useSearchParams()
-    const queryClient = useQueryClient()
+    const { props } = usePage<{
+        auth: { user: UserAuth }
+        pasien_id?: string
+        trx_id?: string
+        banner?: { visit?: { poli_id?: string } } | null
+        diagnosa?: GetDiagnosaResponse
+        prosedur?: GetProsedurResponse
+    }>()
 
-    const state = HARDCODED_PEMERIKSAAN_STATE
-    const isPoliRehab = ['PO10', 'PO17', 'PO23', 'PO19'].includes(state.poliId)
+    const poliId = props.banner?.visit?.poli_id ?? HARDCODED_PEMERIKSAAN_STATE.poliId
+    const isPoliRehab = ['PO10', 'PO17', 'PO23', 'PO19'].includes(poliId)
 
-    // _HARDCODED fallback
-    const pasienId = pasien_id ?? '041100002794'
-    const trxId = s.get('trx_id') ?? '051000006514201311182042'
-    const drId = 'DR001'
-    const userId = 'USR001'
+    const pasienId = props.pasien_id ?? pasien_id ?? ''
+    const trxId = s.get('trx_id') ?? props.trx_id ?? ''
+    const drId = props.auth.user.dr_id ?? props.auth.user.user_id
+    const userId = props.auth.user.user_id
 
     // Form state Diagnosa
     const [kodeIcd10, setKodeIcd10] = useState('')
     const [namaDiagnosa, setNamaDiagnosa] = useState('')
     const [jenisDiagnosa, setJenisDiagnosa] = useState<DiagnosaJenis>('primer')
+    const [isAddingDiagnosa, setIsAddingDiagnosa] = useState(false)
+    const [isUpdatingKasus, setIsUpdatingKasus] = useState(false)
     const [deletingDiagnosa, setDeletingDiagnosa] = useState<string | null>(null)
 
     // Form state Prosedur
     const [kodeIcd9, setKodeIcd9] = useState('')
     const [namaProsedur, setNamaProsedur] = useState('')
+    const [isAddingProsedur, setIsAddingProsedur] = useState(false)
     const [deletingProsedurId, setDeletingProsedurId] = useState<number | null>(null)
 
-    // GET Diagnosa
-    const {
-        data: diagnosaData,
-        isPending: isLoadingDiagnosa,
-        isError: isErrorDiagnosa,
-    } = useQuery({
-        queryKey: ['get-diagnosa', pasienId, trxId],
-        queryFn: async () => {
-            const response = await api.get<GetDiagnosaResponse>(`/api/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/diagnosa`, {
-                params: { trx_id: trxId },
-            })
-            return response.data
-        },
-    })
+    const diagnosaList = props.diagnosa?.items ?? []
+    const prosedurList = props.prosedur?.items ?? []
+    const statusKasusKey: StatusKasusKey = props.diagnosa?.status_kasus_key ?? 'baru'
+    const statusKasusValue = props.diagnosa?.status_kasus ?? 0
 
-    // GET Prosedur
-    const {
-        data: prosedurData,
-        isPending: isLoadingProsedur,
-        isError: isErrorProsedur,
-    } = useQuery({
-        queryKey: ['get-prosedur', pasienId, trxId],
-        queryFn: async () => {
-            const response = await api.get<GetProsedurResponse>(`/api/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/prosedur`, {
-                params: { trx_id: trxId },
-            })
-            return response.data
-        },
-    })
-
-    // POST Add Diagnosa
-    const { mutateAsync: addDiagnosa, isPending: isAddingDiagnosa } = useMutation({
-        mutationKey: ['add-diagnosa', pasienId, trxId],
-        mutationFn: async (payload: AddDiagnosaPayload) => {
-            const response = await api.post(`/api/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/diagnosa`, payload)
-            return response.data
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['get-diagnosa', pasienId, trxId] })
-        },
-    })
-
-    // POST Delete Diagnosa
-    const { mutateAsync: deleteDiagnosa } = useMutation({
-        mutationKey: ['delete-diagnosa', pasienId, trxId],
-        mutationFn: async (payload: DeleteDiagnosaPayload) => {
-            const response = await api.post(`/api/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/diagnosa/delete`, payload)
-            return response.data
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['get-diagnosa', pasienId, trxId] })
-        },
-    })
-
-    // POST Update Status Kasus
-    const { mutateAsync: updateStatusKasus, isPending: isUpdatingKasus } = useMutation({
-        mutationKey: ['update-status-kasus', pasienId, trxId],
-        mutationFn: async (payload: UpdateStatusKasusPayload) => {
-            const response = await api.post(`/api/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/diagnosa/kasus`, payload)
-            return response.data
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['get-diagnosa', pasienId, trxId] })
-        },
-    })
-
-    // POST Add Prosedur
-    const { mutateAsync: addProsedur, isPending: isAddingProsedur } = useMutation({
-        mutationKey: ['add-prosedur', pasienId, trxId],
-        mutationFn: async (payload: AddProsedurPayload) => {
-            const response = await api.post(`/api/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/prosedur`, payload)
-            return response.data
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['get-prosedur', pasienId, trxId] })
-        },
-    })
-
-    // POST Delete Prosedur
-    const { mutateAsync: deleteProsedur } = useMutation({
-        mutationKey: ['delete-prosedur', pasienId, trxId],
-        mutationFn: async (payload: DeleteProsedurPayload) => {
-            const response = await api.post(`/api/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/prosedur/delete`, payload)
-            return response.data
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['get-prosedur', pasienId, trxId] })
-        },
-    })
-
-    const diagnosaList = diagnosaData?.items ?? []
-    const prosedurList = prosedurData?.items ?? []
-    const statusKasusKey: StatusKasusKey = diagnosaData?.status_kasus_key ?? 'baru'
-    const statusKasusValue = diagnosaData?.status_kasus ?? 0
-
-    const handleChangeStatusKasus = async (value: string) => {
+    const handleChangeStatusKasus = (value: string) => {
         const nextStatus = value === 'lama' ? 1 : 0
-        try {
-            await updateStatusKasus({
+        router.post(
+            `/dashboard/pasien/${pasienId}/entry_pemeriksaan/diagnosa/kasus`,
+            {
                 trx_id: trxId,
                 status_kasus: nextStatus,
-            })
-            toast.add({
-                type: 'success',
-                description: 'Status kasus berhasil diperbarui',
-            })
-        } catch {
-            toast.add({
-                type: 'error',
-                description: 'Gagal memperbarui status kasus',
-            })
-        }
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                only: ['diagnosa', 'flash'],
+                onStart: () => setIsUpdatingKasus(true),
+                onFinish: () => setIsUpdatingKasus(false),
+                onSuccess: () => {
+                    toast.add({
+                        type: 'success',
+                        description: 'Status kasus berhasil diperbarui',
+                    })
+                },
+                onError: () => {
+                    toast.add({
+                        type: 'error',
+                        description: 'Gagal memperbarui status kasus',
+                    })
+                },
+            },
+        )
     }
 
-    const handleAddDiagnosa = async () => {
+    const handleAddDiagnosa = () => {
         if (!kodeIcd10.trim() || !namaDiagnosa.trim()) {
             toast.add({
                 type: 'error',
@@ -180,8 +104,9 @@ export default function DiagnosaProsedur() {
             return
         }
 
-        try {
-            await addDiagnosa({
+        router.post(
+            `/dashboard/pasien/${pasienId}/entry_pemeriksaan/diagnosa`,
+            {
                 trx_id: trxId,
                 pasien_id: pasienId,
                 dr_id: drId,
@@ -194,44 +119,61 @@ export default function DiagnosaProsedur() {
                 status_kasus: statusKasusValue,
                 note: '',
                 dt_diagnosa: formatNowDateTime(),
-            })
-
-            setKodeIcd10('')
-            setNamaDiagnosa('')
-            toast.add({
-                type: 'success',
-                description: 'Berhasil menambahkan diagnosa',
-            })
-        } catch {
-            toast.add({
-                type: 'error',
-                description: 'Gagal menambahkan diagnosa',
-            })
-        }
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                only: ['diagnosa', 'flash'],
+                onStart: () => setIsAddingDiagnosa(true),
+                onFinish: () => setIsAddingDiagnosa(false),
+                onSuccess: () => {
+                    setKodeIcd10('')
+                    setNamaDiagnosa('')
+                    toast.add({
+                        type: 'success',
+                        description: 'Berhasil menambahkan diagnosa',
+                    })
+                },
+                onError: () => {
+                    toast.add({
+                        type: 'error',
+                        description: 'Gagal menambahkan diagnosa',
+                    })
+                },
+            },
+        )
     }
 
-    const handleDeleteDiagnosa = async (diagnosa: string) => {
-        setDeletingDiagnosa(diagnosa)
-        try {
-            await deleteDiagnosa({
+    const handleDeleteDiagnosa = (diagnosa: string) => {
+        router.post(
+            `/dashboard/pasien/${pasienId}/entry_pemeriksaan/diagnosa/delete`,
+            {
                 trx_id: trxId,
                 diagnosa,
-            })
-            toast.add({
-                type: 'success',
-                description: 'Berhasil menghapus diagnosa',
-            })
-        } catch {
-            toast.add({
-                type: 'error',
-                description: 'Gagal menghapus diagnosa',
-            })
-        } finally {
-            setDeletingDiagnosa(null)
-        }
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                only: ['diagnosa', 'flash'],
+                onStart: () => setDeletingDiagnosa(diagnosa),
+                onFinish: () => setDeletingDiagnosa(null),
+                onSuccess: () => {
+                    toast.add({
+                        type: 'success',
+                        description: 'Berhasil menghapus diagnosa',
+                    })
+                },
+                onError: () => {
+                    toast.add({
+                        type: 'error',
+                        description: 'Gagal menghapus diagnosa',
+                    })
+                },
+            },
+        )
     }
 
-    const handleAddProsedur = async () => {
+    const handleAddProsedur = () => {
         if (!kodeIcd9.trim() || !namaProsedur.trim()) {
             toast.add({
                 type: 'error',
@@ -240,55 +182,65 @@ export default function DiagnosaProsedur() {
             return
         }
 
-        try {
-            await addProsedur({
+        router.post(
+            `/dashboard/pasien/${pasienId}/entry_pemeriksaan/prosedur`,
+            {
                 trx_id: trxId,
                 dr_id: drId,
                 kode_icd9: kodeIcd9.trim(),
                 nama: namaProsedur.trim(),
-            })
-
-            setKodeIcd9('')
-            setNamaProsedur('')
-            toast.add({
-                type: 'success',
-                description: 'Berhasil menambahkan prosedur',
-            })
-        } catch {
-            toast.add({
-                type: 'error',
-                description: 'Gagal menambahkan prosedur',
-            })
-        }
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                only: ['prosedur', 'flash'],
+                onStart: () => setIsAddingProsedur(true),
+                onFinish: () => setIsAddingProsedur(false),
+                onSuccess: () => {
+                    setKodeIcd9('')
+                    setNamaProsedur('')
+                    toast.add({
+                        type: 'success',
+                        description: 'Berhasil menambahkan prosedur',
+                    })
+                },
+                onError: () => {
+                    toast.add({
+                        type: 'error',
+                        description: 'Gagal menambahkan prosedur',
+                    })
+                },
+            },
+        )
     }
 
-    const handleDeleteProsedur = async (id: number) => {
-        setDeletingProsedurId(id)
-        try {
-            await deleteProsedur({
+    const handleDeleteProsedur = (id: number) => {
+        router.post(
+            `/dashboard/pasien/${pasienId}/entry_pemeriksaan/prosedur/delete`,
+            {
                 trx_id: trxId,
-                id: String(id),
-            })
-            toast.add({
-                type: 'success',
-                description: 'Berhasil menghapus prosedur',
-            })
-        } catch {
-            toast.add({
-                type: 'error',
-                description: 'Gagal menghapus prosedur',
-            })
-        } finally {
-            setDeletingProsedurId(null)
-        }
-    }
-
-    if (isLoadingDiagnosa || isLoadingProsedur) {
-        return <DiagnosaProcedureSkeleton />
-    }
-
-    if (isErrorDiagnosa || isErrorProsedur) {
-        return <div className="p-4 text-xs text-destructive">Gagal memuat data diagnosa &amp; prosedur.</div>
+                id,
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                only: ['prosedur', 'flash'],
+                onStart: () => setDeletingProsedurId(id),
+                onFinish: () => setDeletingProsedurId(null),
+                onSuccess: () => {
+                    toast.add({
+                        type: 'success',
+                        description: 'Berhasil menghapus prosedur',
+                    })
+                },
+                onError: () => {
+                    toast.add({
+                        type: 'error',
+                        description: 'Gagal menghapus prosedur',
+                    })
+                },
+            },
+        )
     }
 
     return (

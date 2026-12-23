@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Inertia;
 
+use App\Http\Services\AsesmenAwalService;
 use App\Http\Services\BannerPasienService;
+use App\Http\Services\EntryPemeriksaanService;
 use App\Http\Services\PasienService;
 use App\Models\RsDokter;
 use Illuminate\Http\Request;
@@ -15,6 +17,8 @@ class InertiaPasienController extends Controller
     public function __construct(
         private readonly PasienService $pasienService,
         private readonly BannerPasienService $bannerPasienService,
+        private readonly EntryPemeriksaanService $entryPemeriksaanService,
+        private readonly AsesmenAwalService $asesmenAwalService,
     ) {}
 
     public function list(Request $request): Response
@@ -82,21 +86,48 @@ class InertiaPasienController extends Controller
 
     public function assesmentAwal(Request $request, string $pasien_id): Response
     {
-        $medisId = (string) ($request->query('medis_id') ?? $request->query('trx_id') ?? '');
+        $requestedMedisId = (string) ($request->query('medis_id') ?? $request->query('trx_id') ?? '');
+        $banner = $this->bannerPasienService->getBannerData($pasien_id, $requestedMedisId);
+        $visitTrx = (string) data_get($banner, 'visit.transaction_no', '');
+        $medisId = $requestedMedisId !== ''
+            ? $requestedMedisId
+            : ($visitTrx !== '' && $visitTrx !== '-' ? $visitTrx : (string) ($this->asesmenAwalService->getLatestMedisId($pasien_id) ?? ''));
 
         return Inertia::render('pasien/assesment-awal', [
             'pasien_id' => $pasien_id,
-            'banner' => fn () => $this->bannerPasienService->getBannerData($pasien_id, $medisId),
+            'medis_id' => $medisId,
+            'banner' => fn () => $banner,
+            'keperawatan' => fn () => $medisId !== '' ? $this->asesmenAwalService->getDetailKeperawatan($pasien_id, $medisId) : null,
+            'psikososial' => fn () => $medisId !== '' ? $this->asesmenAwalService->getDetailPsikososial($pasien_id, $medisId) : null,
+            'lanjutan' => fn () => $medisId !== '' ? $this->asesmenAwalService->getDetailLanjutan($pasien_id, $medisId) : null,
+            'risikoJatuhGizi' => fn () => $medisId !== '' ? $this->asesmenAwalService->getDetailRisikoJatuhGizi($pasien_id, $medisId) : null,
+            'pengkajianKeperawatan' => fn () => $medisId !== '' ? $this->asesmenAwalService->getDetailPengkajianKeperawatan($pasien_id, $medisId) : null,
+            'spiritual' => fn () => $medisId !== '' ? $this->asesmenAwalService->getDetailSpiritual($pasien_id, $medisId) : null,
         ]);
     }
 
     public function entryPemeriksaan(Request $request, string $pasien_id): Response
     {
         $medisId = (string) ($request->query('medis_id') ?? $request->query('trx_id') ?? '');
+        $banner = $this->bannerPasienService->getBannerData($pasien_id, $medisId);
+        $visitTrx = (string) data_get($banner, 'visit.transaction_no', '');
+        $trxId = $medisId !== '' ? $medisId : ($visitTrx !== '' && $visitTrx !== '-' ? $visitTrx : '');
 
         return Inertia::render('pasien/entry-pemeriksaan', [
             'pasien_id' => $pasien_id,
-            'banner' => fn () => $this->bannerPasienService->getBannerData($pasien_id, $medisId),
+            'trx_id' => $trxId,
+            'banner' => fn () => $banner,
+            'anamnesa' => fn () => $trxId !== '' ? $this->entryPemeriksaanService->getAnamnesa($trxId, $pasien_id) : null,
+            'vitalSign' => fn () => $trxId !== '' ? $this->entryPemeriksaanService->getVitalSign($trxId) : null,
+            'masalahMedis' => fn () => $trxId !== ''
+                ? $this->entryPemeriksaanService->getMasalahMedis($trxId)
+                : ['items' => [], 'summary' => ['tolak_ukur' => '']],
+            'diagnosa' => fn () => $trxId !== ''
+                ? $this->entryPemeriksaanService->getDiagnosa($trxId)
+                : ['items' => [], 'status_kasus' => null],
+            'prosedur' => fn () => $trxId !== ''
+                ? $this->entryPemeriksaanService->getProsedur($trxId)
+                : ['items' => []],
         ]);
     }
 

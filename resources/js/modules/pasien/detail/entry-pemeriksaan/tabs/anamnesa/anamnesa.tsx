@@ -1,8 +1,7 @@
+import { router, usePage } from '@inertiajs/react'
 import { useForm } from '@tanstack/react-form'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ClipboardList, Hand, Plus, Save, Sparkles, Stethoscope } from 'lucide-react'
 import { useState } from 'react'
-import { AnamnesaSkeleton } from '~/components/loading-skeletons'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
@@ -14,7 +13,6 @@ import { Separator } from '~/components/ui/separator'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/components/ui/table'
 import { Textarea } from '~/components/ui/textarea'
 import { toast } from '~/components/ui/toast'
-import { api } from '~/lib/axios'
 import type { AlergiJenis, AnamnesaFormValues, GetAnamnesaResponse, RiwayatAlergiItem } from './types'
 import { useParams, useSearchParams } from '~/lib/router'
 import { initialValues, mapAnamnesa, mapAnamnesaPayload } from './utils'
@@ -22,34 +20,15 @@ import { initialValues, mapAnamnesa, mapAnamnesaPayload } from './utils'
 export default function Anamnesa() {
     const { pasien_id } = useParams()
     const [s] = useSearchParams()
+    const { props } = usePage<{
+        pasien_id?: string
+        trx_id?: string
+        anamnesa?: GetAnamnesaResponse['data']['anamnesa_data'] | null
+    }>()
 
-    // _HARDCODED trx_id
-    const pasienId = pasien_id ?? ''
-    const trxId = s.get('trx_id') ?? '122600008679202612111002'
-
-    const {
-        data: anamnesaData,
-        isPending,
-        isError,
-    } = useQuery({
-        queryKey: ['get-anamnesa', pasienId, trxId],
-
-        queryFn: async () => {
-            const response = await api.get<GetAnamnesaResponse['data']>(`/api/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/anamnesa`, {
-                params: { trx_id: trxId, list_riwayat_subyear: 15 },
-            })
-
-            return response.data.anamnesa_data
-        },
-    })
-
-    if (isPending) {
-        return <AnamnesaSkeleton />
-    }
-
-    if (isError) {
-        return <div className="p-4 text-xs text-destructive">Gagal memuat data anamnesa.</div>
-    }
+    const pasienId = props.pasien_id ?? pasien_id ?? ''
+    const trxId = s.get('trx_id') ?? props.trx_id ?? ''
+    const anamnesaData = props.anamnesa
 
     return (
         <AnamnesaForm
@@ -68,8 +47,6 @@ type AnamnesaFormProps = {
 }
 
 function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
-    const queryClient = useQueryClient()
-
     // Riwayat alergi sementara, belum terhubung ke backend.
     const [alergiOpen, setAlergiOpen] = useState(false)
     const [daftarAlergi, setDaftarAlergi] = useState<RiwayatAlergiItem[]>([])
@@ -77,43 +54,33 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
     const [alergen, setAlergen] = useState('')
     const [reaksi, setReaksi] = useState('')
     const [keterangan, setKeterangan] = useState('')
-
-    const { mutateAsync, isPending } = useMutation({
-        mutationKey: ['save-anamnesa', pasienId, trxId],
-
-        mutationFn: async (payload: AnamnesaFormValues) => {
-            const requestPayload = mapAnamnesaPayload(payload)
-            const response = await api.post(`/api/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/anamnesa`, requestPayload, {
-                params: { trx_id: trxId },
-            })
-
-            return response.data
-        },
-
-        onSuccess: () => {
-            queryClient.invalidateQueries({
-                queryKey: ['get-anamnesa', pasienId, trxId],
-            })
-        },
-    })
+    const [isPending, setIsPending] = useState(false)
 
     const form = useForm({
         defaultValues,
 
         onSubmit: async ({ value }) => {
-            try {
-                await mutateAsync(value)
+            const requestPayload = mapAnamnesaPayload(value)
 
-                toast.add({
-                    type: 'success',
-                    description: 'Berhasil menyimpan anamnesa',
-                })
-            } catch {
-                toast.add({
-                    type: 'error',
-                    description: 'Gagal menyimpan anamnesa',
-                })
-            }
+            router.post(`/dashboard/pasien/${pasienId}/entry_pemeriksaan/anamnesa?trx_id=${encodeURIComponent(trxId)}`, requestPayload, {
+                preserveScroll: true,
+                preserveState: true,
+                only: ['anamnesa', 'flash'],
+                onStart: () => setIsPending(true),
+                onFinish: () => setIsPending(false),
+                onSuccess: () => {
+                    toast.add({
+                        type: 'success',
+                        description: 'Berhasil menyimpan anamnesa',
+                    })
+                },
+                onError: () => {
+                    toast.add({
+                        type: 'error',
+                        description: 'Gagal menyimpan anamnesa',
+                    })
+                },
+            })
         },
     })
 

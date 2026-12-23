@@ -1,8 +1,8 @@
+import { router, usePage } from '@inertiajs/react'
 import { useForm } from '@tanstack/react-form'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Activity, Ruler, Save } from 'lucide-react'
+import { useState } from 'react'
 import { useParams, useSearchParams } from '~/lib/router'
-import { VitalSignSkeleton } from '~/components/loading-skeletons'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
@@ -11,7 +11,6 @@ import { Label } from '~/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/components/ui/select'
 import { Separator } from '~/components/ui/separator'
 import { toast } from '~/components/ui/toast'
-import { api } from '~/lib/axios'
 import type { GetVitalSignResponse, VitalSignFormValues } from './types'
 import { initialVitalSignValues, mapVitalSign, mapVitalSignPayload } from './utils'
 
@@ -28,33 +27,15 @@ const KESADARAN_OPTIONS = [
 export default function VitalSign() {
     const { pasien_id } = useParams()
     const [s] = useSearchParams()
+    const { props } = usePage<{
+        pasien_id?: string
+        trx_id?: string
+        vitalSign?: GetVitalSignResponse['vital_sign_data'] | null
+    }>()
 
-    // _HARDCODED fallback
-    const pasienId = pasien_id ?? '041100002794'
-    const trxId = s.get('trx_id') ?? '051000006514201311182042'
-
-    const {
-        data: vitalSignData,
-        isPending,
-        isError,
-    } = useQuery({
-        queryKey: ['get-vital-sign', pasienId, trxId],
-        queryFn: async () => {
-            const response = await api.get<GetVitalSignResponse>(`/api/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/vital_sign`, {
-                params: { trx_id: trxId, list_riwayat_subyear: 15 },
-            })
-
-            return response.data.vital_sign_data
-        },
-    })
-
-    if (isPending) {
-        return <VitalSignSkeleton />
-    }
-
-    if (isError) {
-        return <div className="p-4 text-xs text-destructive">Gagal memuat data vital sign.</div>
-    }
+    const pasienId = props.pasien_id ?? pasien_id ?? ''
+    const trxId = s.get('trx_id') ?? props.trx_id ?? ''
+    const vitalSignData = props.vitalSign
 
     return (
         <VitalSignForm
@@ -73,41 +54,32 @@ type VitalSignFormProps = {
 }
 
 function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
-    const queryClient = useQueryClient()
-
-    const { mutateAsync, isPending } = useMutation({
-        mutationKey: ['save-vital-sign', pasienId, trxId],
-        mutationFn: async (payload: VitalSignFormValues) => {
-            const requestPayload = mapVitalSignPayload(payload)
-            const response = await api.post(`/api/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/vital_sign`, requestPayload, {
-                params: { trx_id: trxId },
-            })
-
-            return response.data
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({
-                queryKey: ['get-vital-sign', pasienId, trxId],
-            })
-        },
-    })
+    const [isPending, setIsPending] = useState(false)
 
     const form = useForm({
         defaultValues,
         onSubmit: async ({ value }) => {
-            try {
-                await mutateAsync(value)
+            const requestPayload = mapVitalSignPayload(value)
 
-                toast.add({
-                    type: 'success',
-                    description: 'Berhasil menyimpan vital sign',
-                })
-            } catch {
-                toast.add({
-                    type: 'error',
-                    description: 'Gagal menyimpan vital sign',
-                })
-            }
+            router.post(`/dashboard/pasien/${pasienId}/entry_pemeriksaan/vital_sign?trx_id=${encodeURIComponent(trxId)}`, requestPayload, {
+                preserveScroll: true,
+                preserveState: true,
+                only: ['vitalSign', 'flash'],
+                onStart: () => setIsPending(true),
+                onFinish: () => setIsPending(false),
+                onSuccess: () => {
+                    toast.add({
+                        type: 'success',
+                        description: 'Berhasil menyimpan vital sign',
+                    })
+                },
+                onError: () => {
+                    toast.add({
+                        type: 'error',
+                        description: 'Gagal menyimpan vital sign',
+                    })
+                },
+            })
         },
     })
 
