@@ -120,7 +120,13 @@ class BannerPasienService
     {
         $noSep = trim((string) ($medis->no_sep ?? ''));
         $poliIdRaw = strtoupper(trim((string) ($medis->poli_id ?? '')));
-        $isHd = in_array($poliIdRaw, ['HEMODIALIS', 'HEMODIALISIS'], true);
+        $poliNameRaw = strtoupper(trim((string) ($medis->name_poli ?? '')));
+        $isHd = in_array($poliIdRaw, ['HEMODIALIS', 'HEMODIALISIS', 'HEMODIALISA', 'HD'], true)
+            || str_contains($poliIdRaw, 'HEMODIAL')
+            || str_contains($poliNameRaw, 'HEMODIAL')
+            || $poliNameRaw === 'HD';
+
+        
 
         $genderCode = trim((string) ($pasien->gender ?? ''));
         $genderText = match ($genderCode) {
