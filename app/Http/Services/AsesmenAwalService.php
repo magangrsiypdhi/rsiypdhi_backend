@@ -888,6 +888,7 @@ class AsesmenAwalService
         return [
             'duplicate' => false,
             'seq_no' => (int) ($row->seq_no ?? $row->SEQ_NO ?? 0),
+            'hd_intervensi_suggestions' => [],
             // 'hd_intervensi_suggestions' => $hdIntervensiSuggestions,
         ];
     }
