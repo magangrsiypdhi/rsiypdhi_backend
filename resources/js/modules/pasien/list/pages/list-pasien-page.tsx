@@ -1,83 +1,108 @@
-import { format } from 'date-fns'
-import { useQuery } from '@tanstack/react-query'
-import { useEffect } from 'react'
-import { ErrorPage } from '~/components/shared/error-page'
-import { PageLoading } from '~/components/shared/page-loading'
-import { data } from '~/lib/router'
-import { getErrorOnCatch } from '~/lib/axios'
-import { requireUserAuth } from '~/lib/guards'
-import { useReduceQueryParams } from '~/lib/use-reduce-query-params'
+import { router, usePage } from '@inertiajs/react'
+import { format, parseISO } from 'date-fns'
+import { id as idLocale } from 'date-fns/locale'
+import DatePicker from '~/components/ui/date-picker'
+import type { Dokter, UserAuth } from '~/lib/types'
+import type { Pasien } from '../components/tables/types'
 import { DataTable } from '../components/tables/table'
 import { PasienHeader } from './pasien-header'
+import { PerawatFilter } from './perawat-filter'
+
+type PasienListFilters = {
+    dokter_id: string
+    poli_id: string
+    tanggal: string
+    status_periksa: string
+    search: string
+    page: number
+    per_page: number
+}
+
+type PasienListPageProps = {
+    auth: {
+        user: UserAuth
+    }
+    filters: PasienListFilters
+    selectedDokter?: (Dokter & { poliklinik?: { name?: string } }) | null
+    patients: {
+        data: Pasien[]
+        meta?: {
+            page?: number
+            per_page?: number
+            total?: number
+            last_page?: number
+        }
+    }
+}
+
+function formatTanggalKunjungan(tanggal?: string): string {
+    if (!tanggal) return '-'
+    try {
+        return format(parseISO(tanggal), 'dd MMM yyyy', { locale: idLocale })
+    } catch {
+        return tanggal
+    }
+}
 
 function ListPasienPage() {
-    const { data: loaderData, error: loaderError } = useQuery({
-        queryKey: ['auth', 'current-user'],
-        queryFn: async () => {
-            try {
-                return { userAuth: await requireUserAuth() }
-            } catch (err) {
-                const errObject = getErrorOnCatch(err)
-                throw data(errObject.message || 'Something went wrong', {
-                    status: errObject.status_code || 500,
-                })
-            }
-        },
-        retry: false,
-    })
+    const { props } = usePage<PasienListPageProps>()
+    const userAuth = props.auth.user
+    const { filters, patients, selectedDokter } = props
+    const isPerawat = userAuth.groups.map((group) => group.id).includes('perawat')
 
-    const { searchParams, setSearchParams } = useReduceQueryParams()
-
-    const queryParamsObject = {
-        dokterId: searchParams.get('dokter_id') || null,
-        poliId: searchParams.get('poli_id') || null,
-        tanggal: searchParams.get('tanggal') || null,
-        statusPeriksa: searchParams.get('status_periksa') || null,
-        page: Number(searchParams.get('page')) || null,
-        perPage: Number(searchParams.get('per_page')) || null,
+    function handleDateChange(date: string) {
+        router.get(
+            '/dashboard/pasien/list',
+            {
+                ...filters,
+                tanggal: date,
+                page: 1,
+            },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                only: ['patients', 'filters', 'dokters'],
+            },
+        )
     }
-
-    useEffect(() => {
-        // _HARDCODED INITIAL DATA FOR DEVELOPMENT
-        setSearchParams((old) => {
-            old.set('dokter_id', 'SPPD')
-            old.set('poli_id', 'PO03')
-            old.set('tanggal', '2026-12-11')
-
-            old.set('status_periksa', 'semua')
-            old.set('page', '1')
-            old.set('per_page', '10')
-            return old
-        })
-
-        // _FINALCODE LATER
-        // setSearchParams((old) => {
-        //     old.set('dokter_id', loaderData.userAuth.dr_id ?? '')
-        //     old.set('poli_id', loaderData.userAuth.poliklinik?.poli_id ?? '')
-        //     old.set('tanggal', format(new Date(), 'yyyy-MM-dd'))
-
-        //     old.set('status_periksa', 'semua')
-        //     old.set('page', '1')
-        //     old.set('per_page', '10')
-        //     return old
-        // })
-    }, [])
-
-    if (loaderError) return <ErrorPage error={loaderError} />
-    if (!loaderData) return <PageLoading />
-
-    const userAuth = loaderData.userAuth
 
     return (
         <div className="flex min-h-0 w-full flex-1 flex-col gap-3 p-3">
-            <PasienHeader
-                dokter={userAuth.dokter?.name}
-                poliklinik={userAuth.poliklinik?.name}
-                tanggalKunjungan="26 Nov 2026"
-                expStr={userAuth.dokter?.exp_str}
-                expSip={userAuth.dokter?.exp_sip}
-            />
-            <DataTable userAuth={userAuth} setSearchParams={setSearchParams} queryParamsObject={queryParamsObject} />
+            {isPerawat && (
+                <>
+                    <PerawatFilter filters={filters} />
+                    {(filters.dokter_id || filters.poli_id) && (
+                        <>
+                            <PasienHeader
+                                dokter={userAuth.dokter?.name || selectedDokter?.name}
+                                poliklinik={userAuth.poliklinik?.name || selectedDokter?.poliklinik?.name || selectedDokter?.name}
+                                tanggalKunjungan={formatTanggalKunjungan(filters.tanggal)}
+                                expStr={userAuth.dokter?.exp_str || selectedDokter?.exp_str}
+                                expSip={userAuth.dokter?.exp_sip || selectedDokter?.exp_sip}
+                            />
+                            <DataTable patients={patients} filters={filters} />
+                        </>
+                    )}
+                </>
+            )}
+
+            {!isPerawat && (
+                <>
+                    <div className="flex items-center gap-2">
+                        <DatePicker value={filters.tanggal} onChange={handleDateChange} className="w-40" />
+                    </div>
+
+                    <PasienHeader
+                        dokter={userAuth.dokter?.name}
+                        poliklinik={userAuth.poliklinik?.name}
+                        tanggalKunjungan={formatTanggalKunjungan(filters.tanggal)}
+                        expStr={userAuth.dokter?.exp_str}
+                        expSip={userAuth.dokter?.exp_sip}
+                    />
+                    <DataTable patients={patients} filters={filters} />
+                </>
+            )}
         </div>
     )
 }

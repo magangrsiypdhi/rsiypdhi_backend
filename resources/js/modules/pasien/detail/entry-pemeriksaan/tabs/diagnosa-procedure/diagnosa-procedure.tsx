@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileCheck2, Plus, Stethoscope, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useParams, useSearchParams } from '~/lib/router'
+import { DiagnosaProcedureSkeleton } from '~/components/loading-skeletons'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
@@ -283,7 +284,7 @@ export default function DiagnosaProsedur() {
     }
 
     if (isLoadingDiagnosa || isLoadingProsedur) {
-        return <div className="p-4 text-xs text-muted-foreground">Memuat data diagnosa &amp; prosedur...</div>
+        return <DiagnosaProcedureSkeleton />
     }
 
     if (isErrorDiagnosa || isErrorProsedur) {

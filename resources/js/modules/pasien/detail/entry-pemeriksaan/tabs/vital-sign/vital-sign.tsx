@@ -2,6 +2,7 @@ import { useForm } from '@tanstack/react-form'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Activity, Ruler, Save } from 'lucide-react'
 import { useParams, useSearchParams } from '~/lib/router'
+import { VitalSignSkeleton } from '~/components/loading-skeletons'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
@@ -48,7 +49,7 @@ export default function VitalSign() {
     })
 
     if (isPending) {
-        return <div className="p-4 text-xs text-muted-foreground">Memuat data vital sign...</div>
+        return <VitalSignSkeleton />
     }
 
     if (isError) {

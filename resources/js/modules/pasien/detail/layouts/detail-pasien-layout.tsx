@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react'
 import { BookAIcon, ClipboardPen, FileSignature, FileText, type LucideIcon } from 'lucide-react'
-import { useLocation, useNavigate, useParams } from '~/lib/router'
+import { useLocation, useNavigate, useParams, useSearchParams } from '~/lib/router'
 import { Tabs, TabsList, TabsTrigger } from '~/components/ui/tabs'
 import { PatientBanner } from '../components/banner-pasien'
 
@@ -17,8 +17,10 @@ function DetailPasienLayout({ children }: { children: ReactNode }) {
     const navigate = useNavigate()
     const { pathname } = useLocation()
     const { pasien_id } = useParams()
+    const [searchParams] = useSearchParams()
 
     const activeTab = pathname.split('/')[4] ?? 'rekam_medis'
+    const medisId = searchParams.get('medis_id') ?? searchParams.get('trx_id')
 
     return (
         <div className="flex min-h-0 flex-1 flex-col gap-y-2 overflow-hidden p-3">
@@ -26,7 +28,17 @@ function DetailPasienLayout({ children }: { children: ReactNode }) {
                 <PatientBanner />
             </div>
 
-            <Tabs value={activeTab} onValueChange={(tab) => navigate(`/dashboard/pasien/${pasien_id}/${tab}`)} className="shrink-0">
+            <Tabs
+                value={activeTab}
+                onValueChange={(tab) =>
+                    navigate(
+                        medisId
+                            ? `/dashboard/pasien/${pasien_id}/${tab}?medis_id=${encodeURIComponent(medisId)}`
+                            : `/dashboard/pasien/${pasien_id}/${tab}`,
+                    )
+                }
+                className="shrink-0"
+            >
                 <TabsList className="ring ring-black/10">
                     {pemeriksaanTabs.map(({ id, label, icon: Icon }) => (
                         <TabsTrigger key={id} value={id}>

@@ -1,16 +1,13 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { format } from 'date-fns'
+import { router } from '@inertiajs/react'
 import { AlertCircleIcon, ChevronLeft, ChevronRight, Search, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { useNavigate, type SetURLSearchParams } from '~/lib/router'
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from '~/lib/router'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '~/components/ui/tabs'
-import { api, type ApiSuccessResponse } from '~/lib/axios'
-import type { UserAuth } from '~/lib/types'
 import type { FilterTabId, Pasien, PasienMedis } from './types'
 import { COLUMNS, FILTER_TABS, parseCatatanKlinis, PER_PAGE_OPTIONS, TONE, toTitleCase } from './utils'
 
@@ -100,54 +97,85 @@ function TablePagination({ page, perPage, lastPage, total, canNext, onPageChange
 }
 
 type DataTableProps = {
-    setSearchParams: SetURLSearchParams
-    queryParamsObject: {
-        dokterId: string | null
-        poliId: string | null
-        tanggal: Date | string | null
-        statusPeriksa: string | null
-        page: number | null
-        perPage: number | null
+    filters: {
+        dokter_id: string
+        poli_id: string
+        tanggal: string
+        status_periksa: string
+        search: string
+        page: number
+        per_page: number
     }
-
-    userAuth: UserAuth
+    patients: {
+        data: Pasien[]
+        meta?: {
+            page?: number
+            per_page?: number
+            total?: number
+            last_page?: number
+        }
+    }
 }
 
-export function DataTable(props: DataTableProps) {
+export function DataTable({ filters, patients }: DataTableProps) {
     const navigate = useNavigate()
 
-    const getStatusPeriksa = props.queryParamsObject.statusPeriksa
     const validTabs: FilterTabId[] = ['belum', 'sudah', 'mutasi_ranap', 'semua']
-    const statusPeriksa: FilterTabId = validTabs.includes(getStatusPeriksa as FilterTabId) ? (getStatusPeriksa as FilterTabId) : 'semua'
+    const statusPeriksa: FilterTabId = validTabs.includes(filters.status_periksa as FilterTabId)
+        ? (filters.status_periksa as FilterTabId)
+        : 'semua'
 
-    const page = Math.max(1, Number(props.queryParamsObject.page || 1))
-    const perPage = Math.max(1, Number(props.queryParamsObject.perPage || 10))
+    const page = Math.max(1, Number(filters.page || 1))
+    const perPage = Math.max(1, Number(filters.per_page || 10))
 
-    const [searchInput, setSearchInput] = useState('')
-    const [debouncedSearch, setDebouncedSearch] = useState('')
+    const [searchInput, setSearchInput] = useState(filters.search ?? '')
+    const [isFetching, setIsFetching] = useState(false)
+    const isInitialRender = useRef(true)
 
-    useEffect(() => {
-        if (!props.queryParamsObject.statusPeriksa || !props.queryParamsObject.page || !props.queryParamsObject.perPage) {
-            props.setSearchParams((old) => ({
-                ...Object.fromEntries(old),
-                status_periksa: statusPeriksa,
-                page: String(page),
-                per_page: String(perPage),
-            }))
+    function visitWithFilters(updates: Partial<DataTableProps['filters']>) {
+        const nextFilters = {
+            dokter_id: updates.dokter_id ?? filters.dokter_id,
+            poli_id: updates.poli_id ?? filters.poli_id,
+            tanggal: updates.tanggal ?? filters.tanggal,
+            status_periksa: updates.status_periksa ?? statusPeriksa,
+            search: updates.search ?? searchInput.trim(),
+            page: updates.page ?? page,
+            per_page: updates.per_page ?? perPage,
         }
-    }, [])
+
+        const query: Record<string, string | number> = {
+            dokter_id: nextFilters.dokter_id,
+            poli_id: nextFilters.poli_id,
+            tanggal: nextFilters.tanggal,
+            status_periksa: nextFilters.status_periksa,
+            page: nextFilters.page,
+            per_page: nextFilters.per_page,
+        }
+
+        if (nextFilters.search) {
+            query.search = nextFilters.search
+        }
+
+        router.get('/dashboard/pasien/list', query, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+            only: ['patients', 'filters'],
+            onStart: () => setIsFetching(true),
+            onFinish: () => setIsFetching(false),
+        })
+    }
 
     useEffect(() => {
+        if (isInitialRender.current) {
+            isInitialRender.current = false
+            return
+        }
+
         const timer = setTimeout(() => {
             const nextSearch = searchInput.trim()
-            if (nextSearch !== debouncedSearch) {
-                setDebouncedSearch(nextSearch)
-                props.setSearchParams((old) => ({
-                    ...Object.fromEntries(old),
-                    status_periksa: statusPeriksa,
-                    page: '1',
-                    per_page: String(perPage),
-                }))
+            if (nextSearch !== (filters.search ?? '')) {
+                visitWithFilters({ search: nextSearch, page: 1 })
             }
         }, 350)
 
@@ -155,51 +183,10 @@ export function DataTable(props: DataTableProps) {
     }, [searchInput])
 
     function updateQueryParams(updates: { status_periksa?: FilterTabId; page?: number; per_page?: number }) {
-        props.setSearchParams((old) => ({
-            ...Object.fromEntries(old),
-            status_periksa: updates.status_periksa ?? statusPeriksa,
-            page: String(updates.page ?? page),
-            per_page: String(updates.per_page ?? perPage),
-        }))
+        visitWithFilters(updates)
     }
 
-    const {
-        data: response,
-        isLoading,
-        isFetching,
-    } = useQuery({
-        queryKey: [
-            'pasien-list',
-            {
-                status_periksa: statusPeriksa,
-                tanggal: props.queryParamsObject.tanggal,
-                poli_id: props.queryParamsObject.poliId,
-                dr_id: props.queryParamsObject.dokterId,
-                search: debouncedSearch,
-                page: props.queryParamsObject.page,
-                per_page: props.queryParamsObject.perPage,
-            },
-        ],
-        queryFn: async () => {
-            const response = (await api.get('/api/rawat_jalan/pasien/list', {
-                params: {
-                    status_periksa: statusPeriksa,
-                    tanggal: props.queryParamsObject.tanggal || format(new Date(), 'yyyy-MM-dd'),
-                    poli_id: props.queryParamsObject.poliId || '',
-                    dr_id: props.queryParamsObject.dokterId || '',
-                    search: debouncedSearch || undefined,
-                    page: props.queryParamsObject.page || 1,
-                    per_page: props.queryParamsObject.perPage || 10,
-                },
-            })) as ApiSuccessResponse<Pasien[]>
-
-            return response
-        },
-        placeholderData: keepPreviousData,
-        staleTime: 30 * 1000,
-    })
-
-    const rows: PasienMedis[] = (response?.data ?? []).map((item: any) => {
+    const rows: PasienMedis[] = (patients?.data ?? []).map((item: any) => {
         const penjaminRaw = String(item.tipe_pasien ?? 'Umum')
 
         return {
@@ -220,8 +207,9 @@ export function DataTable(props: DataTableProps) {
         }
     })
 
-    const meta = response?.meta ?? { page, per_page: perPage, total: rows.length, last_page: 1 }
+    const meta = patients?.meta ?? { page, per_page: perPage, total: rows.length, last_page: 1 }
     const canNext = meta.last_page ? page < meta.last_page : rows.length === perPage
+    const activeSearch = filters.search ?? ''
 
     return (
         <div className="flex min-h-0 flex-1 flex-col gap-2.5">
@@ -262,7 +250,7 @@ export function DataTable(props: DataTableProps) {
             </div>
 
             <div className="relative min-h-0 flex-1 overflow-auto rounded-lg border **:data-[slot=table-container]:overflow-visible">
-                {isFetching && !isLoading && (
+                {isFetching && (
                     <div
                         role="progressbar"
                         aria-label="Memperbarui data pasien"
@@ -284,20 +272,10 @@ export function DataTable(props: DataTableProps) {
                     </TableHeader>
 
                     <TableBody>
-                        {isLoading ? (
-                            Array.from({ length: 6 }, (_, row) => (
-                                <TableRow key={row} className="animate-pulse">
-                                    {COLUMNS.map((column) => (
-                                        <TableCell key={column.label} className="px-3 py-3">
-                                            <div className={`h-4 rounded bg-muted ${column.skeleton}`} />
-                                        </TableCell>
-                                    ))}
-                                </TableRow>
-                            ))
-                        ) : rows.length === 0 ? (
+                        {rows.length === 0 ? (
                             <TableRow>
                                 <TableCell colSpan={COLUMNS.length} className="h-24 text-center text-sm text-muted-foreground">
-                                    {debouncedSearch ? `Tidak ada pasien yang cocok dengan “${debouncedSearch}”.` : 'Tidak ada data pasien.'}
+                                    {activeSearch ? `Tidak ada pasien yang cocok dengan “${activeSearch}”.` : 'Tidak ada data pasien.'}
                                 </TableCell>
                             </TableRow>
                         ) : (
@@ -308,7 +286,13 @@ export function DataTable(props: DataTableProps) {
                                 return (
                                     <TableRow
                                         key={`${pasien.pasien_id}-${index}`}
-                                        onDoubleClick={() => navigate(`/dashboard/pasien/${pasien.pasien_id}`)}
+                                        onDoubleClick={() =>
+                                            navigate(
+                                                pasien.medis_id
+                                                    ? `/dashboard/pasien/${pasien.pasien_id}/rekam_medis?medis_id=${encodeURIComponent(pasien.medis_id)}`
+                                                    : `/dashboard/pasien/${pasien.pasien_id}/rekam_medis`,
+                                            )
+                                        }
                                         className="cursor-pointer select-none"
                                     >
                                         <TableCell className="px-3 font-semibold tabular-nums">{pasien.antri}</TableCell>
@@ -371,8 +355,8 @@ export function DataTable(props: DataTableProps) {
             <TablePagination
                 page={page}
                 perPage={perPage}
-                lastPage={response?.meta?.last_page}
-                total={response?.meta?.total}
+                lastPage={patients?.meta?.last_page}
+                total={patients?.meta?.total}
                 canNext={canNext}
                 onPageChange={(next) => updateQueryParams({ page: next })}
                 onPerPageChange={(size) => updateQueryParams({ per_page: size, page: 1 })}

@@ -56,8 +56,8 @@ export function PasienHeader({ dokter, poliklinik, tanggalKunjungan, expStr, exp
                 <h1 className="truncate font-semibold tracking-tight">{dokter || '-'}</h1>
                 <div className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
                     <span>{poliklinik || '-'}</span>
-                    <Separator orientation="vertical" className="data-[orientation=vertical]:h-4" />
-                    <span>Kunjungan {tanggalKunjungan}</span>
+                    {/* <Separator orientation="vertical" className="data-[orientation=vertical]:h-4" />
+                    <span>Kunjungan {tanggalKunjungan}</span> */}
                 </div>
             </div>
 

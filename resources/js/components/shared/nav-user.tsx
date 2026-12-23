@@ -1,3 +1,4 @@
+import { router } from '@inertiajs/react'
 import { Avatar, AvatarFallback, AvatarImage } from '~/components/ui/avatar'
 import {
     DropdownMenu,
@@ -9,10 +10,8 @@ import {
     DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu'
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '~/components/ui/sidebar'
-import { toast } from '~/components/ui/toast'
-import { getErrorOnCatch, api } from '~/lib/axios'
 import { ChevronsUpDownIcon, KeyRoundIcon, LogOutIcon } from 'lucide-react'
-import { Link, useNavigate } from '~/lib/router'
+import { Link } from '~/lib/router'
 
 function getInitials(name: string): string {
     return (
@@ -36,20 +35,10 @@ export function NavUser({
     }
 }) {
     const { isMobile } = useSidebar()
-    const navigate = useNavigate()
     const initials = getInitials(user.name)
 
-    async function handleLogout() {
-        try {
-            await api.post('/api/auth/logout')
-        } catch (error) {
-            toast.add({
-                type: 'error',
-                description: getErrorOnCatch(error).message,
-            })
-        } finally {
-            navigate('/login')
-        }
+    function handleLogout() {
+        router.post('/logout')
     }
 
     return (

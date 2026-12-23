@@ -2,6 +2,7 @@ import { useForm } from '@tanstack/react-form'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ClipboardList, Hand, Plus, Save, Sparkles, Stethoscope } from 'lucide-react'
 import { useState } from 'react'
+import { AnamnesaSkeleton } from '~/components/loading-skeletons'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
@@ -43,7 +44,7 @@ export default function Anamnesa() {
     })
 
     if (isPending) {
-        return <div className="p-4 text-xs text-muted-foreground">Memuat data anamnesa...</div>
+        return <AnamnesaSkeleton />
     }
 
     if (isError) {

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ClipboardCheck, Plus, Target, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useParams, useSearchParams } from '~/lib/router'
+import { PermasalahanMedisSkeleton } from '~/components/loading-skeletons'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
@@ -125,7 +126,7 @@ export default function PermasalahanMedis() {
     }
 
     if (isPending) {
-        return <div className="p-4 text-xs text-muted-foreground">Memuat data permasalahan medis...</div>
+        return <PermasalahanMedisSkeleton />
     }
 
     if (isError) {

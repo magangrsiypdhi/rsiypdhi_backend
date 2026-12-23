@@ -26,6 +26,7 @@ export type BagianPengisianId =
     | 'anamnesa'
     | 'vital_sign'
     | 'permasalahan_medis'
+    | 'layanan_kedokteran'
     | 'diagnosa_prosedur'
     | 'resep_obat'
     | 'tata_laksana'
@@ -260,6 +261,7 @@ const VALID_BAGIAN_IDS: BagianPengisianId[] = [
     'anamnesa',
     'vital_sign',
     'permasalahan_medis',
+    'layanan_kedokteran',
     'diagnosa_prosedur',
     'resep_obat',
     'tata_laksana',
@@ -285,14 +287,7 @@ type Props = {
     onCetakResume?: () => void
 }
 
-export default function EntryPemeriksaanLeftside({
-    searchParams,
-    setSearchParams,
-    state,
-    onUpdate,
-    onSimpan,
-    onCetakResume,
-}: Props) {
+export default function EntryPemeriksaanLeftside({ searchParams, setSearchParams, state, onUpdate, onSimpan, onCetakResume }: Props) {
     const activeId = resolveActiveTab(searchParams.get('tab'))
     const isPoliRehab = ['PO10', 'PO17', 'PO23', 'PO19'].includes(state.poliId)
 
@@ -311,6 +306,11 @@ export default function EntryPemeriksaanLeftside({
             {
                 id: 'permasalahan_medis',
                 label: 'Permasalahan Medis',
+                icon: AlertCircle,
+            },
+            {
+                id: 'layanan_kedokteran',
+                label: 'Layanan Kedokteran',
                 icon: AlertCircle,
             },
             {
@@ -373,9 +373,7 @@ export default function EntryPemeriksaanLeftside({
                                     }}
                                     className={cn(
                                         'w-full cursor-pointer items-center justify-between gap-2 px-2.5 py-2 text-left transition-colors',
-                                        isActive
-                                            ? 'bg-muted ring ring-black/15 font-medium text-foreground'
-                                            : 'hover:bg-muted/20',
+                                        isActive ? 'bg-muted ring ring-black/15 font-medium text-foreground' : 'hover:bg-muted/20',
                                     )}
                                 >
                                     <div className="flex min-w-0 items-center gap-2">
@@ -383,9 +381,7 @@ export default function EntryPemeriksaanLeftside({
                                             <Icon className="size-3.5" />
                                         </ItemMedia>
                                         <ItemContent className="min-w-0">
-                                            <ItemTitle className="truncate text-sm leading-none font-normal tracking-tight">
-                                                {tab.label}
-                                            </ItemTitle>
+                                            <ItemTitle className="truncate text-sm leading-none font-normal tracking-tight">{tab.label}</ItemTitle>
                                         </ItemContent>
                                     </div>
                                 </Item>
@@ -397,11 +393,7 @@ export default function EntryPemeriksaanLeftside({
                 {/* FOOTER AKSI GLOBAL */}
                 <div className="space-y-2 border-t bg-muted/20 p-2">
                     <div className="flex items-center gap-2 px-1">
-                        <Checkbox
-                            id="send-cppt"
-                            checked={state.sendToCppt}
-                            onCheckedChange={(checked) => onUpdate('sendToCppt', Boolean(checked))}
-                        />
+                        <Checkbox id="send-cppt" checked={state.sendToCppt} onCheckedChange={(checked) => onUpdate('sendToCppt', Boolean(checked))} />
                         <Label htmlFor="send-cppt" className="cursor-pointer text-xs font-normal text-muted-foreground">
                             Kirim otomatis ke CPPT
                         </Label>

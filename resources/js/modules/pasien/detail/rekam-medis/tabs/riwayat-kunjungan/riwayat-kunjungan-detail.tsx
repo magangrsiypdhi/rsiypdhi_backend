@@ -2,10 +2,10 @@ import { Separator } from '@base-ui/react'
 import { useQuery } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { RiwayatKunjunganDetailSkeleton } from '~/components/loading-skeletons'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
-import { Skeleton } from '~/components/ui/skeleton'
 import { api } from '~/lib/axios'
 import { cn } from '~/lib/utils'
 import type {
@@ -91,35 +91,6 @@ function RecordList({ items }: { items: Record<string, unknown>[] }) {
     )
 }
 
-function LoadingSkeleton() {
-    return (
-        <div className="grid grid-cols-1 gap-2 lg:grid-cols-2" aria-busy="true" aria-label="Memuat detail kunjungan">
-            <div className="flex items-center gap-1.5 text-muted-foreground">
-                <Loader2 className="size-4 animate-spin" />
-                Mengambil data...
-            </div>
-
-            {Array.from({ length: 6 }).map((_, i) => (
-                <Card
-                    key={i}
-                    className={cn(
-                        'gap-2 rounded-md p-3 shadow-none animate-pulse animate-duration-[1200ms] animate-ease-in',
-                        i === 0 && 'lg:col-span-2',
-                    )}
-                >
-                    <Skeleton className="h-4 w-28" />
-                    <Separator />
-                    <div className="space-y-2">
-                        <Skeleton className="h-3 w-full" />
-                        <Skeleton className="h-3 w-5/6" />
-                        <Skeleton className="h-3 w-2/3" />
-                    </div>
-                </Card>
-            ))}
-        </div>
-    )
-}
-
 export default function RenderRiwayatPasienDetail(props: RenderRiwayatPasienDetailProps) {
     const {
         data: detail,
@@ -149,7 +120,7 @@ export default function RenderRiwayatPasienDetail(props: RenderRiwayatPasienDeta
         },
     })
 
-    if (isLoading || isLoadingPenunjang) return <LoadingSkeleton />
+    if (isLoading || isLoadingPenunjang) return <RiwayatKunjunganDetailSkeleton />
 
     if (isError || !detail) {
         return (
