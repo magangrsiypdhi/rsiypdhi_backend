@@ -31,20 +31,25 @@ class UserSeederTest extends TestCase
         $this->seed(UserSeeder::class);
 
         $this->assertDatabaseHas('rs_user', [
-            'user_id' => 'dr_alip',
+            'user_id' => 'dr_adam',
             'group_id' => 'dokter',
-            'user_name' => 'dr_alip',
+            'user_name' => 'dr_adam',
             'password' => '20445520820448522620452522220447521110008',
-            'md5' => null,
+            'dr_id' => 'dr_adam',
+            'perawat_id' => null,
         ]);
 
-        $user = User::query()->where('user_id', 'dr_alip')->firstOrFail();
-
-        $this->assertDatabaseHas('rs_history_password', [
-            'user_id' => $user->user_id,
+        $this->assertDatabaseHas('rs_user', [
+            'user_id' => 'pr_hawa',
+            'group_id' => 'perawat',
+            'user_name' => 'pr_hawa',
             'password' => '20445520820448522620452522220447521110008',
+            'dr_id' => null,
+            'perawat_id' => 'pr_hawa',
         ]);
 
-        $this->assertSame(1, User::query()->count());
+        $this->assertDatabaseMissing('rs_user', ['user_id' => 'dr_alip']);
+
+        $this->assertSame(2, User::query()->count());
     }
 }

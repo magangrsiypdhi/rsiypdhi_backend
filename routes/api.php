@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Route;
 
 /** AUTH */
 Route::prefix('auth')->group(function () {
+    Route::get('/dokter', [AuthController::class, 'getDokter']);
+    Route::get('/poli_dokter', [AuthController::class, 'getPoliDokter']);
     Route::post('/register', [AuthController::class, 'register']);
     Route::post('/login', [AuthController::class, 'login']);
 
@@ -32,6 +34,7 @@ Route::prefix('dashboard')->group(function () {
 /** RAWAT JALAN */
 Route::prefix('rawat_jalan')->group(function () {
     Route::prefix('/pasien')->group(function () {
+        Route::get('/list_dokter', [PasienController::class, 'getPasienListDokter']);
         Route::get('/list', [PasienController::class, 'getPasienList']);
 
         // PASIEN

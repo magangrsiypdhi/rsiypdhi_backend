@@ -53,11 +53,20 @@ class UserSeeder extends Seeder
      */
     private const USERS = [
         [
-            'user_id' => 'dr_alip',
+            'user_id' => 'dr_adam',
             'group_id' => 'dokter',
-            'user_name' => 'dr_alip',
+            'user_name' => 'dr_adam',
             'lock_status' => '0',
             'change_password' => '0',
+            'dr_id' => 'dr_adam',
+        ],
+        [
+            'user_id' => 'pr_hawa',
+            'group_id' => 'perawat',
+            'user_name' => 'pr_hawa',
+            'lock_status' => '0',
+            'change_password' => '0',
+            'perawat_id' => 'pr_hawa',
         ],
     ];
 
@@ -108,7 +117,7 @@ class UserSeeder extends Seeder
                 'user_asli' => $data['user_asli'] ?? null,
                 'menu_user' => $data['menu_user'] ?? null,
             ])->save();
- 
+
             // // NON-ACTIVE
             // RsHistoryPassword::query()->firstOrCreate(
             //     [

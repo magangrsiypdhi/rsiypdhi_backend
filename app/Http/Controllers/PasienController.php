@@ -14,6 +14,19 @@ class PasienController
         private readonly PasienService $pasienService,
     ) {}
 
+    public function getPasienListDokter(Request $request)
+    {
+        $validated = Validator::make($request->query(), [
+            'tanggal' => ['required', 'string'],
+        ])->validate();
+
+        $service = $this->pasienService->getPasienListDokter([
+            'tanggal' => $validated['tanggal'],
+        ]);
+
+        return SuccessResponse::make($service['data'], 'get dokter by pasien list successful', 200);
+    }
+
     public function getPasienList(Request $request)
     {
         $validated = Validator::make($request->query(), [
