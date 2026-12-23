@@ -127,15 +127,15 @@ class AsesmenAwalService
 
             if ($skorGizi >= 4) {
                 $keteranganGizi = 'Resiko Tinggi';
-                $kesimpulanGizi = 'Pasien berisiko malnutrisi, rujuk ahli gizi untuk dilanjutkan asesmen gizi';
+                $kesimpulanGizi = 'Konsultasikan kpd dokter dan ahli gizi untuk diagnosa lengkap dan konsultasi gizi individu dan follow up. Cek BB tiap minggu dan evaluasi resiko malnutrisi tiap minggu.';
                 $rujukAhliGizi = 1;
             } elseif ($skorGizi >= 1) {
                 $keteranganGizi = 'Resiko Sedang';
-                $kesimpulanGizi = trim((string) ($gizi['kesimpulan'] ?? 'Resiko Sedang'));
+                $kesimpulanGizi = 'Konsultasikan dg dokter untuk diagnosa lengkap dan pertimbangkan intervensi gizi dg ahli gizi. Cek BB tiap minggu dan evaluasi resiko malnutrisi tiap minggu.';
                 $rujukAhliGizi = $toBit($gizi['rujuk_ahli_gizi'] ?? false);
             } else {
                 $keteranganGizi = '';
-                $kesimpulanGizi = 'Pasien tidak beresiko malnutrisi, tidak dirujuk ahli gizi untuk dilanjutkan asesmen gizi';
+                $kesimpulanGizi = 'Tidak ada intervensi gizi yang diperlukan. Lakukan monitoring secara rutin.';
                 $rujukAhliGizi = 0;
             }
         } else {
@@ -516,6 +516,8 @@ class AsesmenAwalService
                 ->values()
                 ->all();
 
+            // $intervensiList = $this->getIntervensiKeperawatan($cleanMedisId);
+
             $resikoTinggiVal = trim((string) ($gizi->RESIKO_TINGGI ?? $gizi->resiko_tinggi ?? '0'));
             $kondisiKhususVal = strtolower(trim((string) ($rj['KONDISI_KHUSUS'] ?? $rj['kondisi_khusus'] ?? '')));
             $isResikoTinggi = $resikoTinggiVal === '1' || $kondisiKhususVal === 'kondisi khusus';
@@ -533,6 +535,7 @@ class AsesmenAwalService
                 'obat_dipakai' => trim((string) ($rj['OBAT_DIPAKAI'] ?? $rj['obat_dipakai'] ?? '')),
                 'diagnosa_list' => $diagnosaList,
                 'rekonsiliasi_list' => $rekonsiliasiList,
+                // 'intervensi_list' => $intervensiList,
             ];
         });
     }
@@ -848,15 +851,15 @@ class AsesmenAwalService
 
         Cache::store('file')->forget("asesmen_keperawatan:{$cleanPasienId}:{$cleanMedisId}");
 
-        $hdIntervensiSuggestions = [];
-        if ($isHd && $idTemplate !== '') {
-            $hdIntervensiSuggestions = $this->getHdIntervensiSuggestions($idTemplate);
-        }
+        // $hdIntervensiSuggestions = [];
+        // if ($isHd && $idTemplate !== '') {
+        //     $hdIntervensiSuggestions = $this->getHdIntervensiSuggestions($idTemplate);
+        // }
 
         return [
             'duplicate' => false,
             'seq_no' => $result['seq_no'],
-            'hd_intervensi_suggestions' => $hdIntervensiSuggestions,
+            // 'hd_intervensi_suggestions' => $hdIntervensiSuggestions,
         ];
     }
 
@@ -877,21 +880,164 @@ class AsesmenAwalService
         return $deleted > 0;
     }
 
-    private function getHdIntervensiSuggestions(string $idTemplate): array
-    {
-        $param = DB::table(DB::raw('rs.RS_PARAM WITH (NOLOCK)'))
-            ->where('PARAM_CODE', 'Diagnosa_intervensi')
-            ->value('PARAM_VALUE');
+    // INTERVENSI KEPERAWATAN
+    // public function getIntervensiKeperawatan(string $medisId): array
+    // {
+    //     $cleanMedisId = trim($medisId);
+    //     if ($cleanMedisId === '') {
+    //         return [];
+    //     }
 
-        if (! $param || stripos((string) $param, $idTemplate) === false) {
-            return [];
-        }
+    //     return DB::table(DB::raw('rs.RS_DATA_INTERVENSI_KEPERAWATAN WITH (NOLOCK)'))
+    //         ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
+    //         ->orderBy('SEQ', 'asc')
+    //         ->get()
+    //         ->map(fn ($row) => [
+    //             'seq' => (int) ($row->SEQ ?? $row->seq ?? 0),
+    //             'intervensi' => trim((string) ($row->INTERVENSI ?? $row->intervensi ?? '')),
+    //         ])
+    //         ->values()
+    //         ->all();
+    // }
 
-        return DB::table(DB::raw('rs.RS_INTERVENSI_KEPERAWATAN WITH (NOLOCK)'))
-            ->where('DIAGNOSA_TEMPLATE', 'LIKE', "%{$idTemplate}%")
-            ->get()
-            ->all();
-    }
+    // public function addIntervensiKeperawatan(string $pasienId, string $medisId, string $intervensi, string $userId = 'SYSTEM'): array
+    // {
+    //     $cleanPasienId = trim($pasienId);
+    //     $cleanMedisId = trim($medisId);
+    //     $cleanIntervensi = trim($intervensi);
+
+    //     if ($cleanIntervensi === '') {
+    //         throw new \InvalidArgumentException('Intervensi tidak boleh kosong.');
+    //     }
+
+    //     $result = DB::transaction(function () use ($cleanMedisId, $cleanIntervensi, $userId) {
+    //         $exists = DB::table(DB::raw('rs.RS_DATA_INTERVENSI_KEPERAWATAN WITH (NOLOCK)'))
+    //             ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
+    //             ->where('INTERVENSI', $cleanIntervensi)
+    //             ->exists();
+
+    //         if ($exists) {
+    //             throw new \DomainException('Intervensi tersebut sudah ada.');
+    //         }
+
+    //         $maxSeq = DB::table(DB::raw('rs.RS_DATA_INTERVENSI_KEPERAWATAN WITH (NOLOCK)'))
+    //             ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
+    //             ->max('SEQ');
+
+    //         $nextSeq = ((int) ($maxSeq ?? 0)) + 1;
+
+    //         DB::table('rs.RS_DATA_INTERVENSI_KEPERAWATAN')->insert([
+    //             'TRX_ID' => $cleanMedisId,
+    //             'SEQ' => $nextSeq,
+    //             'INTERVENSI' => $cleanIntervensi,
+    //             'MODIBY' => $userId,
+    //             'MODIDATE' => DB::raw('GETDATE()'),
+    //         ]);
+
+    //         return $this->getIntervensiKeperawatan($cleanMedisId);
+    //     });
+
+    //     Cache::store('file')->forget("asesmen_keperawatan:{$cleanPasienId}:{$cleanMedisId}");
+
+    //     return $result;
+    // }
+
+    // public function deleteIntervensiKeperawatan(string $pasienId, string $medisId, int $seq): array
+    // {
+    //     $cleanPasienId = trim($pasienId);
+    //     $cleanMedisId = trim($medisId);
+
+    //     $result = DB::transaction(function () use ($cleanMedisId, $seq) {
+    //         DB::table('rs.RS_DATA_INTERVENSI_KEPERAWATAN')
+    //             ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
+    //             ->where('SEQ', $seq)
+    //             ->delete();
+
+    //         return $this->getIntervensiKeperawatan($cleanMedisId);
+    //     });
+
+    //     Cache::store('file')->forget("asesmen_keperawatan:{$cleanPasienId}:{$cleanMedisId}");
+
+    //     return $result;
+    // }
+
+    // public function addIntervensiHdTemplate(string $pasienId, string $medisId, string $idTemplate, string $userId = 'SYSTEM'): array
+    // {
+    //     $cleanPasienId = trim($pasienId);
+    //     $cleanMedisId = trim($medisId);
+    //     $cleanTemplate = trim($idTemplate);
+
+    //     if ($cleanTemplate === '') {
+    //         return $this->getIntervensiKeperawatan($cleanMedisId);
+    //     }
+
+    //     $templates = $this->getHdIntervensiSuggestions($cleanTemplate);
+
+    //     $result = DB::transaction(function () use ($cleanMedisId, $templates, $userId) {
+    //         $existing = DB::table(DB::raw('rs.RS_DATA_INTERVENSI_KEPERAWATAN WITH (NOLOCK)'))
+    //             ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
+    //             ->pluck('INTERVENSI')
+    //             ->map(fn ($v) => strtolower(trim((string) $v)))
+    //             ->all();
+
+    //         $maxSeq = DB::table(DB::raw('rs.RS_DATA_INTERVENSI_KEPERAWATAN WITH (NOLOCK)'))
+    //             ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
+    //             ->max('SEQ');
+
+    //         $nextSeq = (int) ($maxSeq ?? 0);
+    //         $rowsToInsert = [];
+
+    //         foreach ($templates as $item) {
+    //             $text = trim((string) (
+    //                 $item->INTERVENSI
+    //                 ?? $item->intervensi
+    //                 ?? $item->NAME
+    //                 ?? $item->name
+    //                 ?? ''
+    //             ));
+
+    //             if ($text === '' || in_array(strtolower($text), $existing, true)) {
+    //                 continue;
+    //             }
+
+    //             $nextSeq++;
+    //             $rowsToInsert[] = [
+    //                 'TRX_ID' => $cleanMedisId,
+    //                 'SEQ' => $nextSeq,
+    //                 'INTERVENSI' => $text,
+    //                 'MODIBY' => $userId,
+    //                 'MODIDATE' => DB::raw('GETDATE()'),
+    //             ];
+    //             $existing[] = strtolower($text);
+    //         }
+
+    //         if (! empty($rowsToInsert)) {
+    //             DB::table('rs.RS_DATA_INTERVENSI_KEPERAWATAN')->insert($rowsToInsert);
+    //         }
+
+    //         return $this->getIntervensiKeperawatan($cleanMedisId);
+    //     });
+
+    //     Cache::store('file')->forget("asesmen_keperawatan:{$cleanPasienId}:{$cleanMedisId}");
+
+    //     return $result;
+    // }
+
+    // private function getHdIntervensiSuggestions(string $idTemplate): array
+    // {
+    //     $param = DB::table(DB::raw('rs.RS_PARAM WITH (NOLOCK)'))
+    //         ->where('PARAM_CODE', 'Diagnosa_intervensi')
+    //         ->value('PARAM_VALUE');
+
+    //     if (! $param || stripos((string) $param, $idTemplate) === false) {
+    //         return [];
+    //     }
+
+    //     return DB::table(DB::raw('rs.RS_INTERVENSI_KEPERAWATAN WITH (NOLOCK)'))
+    //         ->where('DIAGNOSA_TEMPLATE', 'LIKE', "%{$idTemplate}%")
+    //         ->get()
+    //         ->all();
+    // }
 
     // ASESMEN PSIKOSOSIAL
     public function getDetailPsikososial(string $pasienId, string $medisId): array
@@ -1033,8 +1179,6 @@ class AsesmenAwalService
         });
     }
 
-  
-
     // RISIKO JATUH & SKRINING GIZI
     public function getDetailRisikoJatuhGizi(string $pasienId, string $medisId): array
     {
@@ -1097,7 +1241,7 @@ class AsesmenAwalService
             'skor_risiko_jatuh' => (int) ($hdRow->SKOR_RESIKO_JATUH ?? $hdRow->skor_resiko_jatuh ?? 0),
             'kategori_risiko_jatuh' => trim((string) ($hdRow->HASIL_RESIKO_JATUH ?? $hdRow->hasil_resiko_jatuh ?? 'Tidak Berisiko')),
             'intervensi_input' => '',
-            'daftar_intervensi' => [],
+            // 'daftar_intervensi' => $this->getIntervensiKeperawatan($cleanMedisId),
         ] : null;
 
         $skorGiziRaw = $gizi->SKOR ?? $gizi->skor ?? null;
@@ -1156,8 +1300,6 @@ class AsesmenAwalService
             'hemodialisis' => $hdAssessment,
         ];
     }
-
- 
 
     public function saveRujukAhliGizi(string $pasienId, string $medisId, bool $rujukAhliGizi, string $userId = 'SYSTEM'): void
     {
@@ -1289,7 +1431,7 @@ class AsesmenAwalService
             ->first();
 
         $ass = $this->getRawatJalanRow($cleanMedisId);
-       $alergi = DB::table('rs.RS_PASIEN')
+        $alergi = DB::table('rs.RS_PASIEN')
             ->where('PASIEN_ID', $cleanId)
             ->value('ALERGI');
 
@@ -1604,13 +1746,14 @@ class AsesmenAwalService
 
         return $trimmed;
     }
+
     private function normalizeMetodeAnamnesa(mixed $value): string
     {
         $raw = strtolower(trim((string) $value));
 
         return str_contains($raw, 'allo') ? 'allo anamnesa' : 'auto anamnesa';
     }
-    
+
     private function parseRiwayatToList(string $raw): array
     {
         if ($raw === '' || $raw === '-') {
@@ -1716,7 +1859,6 @@ class AsesmenAwalService
             ));
 
             return [
-                
                 'meta' => [
                     'pasien_id' => $resolvedPasienId,
                     'medis_id' => $resolvedMedisId,
@@ -1745,18 +1887,18 @@ class AsesmenAwalService
             ];
         });
     }
+
     public function getLatestMedisId(string $pasienId): string
-{
-    $cleanId = trim($pasienId);
+    {
+        $cleanId = trim($pasienId);
 
-    $row = DB::table(DB::raw('rs.RS_PASIEN_MEDIS WITH (NOLOCK)'))
-        ->where('PASIEN_ID', $cleanId)
-        ->orderByDesc('DATETIME_MEDIS')
-        ->orderByDesc('MEDIS_ID')
-        ->select(['MEDIS_ID'])
-        ->first();
+        $row = DB::table(DB::raw('rs.RS_PASIEN_MEDIS WITH (NOLOCK)'))
+            ->where('PASIEN_ID', $cleanId)
+            ->orderByDesc('DATETIME_MEDIS')
+            ->orderByDesc('MEDIS_ID')
+            ->select(['MEDIS_ID'])
+            ->first();
 
-    return trim((string) ($row->MEDIS_ID ?? $row->medis_id ?? ''));
-}
-    
+        return trim((string) ($row->MEDIS_ID ?? $row->medis_id ?? ''));
+    }
 }
