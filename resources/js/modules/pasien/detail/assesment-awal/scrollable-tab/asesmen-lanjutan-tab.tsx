@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { usePage } from '@inertiajs/react'
 import { Activity, Baby, HeartPulse, Stethoscope, UserCheck } from 'lucide-react'
 import { type Dispatch, type SetStateAction, useEffect, useState } from 'react'
 import { Button } from '~/components/ui/button'
@@ -6,7 +6,6 @@ import { Card, CardContent } from '~/components/ui/card'
 import { Label } from '~/components/ui/label'
 import { Separator } from '~/components/ui/separator'
 import { Textarea } from '~/components/ui/textarea'
-import { api } from '~/lib/axios'
 import { cn } from '~/lib/utils'
 import type { AsesmenLanjutanResponse, AsesmenLanjutanState, RisikoJatuhState } from './types'
 
@@ -46,12 +45,14 @@ function buildAutoLangkahPencegahan(risikoJatuh: RisikoJatuhState): string {
 }
 
 export function AsesmenLanjutanSection({
-    pasienId,
-    medisId,
     risikoJatuh,
     setRisikoJatuh,
     registerGetter,
 }: AsesmenLanjutanSectionProps) {
+    const { props } = usePage<{ lanjutan?: AsesmenLanjutanResponse | null }>()
+    const apiData = props.lanjutan
+    const isFetching = false
+
     const [asesmenLanjutan, setAsesmenLanjutan] = useState<AsesmenLanjutanState>({
         subAsesmenAktif: null,
     })
@@ -59,21 +60,6 @@ export function AsesmenLanjutanSection({
     useEffect(() => {
         registerGetter?.(() => asesmenLanjutan)
     }, [asesmenLanjutan, registerGetter])
-
-    const { data: apiData, isFetching } = useQuery({
-        queryKey: ['asesmen-lanjutan', pasienId, medisId],
-        enabled: Boolean(pasienId && medisId),
-        staleTime: 60_000,
-        refetchOnWindowFocus: false,
-        queryFn: async ({ signal }) => {
-            const response = await api.get<AsesmenLanjutanResponse>(
-                `/api/rawat_jalan/pasien/${pasienId}/asesmen_awal/lanjutan`,
-                { params: { medis_id: medisId }, signal },
-            )
-
-            return response.data
-        },
-    })
 
     useEffect(() => {
         if (!apiData) return

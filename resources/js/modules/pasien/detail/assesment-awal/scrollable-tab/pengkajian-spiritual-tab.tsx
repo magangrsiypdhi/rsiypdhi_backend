@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { usePage } from '@inertiajs/react'
 import { ChevronUp, HeartHandshake } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from '~/components/ui/button'
@@ -7,8 +7,6 @@ import { Checkbox } from '~/components/ui/checkbox'
 import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
 import { Tabs, TabsList, TabsTrigger } from '~/components/ui/tabs'
-import { toast } from '~/components/ui/toast'
-import { api } from '~/lib/axios'
 import type { SpiritualResponse, SpiritualState } from './types'
 
 type PengkajianSpiritualSectionProps = {
@@ -66,31 +64,16 @@ function mapDiagnosisToApi(val: SpiritualState['diagnosisSpiritual']): string {
 }
 
 export function PengkajianSpiritualSection({
-    pasienId,
-    medisId,
     registerGetter,
 }: PengkajianSpiritualSectionProps) {
-    const queryClient = useQueryClient()
+    const { props } = usePage<{ spiritual?: SpiritualResponse | null }>()
+    const apiData = props.spiritual
+    const isFetching = false
     const [spiritual, setSpiritual] = useState<SpiritualState>(INITIAL_SPIRITUAL)
 
     useEffect(() => {
         registerGetter?.(() => spiritual)
     }, [spiritual, registerGetter])
-
-    const { data: apiData, isFetching } = useQuery({
-        queryKey: ['pengkajian-spiritual', pasienId, medisId],
-        enabled: Boolean(pasienId && medisId),
-        staleTime: 0,
-        refetchOnWindowFocus: false,
-        queryFn: async ({ signal }) => {
-            const response = await api.get<SpiritualResponse>(
-                `/api/rawat_jalan/pasien/${pasienId}/asesmen_awal/spiritual`,
-                { params: { medis_id: medisId }, signal },
-            )
-
-            return response.data
-        },
-    })
 
     useEffect(() => {
         if (!apiData) return
@@ -114,32 +97,6 @@ export function PengkajianSpiritualSection({
             kondisiSekaratulMaut: hasTambahan('Kondisi sekaratul maut'),
         }))
     }, [apiData])
-
-    const saveMutation = useMutation({
-        mutationFn: async () => {
-            if (!pasienId || !medisId) return
-
-            const tambahanSpiritual = TAMBAHAN_OPTIONS.filter(([key]) => spiritual[key]).map(([, label]) => label)
-
-            await api.post(`/api/rawat_jalan/pasien/${pasienId}/asesmen_awal/spiritual`, {
-                medis_id: medisId,
-                baligh: spiritual.baligh,
-                halangan_ibadah: spiritual.halanganIbadah,
-                thoharoh_berwudhu: spiritual.thoharohBerwudhu,
-                posisi_sholat: spiritual.posisiSholat.toLowerCase(),
-                diagnosa_spiritual: mapDiagnosisToApi(spiritual.diagnosisSpiritual),
-                diagnosa_spiritual_lainnya: spiritual.diagnosisSpiritualLainnya,
-                tambahan_spiritual: tambahanSpiritual,
-            })
-        },
-        onSuccess: () => {
-            void queryClient.invalidateQueries({ queryKey: ['pengkajian-spiritual', pasienId, medisId] })
-            toast.add({ type: 'success', description: 'Pengkajian spiritual berhasil disimpan.' })
-        },
-        onError: () => {
-            toast.add({ type: 'error', description: 'Gagal menyimpan pengkajian spiritual.' })
-        },
-    })
 
     return (
         <Card className="gap-0 py-0 shadow-none">
@@ -281,19 +238,7 @@ export function PengkajianSpiritualSection({
 
                 {/* Kolom Kanan: Asesmen Tambahan */}
                 <div className="space-y-3 p-3">
-                    <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-medium text-foreground">Asesmen tambahan</span>
-                        <Button
-                            type="button"
-                            size="xs"
-                            variant="outline"
-                            disabled={!medisId || saveMutation.isPending}
-                            onClick={() => saveMutation.mutate()}
-                            className="h-7 px-2.5 text-xs"
-                        >
-                            {saveMutation.isPending ? 'Menyimpan...' : 'Simpan Spiritual'}
-                        </Button>
-                    </div>
+                    <span className="block text-xs font-medium text-foreground">Asesmen tambahan</span>
 
                     <div className="space-y-2 pt-0.5">
                         {TAMBAHAN_OPTIONS.map(([key, label]) => (

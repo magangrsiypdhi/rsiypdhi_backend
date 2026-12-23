@@ -81,6 +81,36 @@ class InertiaPasienController extends Controller
                 'page' => $page,
                 'per_page' => $perPage,
             ]),
+            'detailKunjungan' => Inertia::optional(function () use ($request, $pasien_id): ?array {
+                $detailTrxId = trim((string) $request->query('detail_trx_id', ''));
+                $detailRawat = trim((string) $request->query('detail_rawat', ''));
+                $detailDrId = (string) $request->query('detail_dr_id', '');
+
+                if ($detailTrxId === '' || ! in_array($detailRawat, ['RJ', 'RI'], true)) {
+                    return null;
+                }
+
+                $detail = $this->pasienService->getDetailRiwayatKunjunganPasien([
+                    'trx_id' => $detailTrxId,
+                    'pasien_id' => $pasien_id,
+                    'dr_id' => $detailDrId,
+                    'rawat' => $detailRawat,
+                ]);
+
+                $labData = $this->pasienService->getLab([
+                    'rawat' => $detailRawat,
+                    'trxId' => $detailTrxId,
+                ]);
+
+                return [
+                    'trx_id' => $detailTrxId,
+                    'detail' => $detail,
+                    'penunjang' => [
+                        'lab' => $labData['data'],
+                        'radiologi' => $labData['data'],
+                    ],
+                ];
+            }),
         ]);
     }
 
@@ -103,6 +133,17 @@ class InertiaPasienController extends Controller
             'risikoJatuhGizi' => fn () => $medisId !== '' ? $this->asesmenAwalService->getDetailRisikoJatuhGizi($pasien_id, $medisId) : null,
             'pengkajianKeperawatan' => fn () => $medisId !== '' ? $this->asesmenAwalService->getDetailPengkajianKeperawatan($pasien_id, $medisId) : null,
             'spiritual' => fn () => $medisId !== '' ? $this->asesmenAwalService->getDetailSpiritual($pasien_id, $medisId) : null,
+            'masterObat' => Inertia::optional(fn () => $this->asesmenAwalService->searchMasterObat(
+                trim((string) $request->query('obat_q', '')),
+            )),
+            'masterDiagnosa' => Inertia::optional(fn () => $this->asesmenAwalService->searchMasterDiagnosa(
+                trim((string) $request->query('diagnosa_q', '')),
+            )),
+            'latestSubjektif' => Inertia::optional(fn () => $this->asesmenAwalService->getLatestRiwayat(
+                $pasien_id,
+                (string) ($request->query('latest_dr_id') ?? $request->user()?->dr_id ?? ''),
+                (string) ($request->query('exclude_medis_id') ?? $medisId),
+            )),
         ]);
     }
 

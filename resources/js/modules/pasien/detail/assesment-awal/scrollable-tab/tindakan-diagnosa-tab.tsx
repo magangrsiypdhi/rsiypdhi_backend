@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { router, usePage } from '@inertiajs/react'
 import { ChevronUp, ClipboardCheck, Plus, Trash2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from '~/components/ui/button'
@@ -8,7 +8,6 @@ import { Label } from '~/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/components/ui/table'
 import { Textarea } from '~/components/ui/textarea'
 import { toast } from '~/components/ui/toast'
-import { api } from '~/lib/axios'
 import type {
     AsesmenKeperawatanResponse,
     DiagnosaItem,
@@ -28,32 +27,24 @@ export function TindakanDiagnosaSection({
     isHd = false,
     registerGetter,
 }: TindakanDiagnosaSectionProps) {
-    const queryClient = useQueryClient()
+    const { props } = usePage<{
+        keperawatan?: AsesmenKeperawatanResponse | null
+        masterDiagnosa?: MasterDiagnosaItem[]
+    }>()
+    const asesmenData = props.keperawatan
+    const isFetching = false
 
     const [tindakanMandiri, setTindakanMandiri] = useState('')
     const [diagnosaList, setDiagnosaList] = useState<DiagnosaItem[]>([])
     const [isAddingDiagnosa, setIsAddingDiagnosa] = useState(false)
     const [keywordDiagnosa, setKeywordDiagnosa] = useState('')
     const [diagnosaError, setDiagnosaError] = useState('')
+    const [isAddingPending, setIsAddingPending] = useState(false)
+    const [isDeletingPending, setIsDeletingPending] = useState(false)
 
     useEffect(() => {
         registerGetter?.(() => tindakanMandiri)
     }, [tindakanMandiri, registerGetter])
-
-    const { data: asesmenData, isFetching } = useQuery({
-        queryKey: ['asesmen-keperawatan', pasienId, medisId],
-        enabled: Boolean(pasienId && medisId),
-        staleTime: 60_000,
-        refetchOnWindowFocus: false,
-        queryFn: async ({ signal }) => {
-            const response = await api.get<AsesmenKeperawatanResponse>(
-                `/api/rawat_jalan/pasien/${pasienId}/asesmen_awal/keperawatan`,
-                { params: { medis_id: medisId }, signal },
-            )
-
-            return response.data
-        },
-    })
 
     useEffect(() => {
         if (!asesmenData) return
@@ -68,63 +59,81 @@ export function TindakanDiagnosaSection({
         return () => clearTimeout(timer)
     }, [keywordDiagnosa])
 
-    const { data: masterDiagnosaList = [], isFetching: isFetchingMaster } = useQuery({
-        queryKey: ['master-diagnosa-keperawatan', debouncedKeywordDiagnosa],
-        enabled: isAddingDiagnosa,
-        staleTime: 60_000,
-        refetchOnWindowFocus: false,
-        queryFn: async ({ signal }) => {
-            const response = await api.get<MasterDiagnosaItem[]>(
-                `/api/rawat_jalan/pasien/${pasienId}/asesmen_awal/keperawatan/diagnosa/master`,
-                { params: { q: debouncedKeywordDiagnosa }, signal },
+    const [isFetchingMaster, setIsFetchingMaster] = useState(false)
+
+    useEffect(() => {
+        if (!isAddingDiagnosa) return
+
+        router.reload({
+            data: { diagnosa_q: debouncedKeywordDiagnosa },
+            only: ['masterDiagnosa'],
+            onStart: () => setIsFetchingMaster(true),
+            onFinish: () => setIsFetchingMaster(false),
+        })
+    }, [isAddingDiagnosa, debouncedKeywordDiagnosa])
+
+    const masterDiagnosaList = props.masterDiagnosa ?? []
+
+    const addDiagnosaMutation = {
+        isPending: isAddingPending,
+        mutate: (item: MasterDiagnosaItem) => {
+            if (!pasienId || !medisId) {
+                setDiagnosaError('medisId belum tersedia.')
+                return
+            }
+
+            router.post(
+                `/dashboard/pasien/${pasienId}/asesmen_awal/keperawatan/diagnosa`,
+                {
+                    medis_id: medisId,
+                    diagnosa: item.name,
+                    penyakit_id: item.id,
+                    id_template: item.id_template || item.id,
+                    is_hd: isHd,
+                },
+                {
+                    preserveScroll: true,
+                    preserveState: true,
+                    only: ['keperawatan', 'flash'],
+                    onStart: () => setIsAddingPending(true),
+                    onFinish: () => setIsAddingPending(false),
+                    onSuccess: () => {
+                        setDiagnosaError('')
+                        setIsAddingDiagnosa(false)
+                        setKeywordDiagnosa('')
+                    },
+                    onError: () => {
+                        setDiagnosaError('Gagal menambahkan diagnosa keperawatan.')
+                    },
+                },
             )
-
-            return Array.isArray(response.data) ? response.data : []
         },
-    })
+    }
 
-    const addDiagnosaMutation = useMutation({
-        mutationFn: async (item: MasterDiagnosaItem) => {
-            if (!pasienId || !medisId) throw new Error('medisId belum tersedia.')
-
-            await api.post(`/api/rawat_jalan/pasien/${pasienId}/asesmen_awal/keperawatan/diagnosa`, {
-                medis_id: medisId,
-                diagnosa: item.name,
-                penyakit_id: item.id,
-                id_template: item.id_template || item.id,
-                is_hd: isHd,
-            })
-        },
-        onSuccess: () => {
-            setDiagnosaError('')
-            setIsAddingDiagnosa(false)
-            setKeywordDiagnosa('')
-            void queryClient.invalidateQueries({ queryKey: ['asesmen-keperawatan', pasienId, medisId] })
-        },
-        onError: (error: unknown) => {
-            const message =
-                (error as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-                'Gagal menambahkan diagnosa keperawatan.'
-            setDiagnosaError(message)
-        },
-    })
-
-    const deleteDiagnosaMutation = useMutation({
-        mutationFn: async (seqNo: number) => {
+    const deleteDiagnosaMutation = {
+        isPending: isDeletingPending,
+        mutate: (seqNo: number) => {
             if (!pasienId || !medisId) return
 
-            await api.post(`/api/rawat_jalan/pasien/${pasienId}/asesmen_awal/keperawatan/diagnosa/delete`, {
-                medis_id: medisId,
-                seq_no: seqNo,
-            })
+            router.post(
+                `/dashboard/pasien/${pasienId}/asesmen_awal/keperawatan/diagnosa/delete`,
+                {
+                    medis_id: medisId,
+                    seq_no: seqNo,
+                },
+                {
+                    preserveScroll: true,
+                    preserveState: true,
+                    only: ['keperawatan', 'flash'],
+                    onStart: () => setIsDeletingPending(true),
+                    onFinish: () => setIsDeletingPending(false),
+                    onError: () => {
+                        toast.add({ type: 'error', description: 'Gagal menghapus diagnosa keperawatan.' })
+                    },
+                },
+            )
         },
-        onSuccess: () => {
-            void queryClient.invalidateQueries({ queryKey: ['asesmen-keperawatan', pasienId, medisId] })
-        },
-        onError: () => {
-            toast.add({ type: 'error', description: 'Gagal menghapus diagnosa keperawatan.' })
-        },
-    })
+    }
 
     return (
         <Card className="gap-0 py-0 shadow-none">

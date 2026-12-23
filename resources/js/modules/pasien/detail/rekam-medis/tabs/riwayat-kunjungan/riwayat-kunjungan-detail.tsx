@@ -1,12 +1,11 @@
 import { Separator } from '@base-ui/react'
-import { useQuery } from '@tanstack/react-query'
+import { router, usePage } from '@inertiajs/react'
 import { Loader2 } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { RiwayatKunjunganDetailSkeleton } from '~/components/loading-skeletons'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
-import { api } from '~/lib/axios'
 import { cn } from '~/lib/utils'
 import type {
     DetailRiwayatKunjungan,
@@ -91,42 +90,61 @@ function RecordList({ items }: { items: Record<string, unknown>[] }) {
     )
 }
 
+type DetailKunjunganPayload = {
+    trx_id: string
+    detail: DetailRiwayatKunjungan
+    penunjang: PenunjangMedisLabRadiologi
+}
+
 export default function RenderRiwayatPasienDetail(props: RenderRiwayatPasienDetailProps) {
-    const {
-        data: detail,
-        isLoading,
-        isFetching,
-        isError,
-        refetch,
-    } = useQuery({
-        queryKey: ['detail-riwayat-kunjungan', props.pasienId, props.trxId, props.rawat, props.drId],
-        queryFn: async () => {
-            const response = await api.get<DetailRiwayatKunjungan>(`/api/rawat_jalan/pasien/${props.pasienId}/rekam_medis/detail_kunjungan`, {
-                params: { trx_id: props.trxId, rawat: props.rawat, dr_id: props.drId },
-            })
-            return response.data
-        },
-    })
+    const { props: pageProps } = usePage<{ detailKunjungan?: DetailKunjunganPayload | null }>()
+    const [cachedEntry, setCachedEntry] = useState<DetailKunjunganPayload | null>(() =>
+        pageProps.detailKunjungan?.trx_id === props.trxId ? pageProps.detailKunjungan : null,
+    )
+    const [isFetching, setIsFetching] = useState(false)
+    const [isError, setIsError] = useState(false)
 
-    const { data: penunjangLabRadiologiData, isLoading: isLoadingPenunjang } = useQuery({
-        queryKey: ['penunjang-lab-radiologi', props.pasienId, props.trxId, props.rawat, props.drId],
-        queryFn: async () => {
-            // _HARDCODED trx_id
-            const HARDCODED_trx_id = '051000006514201311182042'
-            const response = await api.get<PenunjangMedisLabRadiologi>(`/api/rawat_jalan/pasien/${props.pasienId}/rekam_medis/lab_radiologi`, {
-                params: { trx_id: HARDCODED_trx_id, rawat: props.rawat },
-            })
-            return response.data
-        },
-    })
+    useEffect(() => {
+        if (pageProps.detailKunjungan?.trx_id === props.trxId) {
+            setCachedEntry(pageProps.detailKunjungan)
+            setIsError(false)
+        }
+    }, [pageProps.detailKunjungan, props.trxId])
 
-    if (isLoading || isLoadingPenunjang) return <RiwayatKunjunganDetailSkeleton />
+    const loadDetail = useCallback(() => {
+        router.reload({
+            data: {
+                detail_trx_id: props.trxId,
+                detail_rawat: props.rawat,
+                detail_dr_id: props.drId,
+            },
+            only: ['detailKunjungan'],
+            onStart: () => {
+                setIsFetching(true)
+                setIsError(false)
+            },
+            onFinish: () => setIsFetching(false),
+            onError: () => setIsError(true),
+        })
+    }, [props.trxId, props.rawat, props.drId])
+
+    useEffect(() => {
+        if (!cachedEntry || cachedEntry.trx_id !== props.trxId) {
+            loadDetail()
+        }
+    }, [cachedEntry, props.trxId, loadDetail])
+
+    const detail = cachedEntry?.detail
+    const penunjangLabRadiologiData = cachedEntry?.penunjang
+    const isLoadingPenunjang = isFetching && !penunjangLabRadiologiData
+
+    if (isFetching && !detail) return <RiwayatKunjunganDetailSkeleton />
 
     if (isError || !detail) {
         return (
             <Card className="flex flex-col items-start gap-2 rounded-md border-red-200 p-3 shadow-none">
                 <p className="text-red-700 text-sm">Gagal memuat detail kunjungan.</p>
-                <Button size="sm" variant="outline" onClick={() => refetch()} disabled={isFetching}>
+                <Button size="sm" variant="outline" onClick={loadDetail} disabled={isFetching}>
                     {isFetching && <Loader2 className="mr-2 size-3 animate-spin" />}
                     Coba lagi
                 </Button>

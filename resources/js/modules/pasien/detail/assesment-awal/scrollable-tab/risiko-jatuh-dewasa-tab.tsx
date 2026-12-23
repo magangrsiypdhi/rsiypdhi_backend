@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { router, usePage } from '@inertiajs/react'
 import { Activity, ShieldAlert, Stethoscope } from 'lucide-react'
 import {
     useCallback,
@@ -26,7 +26,6 @@ import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
 import { Separator } from '~/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs'
-import { api } from '~/lib/axios'
 import { flaccGroups, nipsGroups, wongBakerOptions } from './consts'
 import { PengkajianNutrisiResikoJatuhHdModal } from './pengkajian-nutrisi-resiko-jatuh-hd'
 import { PeresepanHdModal } from './peresepan-hd'
@@ -841,7 +840,9 @@ export function RisikoJatuhDewasaSection({
     resikoTinggi,
     onKondisiKhususChange,
 }: RisikoJatuhDewasaSectionProps) {
-    const queryClient = useQueryClient()
+    const { props } = usePage<{ risikoJatuhGizi?: RisikoJatuhGiziResponse | null }>()
+    const data = props.risikoJatuhGizi
+    const [isSavingResikoTinggi, setIsSavingResikoTinggi] = useState(false)
 
     const [skriningGizi, setSkriningGizi] = useState<SkriningGiziState>(INITIAL_SKRINING_GIZI)
     const [nyeriEdukasi, setNyeriEdukasi] = useState<NyeriEdukasiState>(INITIAL_NYERI_EDUKASI)
@@ -854,21 +855,6 @@ export function RisikoJatuhDewasaSection({
             )
         }
     }, [resikoTinggi])
-
-    const { data } = useQuery({
-        queryKey: ['risiko-jatuh-gizi', pasienId, medisId],
-        enabled: Boolean(pasienId && medisId),
-        staleTime: 60_000,
-        refetchOnWindowFocus: false,
-        queryFn: async ({ signal }) => {
-            const response = await api.get<RisikoJatuhGiziResponse>(
-                `/api/rawat_jalan/pasien/${pasienId}/asesmen_awal/risiko_jatuh_gizi`,
-                { params: { medis_id: medisId }, signal },
-            )
-
-            return response.data
-        },
-    })
 
     useEffect(() => {
         if (!data) return
@@ -951,20 +937,27 @@ export function RisikoJatuhDewasaSection({
         if (hd) setAsesmenHd(hd)
     }, [data, setRisikoJatuh])
 
-    const saveResikoTinggiMutation = useMutation({
-        mutationFn: async (checked: boolean) => {
+    const saveResikoTinggiMutation = {
+        isPending: isSavingResikoTinggi,
+        mutate: (checked: boolean) => {
             if (!pasienId || !medisId) return
 
-            await api.post(`/api/rawat_jalan/pasien/${pasienId}/asesmen_awal/keperawatan/resiko_tinggi`, {
-                medis_id: medisId,
-                resiko_tinggi: checked,
-            })
+            router.post(
+                `/dashboard/pasien/${pasienId}/asesmen_awal/keperawatan/resiko_tinggi`,
+                {
+                    medis_id: medisId,
+                    resiko_tinggi: checked,
+                },
+                {
+                    preserveScroll: true,
+                    preserveState: true,
+                    only: ['keperawatan', 'risikoJatuhGizi', 'flash'],
+                    onStart: () => setIsSavingResikoTinggi(true),
+                    onFinish: () => setIsSavingResikoTinggi(false),
+                },
+            )
         },
-        onSuccess: () => {
-            void queryClient.invalidateQueries({ queryKey: ['asesmen-keperawatan', pasienId, medisId] })
-            void queryClient.invalidateQueries({ queryKey: ['risiko-jatuh-gizi', pasienId, medisId] })
-        },
-    })
+    }
 
     const isGiziDewasa = umur === 'dewasa'
 
