@@ -15,6 +15,19 @@ class PasienService
         private readonly PasienHelper $pasienhelper
     ) {}
 
+    public function getPasienListDokter(array $params)
+    {
+        $tanggal = (string) $params['tanggal'];
+        $query = DB::table('rs.RS_PASIEN_MEDIS AS A')
+            ->select(['B.DR_ID', 'B.POLI_ID', 'B.NAME', 'B.MODIBY', 'B.MODIDATE'])
+            ->join('rs.RS_DOKTER AS B', 'A.DR_ID', '=', 'B.DR_ID')
+            ->whereDate('A.DATETIME_MEDIS', $tanggal)
+            ->distinct()
+            ->get();
+
+        return ['data' => $query];
+    }
+
     public function getPasienList(array $params): array
     {
         if (empty($params['tanggal']) || empty($params['poli_id']) || empty($params['dr_id'])) {
