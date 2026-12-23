@@ -84,6 +84,15 @@ class AsesmenAwalService
         $asesmenLanjutan = is_array($input['asesmen_lanjutan'] ?? null) ? $input['asesmen_lanjutan'] : [];
         $vitalSign = is_array($pengkajian['vital_sign'] ?? null) ? $pengkajian['vital_sign'] : [];
 
+        $tindakanKepMandiri = trim((string) (
+            $input['tindakan_keperawatan_mandiri']
+            ?? $input['tindakan_mandiri']
+            ?? $input['tindakanKeperawatanMandiri']
+            ?? $input['asesmen_keperawatan']['tindakan_keperawatan_mandiri']
+            ?? $input['asesmen_keperawatan']['tindakan_mandiri']
+            ?? ''
+        ));
+
         $rpd = $this->formatListToString($pengkajian['rpd_list'] ?? []);
         $rpk = $this->formatListToString($pengkajian['rpk_list'] ?? []);
         $keluhan = trim((string) ($pengkajian['keluhan_utama'] ?? ''));
@@ -151,8 +160,7 @@ class AsesmenAwalService
         $humptyDumpty = trim((string) ($jatuh['humpty_dumpty_score'] ?? ''));
         $langkahPencegahan = trim((string) ($asesmenLanjutan['tindakan_resiko_jatuh'] ?? $jatuh['tindakan'] ?? ''));
         $alergi = trim((string) ($pengkajian['alergi'] ?? ''));
-
-        $metodeAnamnesa = strtolower(trim((string) ($pengkajian['metode_anamnesa'] ?? 'auto anamnesa')));
+        $metodeAnamnesa = $this->normalizeMetodeAnamnesa($pengkajian['metode_anamnesa'] ?? 'auto anamnesa');
         $alatBantuInput = strtolower(trim((string) ($pengkajian['alat_bantu'] ?? 'tidak')));
         $cacatAdl = strtolower(trim((string) ($pengkajian['cacat_adl'] ?? 'tidak')));
         $bimbingan = [];
@@ -187,8 +195,21 @@ class AsesmenAwalService
             }
         }
 
-        $hasRiwayatPengobatan = $toBit($psikologis['riwayat_pengobatan'] ?? false) === 1;
+        $hasGangguanJiwa = $toBit($psikologis['riwayat_gangguan_jiwa'] ?? $psikologis['gangguan_jiwa'] ?? false) === 1;
+        $gangguanJiwaKet = trim((string) (
+            $psikologis['riwayat_gangguan_jiwa_keterangan']
+            ?? $psikologis['gangguan_jiwa_keterangan']
+            ?? ''
+        ));
+        $gangguanJiwaDb = $hasGangguanJiwa
+            ? ($gangguanJiwaKet !== '' ? "ada {$gangguanJiwaKet}" : 'ada')
+            : 'tidak ada';
+
+        $hasRiwayatPengobatan = $toBit($psikologis['riwayat_pengobatan'] ?? $input['riwayat_pengobatan'] ?? false) === 1;
         $riwayatPengobatanDb = $hasRiwayatPengobatan ? '1' : '0';
+        $obatDipakaiDb = $hasRiwayatPengobatan
+            ? trim((string) ($psikologis['obat_dipakai'] ?? $input['obat_dipakai'] ?? ''))
+            : '';
 
         DB::transaction(function () use (
             $cleanPasienId,
@@ -217,7 +238,9 @@ class AsesmenAwalService
             $cacatAdl,
             $bimbingan,
             $nilaiKeyakinan,
+            $gangguanJiwaDb,
             $riwayatPengobatanDb,
+            $obatDipakaiDb,
             $tambahanSpiritual,
             $vitalSign,
             $keluhanDb,
@@ -225,7 +248,8 @@ class AsesmenAwalService
             $rpdDb,
             $rpkDb,
             $informasiDb,
-            $subyektif
+            $subyektif,
+            $tindakanKepMandiri
         ) {
             $periksaPayload = [
                 'SEQ' => 1,
@@ -293,8 +317,11 @@ class AsesmenAwalService
                     $psikologis['masalah_perilaku'] ?? false,
                     'masalah perilaku '.trim((string) ($psikologis['masalah_perilaku_keterangan'] ?? ''))
                 ),
-                'GANGGUAN_JIWA' => $this->formatBooleanText($psikologis['riwayat_gangguan_jiwa'] ?? false, 'ada'),
-                'KELUARGA_GANGGUAN_JIWA' => $this->formatBooleanText($psikologis['riwayat_keluarga_gangguan_jiwa'] ?? false, 'ada'),
+                'GANGGUAN_JIWA' => $gangguanJiwaDb,
+                'KELUARGA_GANGGUAN_JIWA' => $this->formatBooleanText(
+                    $psikologis['riwayat_keluarga_gangguan_jiwa'] ?? $psikologis['keluarga_gangguan_jiwa'] ?? false,
+                    'ada'
+                ),
                 'HUB_DENGAN_KELUARGA' => $this->formatBooleanText(
                     ! ($psikologis['hubungan_keluarga_baik'] ?? true),
                     'tidak baik',
@@ -309,7 +336,7 @@ class AsesmenAwalService
                 'BIMBINGAN' => ! empty($bimbingan) ? implode(', ', array_unique($bimbingan)) : 'tidak ada',
                 'NILAI_KEYAKINAN' => $nilaiKeyakinan,
                 'RIWAYAT_PENGOBATAN' => $riwayatPengobatanDb,
-                'OBAT_DIPAKAI' => trim((string) ($psikologis['obat_dipakai'] ?? '')),
+                'OBAT_DIPAKAI' => $obatDipakaiDb,
                 'WAJIB_IBADAH' => ($spiritual['baligh'] ?? true) ? 'baligh' : 'belum baligh',
                 'HALANGAN' => ($spiritual['halangan_ibadah'] ?? false) ? 'halangan' : 'tidak halangan',
                 'THOHAROH' => ($spiritual['thoharoh_berwudhu'] ?? true) ? 'berwudhu' : 'tayamum',
@@ -320,13 +347,7 @@ class AsesmenAwalService
                     default => 'bisa melakukan ibadah standar',
                 },
                 'TAMBAHAN_SPIRITUAL' => ! empty($tambahanSpiritual) ? implode('|', $tambahanSpiritual).'|' : '',
-              'TINDAKAN_KEP_MANDIRI' => trim((string) (
-    $input['tindakan_keperawatan_mandiri']
-    ?? $input['tindakan_mandiri']
-    ?? $input['asesmen_keperawatan']['tindakan_keperawatan_mandiri']
-    ?? $input['asesmen_keperawatan']['tindakan_mandiri']
-    ?? ''
-)),
+                'TINDAKAN_KEP_MANDIRI' => $tindakanKepMandiri,
                 'MODIBY' => $userId,
                 'MODIDATE' => DB::raw('GETDATE()'),
             ];
@@ -505,7 +526,7 @@ class AsesmenAwalService
                     'pasien_id' => $cleanPasienId,
                     'medis_id' => $cleanMedisId,
                 ],
-                'TINDAKAN_KEP_MANDIRI' => trim((string) ($input['tindakan_keperawatan_mandiri'] ?? $input['tindakan_mandiri'] ?? '')),
+                'tindakan_keperawatan_mandiri' => trim((string) ($rj['TINDAKAN_KEP_MANDIRI'] ?? $rj['tindakan_kep_mandiri'] ?? '')),
                 'resiko_tinggi' => $isResikoTinggi,
                 'kondisi_khusus' => $isResikoTinggi ? 'kondisi khusus' : 'bukan kondisi khusus',
                 'riwayat_pengobatan' => in_array(strtolower($riwayatObatVal), ['1', 'ada', 'ya', 'true'], true),
@@ -621,7 +642,8 @@ class AsesmenAwalService
         Cache::store('file')->forget("rs_ass_rawat_jalan:{$cleanMedisId}");
         Cache::store('file')->forget("asesmen_keperawatan:{$cleanPasienId}:{$cleanMedisId}");
     }
-public function getTindakanMandiri(string $medisId): string
+
+    public function getTindakanMandiri(string $medisId): string
     {
         $cleanMedisId = trim($medisId);
         if ($cleanMedisId === '') {
@@ -664,7 +686,7 @@ public function getTindakanMandiri(string $medisId): string
         Cache::store('file')->forget("rs_ass_rawat_jalan:{$cleanMedisId}");
         Cache::store('file')->forget("asesmen_keperawatan:{$cleanPasienId}:{$cleanMedisId}");
     }
-    
+
     public function deleteRekonsiliasiObat(string $pasienId, string $medisId, int $idObat, string $userId = 'SYSTEM'): bool
     {
         $cleanPasienId = trim($pasienId);
@@ -765,8 +787,6 @@ public function getTindakanMandiri(string $medisId): string
             ->values()
             ->all();
     }
-
- 
 
     public function addDiagnosa(string $pasienId, string $medisId, array $input): array
     {
@@ -927,6 +947,14 @@ public function getTindakanMandiri(string $medisId): string
         $hubKeluargaRaw = trim((string) ($row['HUB_DENGAN_KELUARGA'] ?? $row['hub_dengan_keluarga'] ?? ''));
         $statusEkonomiRaw = trim((string) ($row['STATUS_EKONOMI'] ?? $row['status_ekonomi'] ?? ''));
 
+        $isGangguanJiwa = $gangguanJiwaRaw !== ''
+            && strcasecmp($gangguanJiwaRaw, 'tidak ada') !== 0
+            && strcasecmp($gangguanJiwaRaw, 'tidak') !== 0;
+        $gangguanJiwaKet = $isGangguanJiwa
+            ? trim((string) preg_replace('/^(ya|ada)\s*[:,-]?\s*/i', '', $gangguanJiwaRaw))
+            : '';
+        $isKeluargaGangguanJiwa = strtolower($keluargaJiwaRaw ?: 'tidak ada') === 'ada';
+
         return [
             'meta' => [
                 'pasien_id' => $cleanPasienId,
@@ -935,8 +963,12 @@ public function getTindakanMandiri(string $medisId): string
             'ass_psikologis' => strtolower($assPsikologisRaw ?: 'tenang'),
             'masalah_perilaku' => $hasMasalahPerilaku,
             'masalah_perilaku_keterangan' => $masalahPerilakuKet,
-            'gangguan_jiwa' => strtolower($gangguanJiwaRaw ?: 'tidak ada') === 'ada',
-            'keluarga_gangguan_jiwa' => strtolower($keluargaJiwaRaw ?: 'tidak ada') === 'ada',
+            'gangguan_jiwa' => $isGangguanJiwa,
+            'gangguan_jiwa_keterangan' => $gangguanJiwaKet,
+            'keluarga_gangguan_jiwa' => $isKeluargaGangguanJiwa,
+            'riwayat_gangguan_jiwa' => $isGangguanJiwa,
+            'riwayat_gangguan_jiwa_keterangan' => $gangguanJiwaKet,
+            'riwayat_keluarga_gangguan_jiwa' => $isKeluargaGangguanJiwa,
             'hub_dengan_keluarga' => strtolower($hubKeluargaRaw ?: 'baik'),
             'tempat_tinggal' => $tempatTinggalJenis,
             'tempat_tinggal_keterangan' => $tempatTinggalKet,
@@ -961,119 +993,6 @@ public function getTindakanMandiri(string $medisId): string
                 'OBAT_DIPAKAI' => $obatDipakai,
             ],
         ];
-    }
-
-    public function savePsikososial(string $pasienId, string $medisId, array $input, string $userId = 'SYSTEM'): void
-    {
-        $cleanPasienId = trim($pasienId);
-        $cleanMedisId = trim($medisId);
-
-        $allowedPsikologis = ['tenang', 'cemas', 'takut', 'marah', 'sedih', 'kecenderungan bunuh diri'];
-        $assPsikologis = strtolower(trim((string) ($input['ass_psikologis'] ?? 'tenang')));
-        if (! in_array($assPsikologis, $allowedPsikologis, true)) {
-            $assPsikologis = 'tenang';
-        }
-
-        $hasMasalahPerilaku = filter_var($input['masalah_perilaku'] ?? false, FILTER_VALIDATE_BOOLEAN);
-        $masalahPerilakuKet = trim((string) ($input['masalah_perilaku_keterangan'] ?? ''));
-        $masalahPerilakuDb = $hasMasalahPerilaku
-            ? trim("masalah perilaku {$masalahPerilakuKet}")
-            : 'tidak ada';
-
-        $gangguanJiwa = filter_var($input['gangguan_jiwa'] ?? false, FILTER_VALIDATE_BOOLEAN)
-            ? 'ada'
-            : 'tidak ada';
-
-        $keluargaGangguanJiwa = filter_var($input['keluarga_gangguan_jiwa'] ?? false, FILTER_VALIDATE_BOOLEAN)
-            ? 'ada'
-            : 'tidak ada';
-
-        $hubKeluarga = strtolower(trim((string) ($input['hub_dengan_keluarga'] ?? 'baik')));
-        $hubKeluargaDb = $hubKeluarga === 'tidak baik' ? 'tidak baik' : 'baik';
-
-        $tempatTinggal = strtolower(trim((string) ($input['tempat_tinggal'] ?? 'keluarga')));
-        $tempatTinggalKet = trim((string) ($input['tempat_tinggal_keterangan'] ?? ''));
-        $tempatTinggalDb = match ($tempatTinggal) {
-            'sendiri', 'tinggal di rumah sendiri' => 'tinggal di rumah sendiri',
-            'lainnya' => trim("lainnya {$tempatTinggalKet}"),
-            default => 'keluarga',
-        };
-
-        $allowedEkonomi = ['baik', 'cukup', 'kurang'];
-        $statusEkonomi = strtolower(trim((string) ($input['status_ekonomi'] ?? 'baik')));
-        if (! in_array($statusEkonomi, $allowedEkonomi, true)) {
-            $statusEkonomi = 'baik';
-        }
-
-        $bimbinganParts = [];
-        if (filter_var($input['bimbingan_spiritual'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
-            $bimbinganParts[] = 'motivasi kesembuhan';
-        }
-        if (filter_var($input['bimbingan_ibadah'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
-            $bimbinganParts[] = 'bimbingan ibadah';
-        }
-        $bimbinganDb = ! empty($bimbinganParts) ? implode(', ', $bimbinganParts) : 'tidak ada';
-
-        $hasNilaiKeyakinan = filter_var($input['nilai_keyakinan'] ?? false, FILTER_VALIDATE_BOOLEAN);
-        $nilaiKeyakinanKet = trim((string) ($input['nilai_keyakinan_keterangan'] ?? ''));
-        $nilaiKeyakinanDb = $hasNilaiKeyakinan
-            ? ($nilaiKeyakinanKet !== '' ? "ada {$nilaiKeyakinanKet}" : 'ada')
-            : 'tidak ada';
-
-        $hasRiwayatPengobatan = filter_var($input['riwayat_pengobatan'] ?? false, FILTER_VALIDATE_BOOLEAN);
-        $riwayatPengobatanDb = $hasRiwayatPengobatan ? '1' : '0';
-        $obatDipakaiDb = $hasRiwayatPengobatan ? trim((string) ($input['obat_dipakai'] ?? '')) : '';
-
-        DB::transaction(function () use (
-            $cleanMedisId,
-            $assPsikologis,
-            $masalahPerilakuDb,
-            $gangguanJiwa,
-            $keluargaGangguanJiwa,
-            $hubKeluargaDb,
-            $tempatTinggalDb,
-            $statusEkonomi,
-            $bimbinganDb,
-            $nilaiKeyakinanDb,
-            $riwayatPengobatanDb,
-            $obatDipakaiDb,
-            $userId
-        ) {
-            $rjRow = DB::table(DB::raw('rs.RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
-                ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
-                ->select(['TRX_ID'])
-                ->first();
-
-            $payload = [
-                'ASS_PSIKOLOGIS' => $assPsikologis,
-                'MASALAH_PERILAKU' => $masalahPerilakuDb,
-                'GANGGUAN_JIWA' => $gangguanJiwa,
-                'KELUARGA_GANGGUAN_JIWA' => $keluargaGangguanJiwa,
-                'HUB_DENGAN_KELUARGA' => $hubKeluargaDb,
-                'TEMPAT_TINGGAL' => $tempatTinggalDb,
-                'STATUS_EKONOMI' => $statusEkonomi,
-                'BIMBINGAN' => $bimbinganDb,
-                'NILAI_KEYAKINAN' => $nilaiKeyakinanDb,
-                'RIWAYAT_PENGOBATAN' => $riwayatPengobatanDb,
-                'OBAT_DIPAKAI' => $obatDipakaiDb,
-                'MODIBY' => $userId,
-                'MODIDATE' => DB::raw('GETDATE()'),
-            ];
-
-            if ($rjRow) {
-                DB::table('rs.RS_ASS_RAWAT_JALAN')
-                    ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
-                    ->update($payload);
-            } else {
-                $payload['TRX_ID'] = $cleanMedisId;
-                $payload['TGL_ASSESMEN'] = DB::raw('GETDATE()');
-                DB::table('rs.RS_ASS_RAWAT_JALAN')->insert($payload);
-            }
-        });
-
-        Cache::store('file')->forget("rs_ass_rawat_jalan:{$cleanMedisId}");
-        Cache::store('file')->forget("asesmen_psikososial:{$cleanPasienId}:{$cleanMedisId}");
-        Cache::store('file')->forget("asesmen_keperawatan:{$cleanPasienId}:{$cleanMedisId}");
     }
 
     // ASESMEN LANJUTAN (PENCEGAHAN RISIKO JATUH)
@@ -1114,41 +1033,7 @@ public function getTindakanMandiri(string $medisId): string
         });
     }
 
-    public function saveLanjutan(string $pasienId, string $medisId, array $input, string $userId = 'SYSTEM'): void
-    {
-        $ctx = $this->resolveBannerContext($pasienId, $medisId);
-        $resolvedPasienId = $ctx['pasien_id'];
-        $resolvedMedisId = $ctx['medis_id'];
-
-        $tindakan = trim((string) ($input['tindakan_resiko_jatuh'] ?? ''));
-
-        DB::transaction(function () use ($resolvedMedisId, $tindakan, $userId) {
-            $rjRow = DB::table(DB::raw('rs.RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
-                ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$resolvedMedisId])
-                ->select(['TRX_ID'])
-                ->first();
-
-            $payload = [
-                'TINDAKAN_RESIKO_JATUH' => $tindakan,
-                'MODIBY' => $userId,
-                'MODIDATE' => DB::raw('GETDATE()'),
-            ];
-
-            if ($rjRow) {
-                DB::table('rs.RS_ASS_RAWAT_JALAN')
-                    ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$resolvedMedisId])
-                    ->update($payload);
-            } else {
-                $payload['TRX_ID'] = $resolvedMedisId;
-                $payload['TGL_ASSESMEN'] = DB::raw('GETDATE()');
-                DB::table('rs.RS_ASS_RAWAT_JALAN')->insert($payload);
-            }
-        });
-
-        Cache::store('file')->forget("rs_ass_rawat_jalan:{$resolvedMedisId}");
-        Cache::store('file')->forget("asesmen_lanjutan:{$resolvedPasienId}:{$resolvedMedisId}");
-        Cache::store('file')->forget("risiko_jatuh_gizi:{$resolvedPasienId}:{$resolvedMedisId}");
-    }
+  
 
     // RISIKO JATUH & SKRINING GIZI
     public function getDetailRisikoJatuhGizi(string $pasienId, string $medisId): array
@@ -1272,180 +1157,7 @@ public function getTindakanMandiri(string $medisId): string
         ];
     }
 
-    public function saveRisikoJatuhGizi(string $pasienId, string $medisId, array $input, string $userId = 'SYSTEM'): void
-    {
-        $cleanPasienId = trim($pasienId);
-        $cleanMedisId = trim($medisId);
-        $toBit = fn (mixed $v): int => filter_var($v, FILTER_VALIDATE_BOOLEAN) ? 1 : 0;
-
-        $jatuhInput = $input['risiko_jatuh'] ?? [];
-        $giziInput = $input['skrining_gizi'] ?? [];
-        $nyeriInput = $input['nyeri'] ?? [];
-        $edukasiInput = $input['kebutuhan_edukasi'] ?? [];
-
-        $gd1 = $toBit($giziInput['terlihat_kurus'] ?? false);
-        $gd2 = $toBit($giziInput['pakaian_longgar'] ?? false);
-        $gd3 = $toBit($giziInput['kehilangan_bb'] ?? false);
-        $gd4 = $toBit($giziInput['penurunan_asupan'] ?? false);
-        $gd5 = $toBit($giziInput['lemah_lelah'] ?? false);
-        $gd6 = $toBit($giziInput['penyakit_perubahan_makan'] ?? false);
-
-        $ga1 = $toBit($giziInput['anak_tampak_kurus'] ?? false);
-        $ga2 = $toBit($giziInput['anak_penurunan_berat_badan'] ?? false);
-        $ga3 = $toBit($giziInput['anak_diare_muntah'] ?? false);
-        $ga4 = $toBit($giziInput['anak_kondisi_berisiko_malnutrisi'] ?? false);
-
-        $jenisGizi = strtolower(trim((string) ($giziInput['jenis'] ?? 'dewasa')));
-        $isAnak = $jenisGizi === 'strong kidz' || $jenisGizi === 'anak';
-
-        if ($isAnak) {
-            $jenisGiziDb = 'strong kidz';
-            $skorGizi = ($ga1 * 2) + $ga2 + $ga3 + $ga4;
-
-            if ($skorGizi >= 4) {
-                $keteranganGizi = 'Resiko Tinggi';
-                $kesimpulanGizi = 'Pasien berisiko malnutrisi, rujuk ahli gizi untuk dilanjutkan asesmen gizi';
-                $rujukAg = 1;
-            } elseif ($skorGizi >= 1) {
-                $keteranganGizi = 'Resiko Sedang';
-                $kesimpulanGizi = trim((string) ($giziInput['kesimpulan'] ?? 'Resiko Sedang'));
-                $rujukAg = $toBit($giziInput['rujuk_ahli_gizi'] ?? false);
-            } else {
-                $keteranganGizi = '';
-                $kesimpulanGizi = 'Pasien tidak beresiko malnutrisi, tidak dirujuk ahli gizi untuk dilanjutkan asesmen gizi';
-                $rujukAg = 0;
-            }
-        } else {
-            $jenisGiziDb = 'dewasa';
-            $skorGizi = $gd1 + $gd2 + $gd3 + $gd4 + $gd5 + $gd6;
-            $manualRujuk = $toBit($giziInput['rujuk_ahli_gizi'] ?? false);
-
-            if ($skorGizi < 3) {
-                $keteranganGizi = 'Pasien tidak berisiko malnutrisi';
-                $kesimpulanGizi = 'Pasien tidak beresiko malnutrisi, tidak dirujuk ahli gizi untuk dilanjutkan asesmen gizi';
-                $rujukAg = $manualRujuk;
-            } else {
-                $keteranganGizi = 'Pasien beresiko malnutrisi';
-                $kesimpulanGizi = 'Pasien bersisiko malnutrisi, rujuk ahli gizi untuk dilanjutkan assesmen gizi';
-                $rujukAg = 1;
-            }
-        }
-
-        $rujukAhliGiziDb = $rujukAg === 1 ? 'rujuk ahli gizi' : 'tidak perlu rujuk ahli gizi';
-        $isKondisiKhusus = filter_var($giziInput['kondisi_khusus'] ?? false, FILTER_VALIDATE_BOOLEAN);
-        $resikoTinggiDb = $isKondisiKhusus ? '1' : '0';
-        $kondisiKhususDb = $isKondisiKhusus ? 'kondisi khusus' : 'bukan kondisi khusus';
-
-        $rja1 = $toBit($jatuhInput['humpty_dumpty_score'] ?? false);
-        if (is_numeric($jatuhInput['humpty_dumpty_score'] ?? null) && (int) $jatuhInput['humpty_dumpty_score'] >= 12) {
-            $rja1 = 1;
-        }
-
-        DB::transaction(function () use (
-            $cleanMedisId,
-            $userId,
-            $jatuhInput,
-            $nyeriInput,
-            $edukasiInput,
-            $toBit,
-            $gd1, $gd2, $gd3, $gd4, $gd5, $gd6,
-            $ga1, $ga2, $ga3, $ga4,
-            $jenisGiziDb, $skorGizi, $keteranganGizi, $kesimpulanGizi,
-            $rujukAg, $rujukAhliGiziDb, $resikoTinggiDb, $kondisiKhususDb, $rja1
-        ) {
-            $jatuhPayload = [
-                'RJD1' => $toBit($jatuhInput['pegang_penopang'] ?? false),
-                'RJD2' => $toBit($jatuhInput['berjalan_tidak_seimbang'] ?? false),
-                'RJA1' => $rja1,
-                'HASIL' => trim((string) ($jatuhInput['hasil'] ?? '')),
-            ];
-
-            $jatuhRow = DB::table(DB::raw('rs.RS_ASS_JATUH WITH (NOLOCK)'))
-                ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
-                ->select(['TRX_ID'])
-                ->first();
-
-            if ($jatuhRow) {
-                DB::table('rs.RS_ASS_JATUH')
-                    ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
-                    ->update($jatuhPayload);
-            } else {
-                $jatuhPayload['TRX_ID'] = $cleanMedisId;
-                DB::table('rs.RS_ASS_JATUH')->insert($jatuhPayload);
-            }
-
-            $giziPayload = [
-                'GD1' => $gd1,
-                'GD2' => $gd2,
-                'GD3' => $gd3,
-                'GD4' => $gd4,
-                'GD5' => $gd5,
-                'GD6' => $gd6,
-                'GA1' => $ga1,
-                'GA2' => $ga2,
-                'GA3' => $ga3,
-                'GA4' => $ga4,
-                'SKOR' => $skorGizi,
-                'KETERANGAN' => $keteranganGizi,
-                'RUJUK_AG' => $rujukAg,
-                'RESIKO_TINGGI' => $resikoTinggiDb,
-            ];
-
-            $giziRow = DB::table(DB::raw('rs.RS_ASS_GIZI WITH (NOLOCK)'))
-                ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
-                ->select(['TRX_ID'])
-                ->first();
-
-            if ($giziRow) {
-                DB::table('rs.RS_ASS_GIZI')
-                    ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
-                    ->update($giziPayload);
-            } else {
-                $giziPayload['TRX_ID'] = $cleanMedisId;
-                DB::table('rs.RS_ASS_GIZI')->insert($giziPayload);
-            }
-
-            $rjRow = DB::table(DB::raw('rs.RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
-                ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
-                ->select(['TRX_ID'])
-                ->first();
-
-            $rjPayload = [
-                'NYERI' => trim((string) ($nyeriInput['nyeri'] ?? 'tidak')),
-                'METODE_NYERI' => trim((string) ($nyeriInput['metode'] ?? '')),
-                'NILAI_NYERI' => trim((string) ($nyeriInput['nilai'] ?? '')),
-                'KET_NYERI' => trim((string) ($nyeriInput['keterangan'] ?? '')),
-                'KEB_EDUKASI' => trim((string) ($edukasiInput['ada'] ?? 'tidak')),
-                'KET_KEB_EDUKASI' => trim((string) ($edukasiInput['keterangan'] ?? '')),
-                'JENIS_RESIKO_JATUH' => trim((string) ($jatuhInput['jenis'] ?? '')),
-                'NILAI_RESIKO_JATUH' => trim((string) ($jatuhInput['nilai'] ?? '')),
-                'KET_RESIKO_JATUH' => trim((string) ($jatuhInput['keterangan'] ?? $jatuhInput['hasil'] ?? '')),
-                'TINDAKAN_RESIKO_JATUH' => trim((string) ($jatuhInput['tindakan'] ?? '')),
-                'JENIS_SKRINING_GIZI' => $jenisGiziDb,
-                'SKOR_GIZI' => $skorGizi,
-                'KESIMPULAN' => $kesimpulanGizi,
-                'KONDISI_KHUSUS' => $kondisiKhususDb,
-                'RUJUK_AHLI_GIZI' => $rujukAhliGiziDb,
-                'MODIBY' => $userId,
-                'MODIDATE' => DB::raw('GETDATE()'),
-            ];
-
-            if ($rjRow) {
-                DB::table('rs.RS_ASS_RAWAT_JALAN')
-                    ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$cleanMedisId])
-                    ->update($rjPayload);
-            } else {
-                $rjPayload['TRX_ID'] = $cleanMedisId;
-                $rjPayload['TGL_ASSESMEN'] = DB::raw('GETDATE()');
-                DB::table('rs.RS_ASS_RAWAT_JALAN')->insert($rjPayload);
-            }
-        });
-
-        Cache::store('file')->forget("rs_ass_rawat_jalan:{$cleanMedisId}");
-        Cache::store('file')->forget("asesmen_keperawatan:{$cleanPasienId}:{$cleanMedisId}");
-        Cache::store('file')->forget("risiko_jatuh_gizi:{$cleanPasienId}:{$cleanMedisId}");
-        Cache::store('file')->forget("asesmen_lanjutan:{$cleanPasienId}:{$cleanMedisId}");
-    }
+ 
 
     public function saveRujukAhliGizi(string $pasienId, string $medisId, bool $rujukAhliGizi, string $userId = 'SYSTEM'): void
     {
@@ -1577,9 +1289,15 @@ public function getTindakanMandiri(string $medisId): string
             ->first();
 
         $ass = $this->getRawatJalanRow($cleanMedisId);
-        $alergi = DB::table('rs.RS_PASIEN')
+       $alergi = DB::table('rs.RS_PASIEN')
             ->where('PASIEN_ID', $cleanId)
             ->value('ALERGI');
+
+        $drId = trim((string) (
+            DB::table(DB::raw('rs.RS_PASIEN_MEDIS WITH (NOLOCK)'))
+                ->whereRaw('LTRIM(RTRIM(MEDIS_ID)) = ?', [$cleanMedisId])
+                ->value('DR_ID') ?? ''
+        ));
 
         $pick = static function ($primary, $fallback): string {
             $val = trim((string) ($primary ?? ''));
@@ -1596,7 +1314,7 @@ public function getTindakanMandiri(string $medisId): string
         $rpkRaw = $this->stripPrefix((string) ($periksa->rpk ?? ''), 'Riwayat Penyakit Keluarga:');
         $informasiLain = $this->stripPrefix((string) ($periksa->informasi_lain ?? ''), 'Informasi Lain:');
 
-        $metodeRaw = strtolower(trim((string) ($ass['METODE_ANAMNESA'] ?? $ass['metode_anamnesa'] ?? '')));
+        $metodeRaw = $this->normalizeMetodeAnamnesa($ass['METODE_ANAMNESA'] ?? $ass['metode_anamnesa'] ?? '');
         $metodeAnamnesa = $metodeRaw === 'allo anamnesa' ? 'Allo Anamnesa' : 'Auto Anamnesa';
 
         $alatRaw = strtolower(trim((string) ($ass['ALAT_BANTU'] ?? $ass['alat_bantu'] ?? '')));
@@ -1612,6 +1330,7 @@ public function getTindakanMandiri(string $medisId): string
         return [
             'pasien_id' => $cleanId,
             'medis_id' => $cleanMedisId,
+            'dr_id' => $drId,
             'keluhan_utama' => $keluhanUtama,
             'rps' => $rps,
             'rpd_list' => $this->parseRiwayatToList($rpdRaw),
@@ -1742,7 +1461,7 @@ public function getTindakanMandiri(string $medisId): string
         $alergiText = trim((string) ($input['alergi'] ?? ''));
         $userId = trim((string) ($input['user_id'] ?? ''));
 
-        $metodeAnamnesaDb = strtolower(trim((string) ($input['metode_anamnesa'] ?? 'auto anamnesa')));
+        $metodeAnamnesaDb = $this->normalizeMetodeAnamnesa($input['metode_anamnesa'] ?? 'auto anamnesa');
         $ketAnamnesaDb = $metodeAnamnesaDb === 'allo anamnesa'
             ? trim((string) ($input['sumber_anamnesa'] ?? ''))
             : '';
@@ -1885,7 +1604,13 @@ public function getTindakanMandiri(string $medisId): string
 
         return $trimmed;
     }
+    private function normalizeMetodeAnamnesa(mixed $value): string
+    {
+        $raw = strtolower(trim((string) $value));
 
+        return str_contains($raw, 'allo') ? 'allo anamnesa' : 'auto anamnesa';
+    }
+    
     private function parseRiwayatToList(string $raw): array
     {
         if ($raw === '' || $raw === '-') {
@@ -1991,6 +1716,7 @@ public function getTindakanMandiri(string $medisId): string
             ));
 
             return [
+                
                 'meta' => [
                     'pasien_id' => $resolvedPasienId,
                     'medis_id' => $resolvedMedisId,
@@ -2019,101 +1745,18 @@ public function getTindakanMandiri(string $medisId): string
             ];
         });
     }
+    public function getLatestMedisId(string $pasienId): string
+{
+    $cleanId = trim($pasienId);
 
-    public function saveSpiritual(string $pasienId, string $medisId, array $input, string $userId = 'SYSTEM'): void
-    {
-        $ctx = $this->resolveBannerContext($pasienId, $medisId);
-        $resolvedPasienId = $ctx['pasien_id'];
-        $resolvedMedisId = $ctx['medis_id'];
+    $row = DB::table(DB::raw('rs.RS_PASIEN_MEDIS WITH (NOLOCK)'))
+        ->where('PASIEN_ID', $cleanId)
+        ->orderByDesc('DATETIME_MEDIS')
+        ->orderByDesc('MEDIS_ID')
+        ->select(['MEDIS_ID'])
+        ->first();
 
-        $wajibIbadahDb = filter_var($input['baligh'] ?? true, FILTER_VALIDATE_BOOLEAN)
-            ? 'baligh'
-            : 'belum baligh';
-
-        $halanganDb = filter_var($input['halangan_ibadah'] ?? false, FILTER_VALIDATE_BOOLEAN)
-            ? 'halangan'
-            : 'tidak halangan';
-
-        $thoharohDb = filter_var($input['thoharoh_berwudhu'] ?? true, FILTER_VALIDATE_BOOLEAN)
-            ? 'berwudhu'
-            : 'tayamum';
-
-        $allowedSholat = ['berdiri', 'duduk', 'berbaring'];
-        $sholatInput = strtolower(trim((string) ($input['posisi_sholat'] ?? 'berbaring')));
-        $sholatDb = in_array($sholatInput, $allowedSholat, true) ? $sholatInput : 'berbaring';
-
-        $diagnosaJenis = strtolower(trim((string) ($input['diagnosa_spiritual'] ?? 'standar')));
-        $diagnosaLainnya = trim((string) ($input['diagnosa_spiritual_lainnya'] ?? ''));
-        $diagnosaDb = match ($diagnosaJenis) {
-            'bimbingan', 'perlu bimbingan' => 'perlu bimbingan',
-            'lainnya' => $diagnosaLainnya,
-            default => 'bisa melakukan ibadah standar',
-        };
-
-        $bimbinganParts = [];
-        if (filter_var($input['bimbingan_spiritual'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
-            $bimbinganParts[] = 'motivasi kesembuhan';
-        }
-        if (filter_var($input['bimbingan_ibadah'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
-            $bimbinganParts[] = 'bimbingan ibadah';
-        }
-        $bimbinganDb = ! empty($bimbinganParts) ? implode(', ', $bimbinganParts) : 'tidak ada';
-
-        $hasNilaiKeyakinan = filter_var($input['nilai_keyakinan'] ?? false, FILTER_VALIDATE_BOOLEAN);
-        $nilaiKeyakinanKet = trim((string) ($input['nilai_keyakinan_keterangan'] ?? ''));
-        $nilaiKeyakinanDb = $hasNilaiKeyakinan
-            ? ($nilaiKeyakinanKet !== '' ? "ada {$nilaiKeyakinanKet}" : 'ada')
-            : 'tidak ada';
-
-        $tambahanInput = $input['tambahan_spiritual'] ?? [];
-        $tambahanClean = is_array($tambahanInput)
-            ? array_values(array_filter(array_map('trim', $tambahanInput), fn (string $v): bool => $v !== ''))
-            : [];
-        $tambahanDb = ! empty($tambahanClean) ? implode('|', $tambahanClean).'|' : '';
-
-        DB::transaction(function () use (
-            $resolvedMedisId,
-            $wajibIbadahDb,
-            $halanganDb,
-            $thoharohDb,
-            $sholatDb,
-            $diagnosaDb,
-            $bimbinganDb,
-            $nilaiKeyakinanDb,
-            $tambahanDb,
-            $userId
-        ) {
-            $rjRow = DB::table(DB::raw('rs.RS_ASS_RAWAT_JALAN WITH (NOLOCK)'))
-                ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$resolvedMedisId])
-                ->select(['TRX_ID'])
-                ->first();
-
-            $payload = [
-                'WAJIB_IBADAH' => $wajibIbadahDb,
-                'HALANGAN' => $halanganDb,
-                'THOHAROH' => $thoharohDb,
-                'SHOLAT' => $sholatDb,
-                'DIAGNOSA_SPIRITUAL' => $diagnosaDb,
-                'BIMBINGAN' => $bimbinganDb,
-                'NILAI_KEYAKINAN' => $nilaiKeyakinanDb,
-                'TAMBAHAN_SPIRITUAL' => $tambahanDb,
-                'MODIBY' => $userId,
-                'MODIDATE' => DB::raw('GETDATE()'),
-            ];
-
-            if ($rjRow) {
-                DB::table('rs.RS_ASS_RAWAT_JALAN')
-                    ->whereRaw('LTRIM(RTRIM(TRX_ID)) = ?', [$resolvedMedisId])
-                    ->update($payload);
-            } else {
-                $payload['TRX_ID'] = $resolvedMedisId;
-                $payload['TGL_ASSESMEN'] = DB::raw('GETDATE()');
-                DB::table('rs.RS_ASS_RAWAT_JALAN')->insert($payload);
-            }
-        });
-
-        Cache::store('file')->forget("rs_ass_rawat_jalan:{$resolvedMedisId}");
-        Cache::store('file')->forget("pengkajian_spiritual:{$resolvedPasienId}:{$resolvedMedisId}");
-        Cache::store('file')->forget("asesmen_psikososial:{$resolvedPasienId}:{$resolvedMedisId}");
-    }
+    return trim((string) ($row->MEDIS_ID ?? $row->medis_id ?? ''));
+}
+    
 }
