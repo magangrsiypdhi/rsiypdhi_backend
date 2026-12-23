@@ -32,6 +32,7 @@ Route::prefix('dashboard')->group(function () {
 /** RAWAT JALAN */
 Route::prefix('rawat_jalan')->group(function () {
     Route::prefix('/pasien')->group(function () {
+        Route::get('/list_dokter', [PasienController::class, 'getPasienListDokter']);
         Route::get('/list', [PasienController::class, 'getPasienList']);
 
         // PASIEN
