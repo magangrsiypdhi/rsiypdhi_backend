@@ -29,6 +29,21 @@ class AuthController extends Controller
         return SuccessResponse::make($service['data'], 'get dokter successful');
     }
 
+    public function getPoliDokter(Request $request): SuccessResponse
+    {
+        $validated = Validator::make($request->query(), [
+            'user_id' => ['nullable', 'string'],
+            'aktif' => ['nullable', 'integer', Rule::in([0, 1])],
+        ])->validate();
+
+        $service = $this->authService->getPoliDokter([
+            'userId' => $validated['user_id'] ?? null,
+            'aktif' => $validated['aktif'] ?? null,
+        ]);
+
+        return SuccessResponse::make($service['data'], 'get poli dokter successful');
+    }
+
     public function register(Request $request): SuccessResponse
     {
         $validated = $request->validate([

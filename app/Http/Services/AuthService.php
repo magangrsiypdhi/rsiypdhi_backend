@@ -34,6 +34,73 @@ class AuthService
         return ['data' => $query];
     }
 
+    /**
+     * Get doctors that have 2 distinct poli IDs (RS_USER.DEFAULT_POLI and RS_DOKTER.POLI_ID).
+     */
+    public function getPoliDokter(array $params = []): array
+    {
+        $query = DB::table('rs.RS_USER AS A')
+            ->join('rs.RS_DOKTER AS B', DB::raw('LTRIM(RTRIM(B.DR_ID))'), '=', DB::raw('LTRIM(RTRIM(A.DR_ID))'))
+            ->leftJoin('rs.RS_POLIKLINIK AS C', DB::raw('LTRIM(RTRIM(C.POLI_ID))'), '=', DB::raw('LTRIM(RTRIM(A.DEFAULT_POLI))'))
+            ->leftJoin('rs.RS_POLIKLINIK AS D', DB::raw('LTRIM(RTRIM(D.POLI_ID))'), '=', DB::raw('LTRIM(RTRIM(B.POLI_ID))'))
+            ->select([
+                'A.USER_ID as user_id',
+                'A.USER_NAME as user_name',
+                'A.DR_ID as dr_id',
+                'A.DEFAULT_POLI as default_poli',
+                'C.NAME as nama_default_poli',
+                'B.POLI_ID as dokter_poli_id',
+                'D.NAME as nama_dokter_poli',
+                'B.AKTIF as aktif',
+            ])
+            ->whereRaw("NULLIF(LTRIM(RTRIM(A.DEFAULT_POLI)), '') IS NOT NULL")
+            ->whereRaw("NULLIF(LTRIM(RTRIM(B.POLI_ID)), '') IS NOT NULL")
+            ->whereRaw('LTRIM(RTRIM(A.DEFAULT_POLI)) <> LTRIM(RTRIM(B.POLI_ID))');
+
+        if (! empty($params['userId'])) {
+            $query->where('A.USER_ID', $params['userId']);
+        }
+
+        if (isset($params['aktif']) && $params['aktif'] !== null) {
+            $query->where('B.AKTIF', (int) $params['aktif']);
+        }
+
+        $results = $query
+            ->orderBy('A.USER_ID')
+            ->get()
+            ->map(function (object $row): array {
+                $defaultPoli = trim((string) $row->default_poli);
+                $dokterPoli = trim((string) $row->dokter_poli_id);
+
+                return [
+                    'user_id' => trim((string) $row->user_id),
+                    'user_name' => trim((string) $row->user_name),
+                    'dr_id' => trim((string) $row->dr_id),
+                    'default_poli' => $defaultPoli,
+                    'nama_default_poli' => $row->nama_default_poli !== null ? trim((string) $row->nama_default_poli) : null,
+                    'dokter_poli_id' => $dokterPoli,
+                    'nama_dokter_poli' => $row->nama_dokter_poli !== null ? trim((string) $row->nama_dokter_poli) : null,
+                    'aktif' => (int) $row->aktif,
+                    'polis' => [
+                        [
+                            'poli_id' => $defaultPoli,
+                            'nama_poli' => $row->nama_default_poli !== null ? trim((string) $row->nama_default_poli) : null,
+                            'source' => 'rs_user.default_poli',
+                        ],
+                        [
+                            'poli_id' => $dokterPoli,
+                            'nama_poli' => $row->nama_dokter_poli !== null ? trim((string) $row->nama_dokter_poli) : null,
+                            'source' => 'rs_dokter.poli_id',
+                        ],
+                    ],
+                ];
+            })
+            ->values()
+            ->all();
+
+        return ['data' => $results];
+    }
+
     public function register(array $data, ?string $ip = null, ?string $userAgent = null): User
     {
         $passwordHash = $this->passwordHasher->hash($data['password']);
