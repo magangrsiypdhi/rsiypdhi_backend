@@ -14,7 +14,33 @@ class DrAlip2Seeder extends Seeder
 
     private const POLI_ID = 'POAL';
 
-    private const POLI_NAME = 'KLINIK TEST DR ALIP';
+    /**
+     * Poliklinik yang dapat dilayani dokter testing.
+     *
+     * @var array<string, array{name: string, time_start: string, time_end: string}>
+     */
+    private const POLIS = [
+        'POAL' => [
+            'name' => 'KLINIK TEST DR ALIP',
+            'time_start' => '08:00:00',
+            'time_end' => '10:00:00',
+        ],
+        'POAL2' => [
+            'name' => 'KLINIK TEST DR ALIP 2',
+            'time_start' => '10:00:00',
+            'time_end' => '12:00:00',
+        ],
+        'POAL3' => [
+            'name' => 'KLINIK TEST DR ALIP 3',
+            'time_start' => '13:00:00',
+            'time_end' => '15:00:00',
+        ],
+        'POAL4' => [
+            'name' => 'KLINIK TEST DR ALIP 4',
+            'time_start' => '15:00:00',
+            'time_end' => '17:00:00',
+        ],
+    ];
 
     private const DEFAULT_PASSWORD_HASH = '20445520820448522620452522220447521110008';
 
@@ -197,21 +223,23 @@ class DrAlip2Seeder extends Seeder
 
     private function seedPoliklinik(): void
     {
-        $this->upsert('rs.RS_POLIKLINIK', ['poli_id' => self::POLI_ID], [
-            'name' => self::POLI_NAME,
-            'description' => 'Poliklinik untuk pengujian UI '.self::USER_ID,
-            'modiby' => self::USER_ID,
-            'modidate' => now(),
-            'cek_diagnosa' => 1,
-            'image' => null,
-            'map_bpjs' => null,
-            'active' => 1,
-            'antrian' => 'AUTO',
-            'santrianonline' => 0,
-            'ket_anjungan' => '1',
-            'tampilkan' => '1',
-            'sep_anjungan' => '1',
-        ]);
+        foreach (self::POLIS as $poliId => $poli) {
+            $this->upsert('rs.RS_POLIKLINIK', ['poli_id' => $poliId], [
+                'name' => $poli['name'],
+                'description' => 'Poliklinik untuk pengujian UI '.self::USER_ID,
+                'modiby' => self::USER_ID,
+                'modidate' => now(),
+                'cek_diagnosa' => 1,
+                'image' => null,
+                'map_bpjs' => null,
+                'active' => 1,
+                'antrian' => 'AUTO',
+                'santrianonline' => 0,
+                'ket_anjungan' => '1',
+                'tampilkan' => '1',
+                'sep_anjungan' => '1',
+            ]);
+        }
     }
 
     private function seedDokter(): void
@@ -269,27 +297,29 @@ class DrAlip2Seeder extends Seeder
     private function seedJadwal(): void
     {
         foreach (range(0, 6) as $hari) {
-            $this->upsert('rs.RS_DOKTER_JADWAL', [
-                'dr_id' => self::DOKTER_ID,
-                'hari' => (string) $hari,
-            ], [
-                'time_start' => '1900-01-01 08:00:00',
-                'time_end' => '1900-01-01 16:00:00',
-                'tempat' => self::POLI_NAME,
-                'note' => 'Jadwal testing UI',
-                'modiby' => self::USER_ID,
-                'modidate' => now(),
-                'kuota' => 100,
-                'kuota_online' => 50,
-                'kuota_offline' => 50,
-                'antrian' => null,
-                'estimasi_pelayanan' => null,
-                'antrian_panggil' => null,
-                'kuota_jkn' => 50,
-                'kuota_non_jkn' => 50,
-                'catatan' => null,
-                'check_assesmen' => '1',
-            ]);
+            foreach (self::POLIS as $poli) {
+                $this->upsert('rs.RS_DOKTER_JADWAL', [
+                    'dr_id' => self::DOKTER_ID,
+                    'hari' => (string) $hari,
+                    'tempat' => $poli['name'],
+                ], [
+                    'time_start' => '1900-01-01 '.$poli['time_start'],
+                    'time_end' => '1900-01-01 '.$poli['time_end'],
+                    'note' => 'Jadwal testing UI',
+                    'modiby' => self::USER_ID,
+                    'modidate' => now(),
+                    'kuota' => 100,
+                    'kuota_online' => 50,
+                    'kuota_offline' => 50,
+                    'antrian' => null,
+                    'estimasi_pelayanan' => null,
+                    'antrian_panggil' => null,
+                    'kuota_jkn' => 50,
+                    'kuota_non_jkn' => 50,
+                    'catatan' => null,
+                    'check_assesmen' => '1',
+                ]);
+            }
         }
     }
 
@@ -379,6 +409,7 @@ class DrAlip2Seeder extends Seeder
             // Hari ini: belum diperiksa.
             [
                 'pasien_id' => 'ALIP00000001',
+                'poli_id' => 'POAL',
                 'datetime' => $today->copy()->setTime(8, 0),
                 'status_antri' => 1,
                 'antrian' => 1,
@@ -389,6 +420,7 @@ class DrAlip2Seeder extends Seeder
             ],
             [
                 'pasien_id' => 'ALIP00000002',
+                'poli_id' => 'POAL2',
                 'datetime' => $today->copy()->setTime(8, 15),
                 'status_antri' => 1,
                 'antrian' => 2,
@@ -399,7 +431,19 @@ class DrAlip2Seeder extends Seeder
             ],
             // Hari ini: sudah diperiksa.
             [
+                'pasien_id' => 'ALIP00000003',
+                'poli_id' => 'POAL4',
+                'datetime' => $today->copy()->setTime(8, 45),
+                'status_antri' => 1,
+                'antrian' => 3,
+                'group_antrian' => 'A',
+                'konfirmasi' => 1,
+                'status_bayar' => '0',
+                'full' => false,
+            ],
+            [
                 'pasien_id' => 'ALIP00000004',
+                'poli_id' => 'POAL3',
                 'datetime' => $today->copy()->setTime(9, 0),
                 'status_antri' => 2,
                 'antrian' => 1,
@@ -410,6 +454,7 @@ class DrAlip2Seeder extends Seeder
             ],
             [
                 'pasien_id' => 'ALIP00000005',
+                'poli_id' => 'POAL4',
                 'datetime' => $today->copy()->setTime(9, 15),
                 'status_antri' => 2,
                 'antrian' => 2,
@@ -421,6 +466,7 @@ class DrAlip2Seeder extends Seeder
             // Hari ini: belum check-in, muncul di tab semua.
             [
                 'pasien_id' => 'ALIP00000006',
+                'poli_id' => 'POAL',
                 'datetime' => $today->copy()->setTime(9, 30),
                 'status_antri' => 1,
                 'antrian' => 3,
@@ -432,6 +478,7 @@ class DrAlip2Seeder extends Seeder
             // Kemarin: sudah diperiksa & lunas (untuk riwayat kunjungan).
             [
                 'pasien_id' => 'ALIP00000003',
+                'poli_id' => 'POAL2',
                 'datetime' => $yesterday->copy()->setTime(8, 0),
                 'status_antri' => 2,
                 'antrian' => 1,
@@ -443,6 +490,7 @@ class DrAlip2Seeder extends Seeder
             // Kemarin: belum diperiksa.
             [
                 'pasien_id' => 'ALIP00000001',
+                'poli_id' => 'POAL3',
                 'datetime' => $yesterday->copy()->setTime(8, 30),
                 'status_antri' => 1,
                 'antrian' => 2,
@@ -454,6 +502,7 @@ class DrAlip2Seeder extends Seeder
             // Minggu lalu: sudah diperiksa & lunas.
             [
                 'pasien_id' => 'ALIP00000002',
+                'poli_id' => 'POAL4',
                 'datetime' => $lastWeek->copy()->setTime(9, 0),
                 'status_antri' => 2,
                 'antrian' => 1,
@@ -472,6 +521,7 @@ class DrAlip2Seeder extends Seeder
     /**
      * @param  array{
      *     pasien_id: string,
+     *     poli_id: string,
      *     datetime: Carbon,
      *     status_antri: int,
      *     antrian: int,
@@ -484,6 +534,7 @@ class DrAlip2Seeder extends Seeder
     private function seedVisit(array $visit): void
     {
         $patient = self::PATIENTS[$visit['pasien_id']];
+        $poliName = self::POLIS[$visit['poli_id']]['name'];
         $datetime = $visit['datetime'];
         $medisId = $this->makeMedisId($visit['pasien_id'], $datetime);
         $isFull = $visit['full'];
@@ -491,7 +542,7 @@ class DrAlip2Seeder extends Seeder
         $this->upsert('rs.RS_PASIEN_MEDIS', ['medis_id' => $medisId], [
             'pasien_id' => $visit['pasien_id'],
             'dr_id' => self::DOKTER_ID,
-            'poli_id' => self::POLI_ID,
+            'poli_id' => $visit['poli_id'],
             'radio_id' => null,
             'lab_id' => null,
             'diagnosa' => $isFull ? $patient['diagnosa']['nama'] : null,
@@ -573,7 +624,7 @@ class DrAlip2Seeder extends Seeder
         $this->seedDiagnosa($medisId, $patient, $datetime);
         $this->seedProsedur($medisId, $patient);
         $this->seedTindakan($medisId, $datetime);
-        $this->seedResep($medisId, $visit['pasien_id'], $patient, $datetime);
+        $this->seedResep($medisId, $visit['pasien_id'], $patient, $datetime, $poliName);
         $this->seedPenunjang($medisId, $datetime);
         $this->seedCatatan($visit['pasien_id'], $patient, $medisId, $datetime);
     }
@@ -843,7 +894,7 @@ class DrAlip2Seeder extends Seeder
         ]);
     }
 
-    private function seedResep(string $medisId, string $pasienId, array $patient, Carbon $datetime): void
+    private function seedResep(string $medisId, string $pasienId, array $patient, Carbon $datetime, string $poliName): void
     {
         $resep = "PARACETAMOL 500 MG TABLET\n"
             ."Jumlah: 10, 3x1 / 1 Tablet\n"
@@ -861,7 +912,7 @@ class DrAlip2Seeder extends Seeder
             'cetak' => null,
             'proses' => null,
             'selesai' => null,
-            'ket' => 'RAJAL - '.self::POLI_NAME,
+            'ket' => 'RAJAL - '.$poliName,
             'approved' => 1,
             'approved_by' => self::USER_ID,
             'approved_time' => now(),

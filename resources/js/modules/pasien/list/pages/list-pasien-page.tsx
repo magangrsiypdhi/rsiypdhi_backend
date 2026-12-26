@@ -24,6 +24,7 @@ type PasienListPageProps = {
     };
     filters: PasienListFilters;
     selectedDokter?: (Dokter & { poliklinik?: { name?: string } }) | null;
+    selectedPoliName?: string | null;
     patients: {
         data: Pasien[];
         meta?: {
@@ -47,7 +48,7 @@ function formatTanggalKunjungan(tanggal?: string): string {
 function ListPasienPage() {
     const { props } = usePage<PasienListPageProps>();
     const userAuth = props.auth.user;
-    const { filters, patients, selectedDokter } = props;
+    const { filters, patients, selectedDokter, selectedPoliName } = props;
     const isPerawat = userAuth.groups
         .map((group) => group.id)
         .includes("perawat");
@@ -65,8 +66,9 @@ function ListPasienPage() {
                                     selectedDokter?.name
                                 }
                                 poliklinik={
-                                    userAuth.poliklinik?.name ||
+                                    selectedPoliName ||
                                     selectedDokter?.poliklinik?.name ||
+                                    userAuth.poliklinik?.name ||
                                     selectedDokter?.name
                                 }
                                 tanggalKunjungan={formatTanggalKunjungan(
@@ -94,8 +96,9 @@ function ListPasienPage() {
                     <PasienHeader
                         dokter={userAuth.dokter?.name || selectedDokter?.name}
                         poliklinik={
-                            userAuth.poliklinik?.name ||
+                            selectedPoliName ||
                             selectedDokter?.poliklinik?.name ||
+                            userAuth.poliklinik?.name ||
                             filters.poli_id
                         }
                         tanggalKunjungan={formatTanggalKunjungan(

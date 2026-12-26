@@ -7,6 +7,7 @@ use App\Http\Services\BannerPasienService;
 use App\Http\Services\EntryPemeriksaanService;
 use App\Http\Services\PasienService;
 use App\Models\RsDokter;
+use App\Models\RsPoliklinik;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -76,6 +77,10 @@ class InertiaPasienController extends Controller
 
             'selectedDokter' => fn () => $drId !== ''
                 ? RsDokter::query()->with('poliklinik')->where('DR_ID', $drId)->first()?->toArray()
+                : null,
+
+            'selectedPoliName' => fn () => $poliId !== ''
+                ? RsPoliklinik::query()->where('POLI_ID', $poliId)->value('NAME')
                 : null,
         ]);
     }

@@ -23,9 +23,9 @@ class PasienService
         $drId = trim((string) ($params['dr_id'] ?? ''));
 
         $query = DB::table('rs.RS_PASIEN_MEDIS AS A')
-            ->select(['B.DR_ID', 'B.POLI_ID', 'B.NAME', 'B.MODIBY', 'B.MODIDATE', 'C.NAME AS POLI_NAME'])
+            ->select(['B.DR_ID', 'A.POLI_ID', 'B.NAME', 'B.MODIBY', 'B.MODIDATE', 'C.NAME AS POLI_NAME'])
             ->join('rs.RS_DOKTER AS B', 'A.DR_ID', '=', 'B.DR_ID')
-            ->leftJoin('rs.RS_POLIKLINIK AS C', 'C.POLI_ID', '=', 'B.POLI_ID')
+            ->leftJoin('rs.RS_POLIKLINIK AS C', 'C.POLI_ID', '=', 'A.POLI_ID')
             ->whereRaw('CAST(A.DATETIME_MEDIS AS DATE) = ?', [$tanggal])
             ->when($drId !== '', fn ($query) => $query->where('B.DR_ID', $drId))
             ->distinct()
