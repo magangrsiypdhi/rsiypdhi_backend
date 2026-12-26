@@ -65,24 +65,28 @@ function Section({
         <Card
             className={cn(
                 "gap-2 rounded-md p-3 leading-relaxed shadow-none",
-                danger ? "border-red-200" : "bg-background",
+                danger
+                    ? "border-destructive/25 bg-background"
+                    : "bg-background",
                 className,
             )}
         >
             <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                <CardTitle className={cn("text-sm", danger && "text-red-700")}>
+                <CardTitle
+                    className={cn("text-sm", danger && "text-destructive")}
+                >
                     {title}
                 </CardTitle>
                 {count !== undefined && (
                     <Badge
                         variant="outline"
-                        className="font-mono text-[11px] text-emerald-700"
+                        className="font-mono text-[11px] text-primary"
                     >
                         {count}
                     </Badge>
                 )}
             </CardHeader>
-            <Separator className={cn(danger && "bg-red-200/70")} />
+            <Separator className={cn(danger && "bg-destructive/20")} />
             <CardContent className="space-y-1.5 p-0 text-foreground">
                 {children}
             </CardContent>
@@ -180,8 +184,8 @@ export default function RenderRiwayatPasienDetail(
 
     if (isError || !detail) {
         return (
-            <Card className="flex flex-col items-start gap-2 rounded-md border-red-200 p-3 shadow-none">
-                <p className="text-red-700 text-sm">
+            <Card className="flex flex-col items-start gap-2 rounded-md border-destructive/25 p-3 shadow-none">
+                <p className="text-destructive text-sm">
                     Gagal memuat detail kunjungan.
                 </p>
                 <Button
@@ -338,7 +342,7 @@ export default function RenderRiwayatPasienDetail(
                                     <div className="flex flex-wrap items-baseline justify-between gap-1.5">
                                         <p>
                                             {p.icd9 && (
-                                                <span className="font-mono font-medium text-emerald-700">
+                                                <span className="font-mono font-medium text-primary">
                                                     [{p.icd9}]
                                                 </span>
                                             )}{" "}
@@ -451,7 +455,7 @@ export default function RenderRiwayatPasienDetail(
                                             <Separator className="my-2" />
                                         )}
                                         <p className="font-semibold">
-                                            <span className="text-emerald-700">
+                                            <span className="text-primary">
                                                 [{item.lab_code}]
                                             </span>{" "}
                                             {item.name}
@@ -522,7 +526,7 @@ export default function RenderRiwayatPasienDetail(
                                             )}
                                             <p className="font-semibold">
                                                 {kode && (
-                                                    <span className="text-emerald-700">
+                                                    <span className="text-primary">
                                                         [{kode}]
                                                     </span>
                                                 )}{" "}

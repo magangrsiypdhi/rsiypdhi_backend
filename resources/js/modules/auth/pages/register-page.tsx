@@ -19,7 +19,7 @@ import { Input } from '~/components/ui/input'
 export default function RegisterPage() {
     return (
         <div className="flex min-h-screen w-full items-center justify-center">
-            <form className="w-full max-w-xl rounded-md bg-white p-8">
+            <form className="w-full max-w-xl rounded-md bg-card p-8">
                 <FieldGroup>
                     <FieldSet>
                         <FieldLegend>RSIY PDHI</FieldLegend>
@@ -36,7 +36,7 @@ export default function RegisterPage() {
                                 <div className="flex items-center justify-between">
                                     <FieldDescription>Masukkan password anda</FieldDescription>
                                     <Link to="/lupa-password">
-                                        <span className="text-sm text-blue-500 hover:underline">Lupa password?</span>
+                                        <span className="text-sm text-info hover:underline">Lupa password?</span>
                                     </Link>
                                 </div>
                             </Field>

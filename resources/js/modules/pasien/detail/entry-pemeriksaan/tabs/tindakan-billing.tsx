@@ -1,33 +1,55 @@
-import { Plus, Receipt, Trash2 } from 'lucide-react'
-import { Badge } from '~/components/ui/badge'
-import { Button } from '~/components/ui/button'
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
-import { Input } from '~/components/ui/input'
-import { Label } from '~/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/components/ui/select'
-import { Separator } from '~/components/ui/separator'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/components/ui/table'
-import { HARDCODED_PEMERIKSAAN_STATE } from './mock-data'
+import { Plus, Receipt, Trash2 } from "lucide-react";
+import { Badge } from "~/components/ui/badge";
+import { Button } from "~/components/ui/button";
+import {
+    Card,
+    CardAction,
+    CardContent,
+    CardHeader,
+    CardTitle,
+} from "~/components/ui/card";
+import { Input } from "~/components/ui/input";
+import { Label } from "~/components/ui/label";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "~/components/ui/select";
+import { Separator } from "~/components/ui/separator";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "~/components/ui/table";
+import { HARDCODED_PEMERIKSAAN_STATE } from "./mock-data";
 
 const MODE_TINDAKAN_OPTIONS = [
-    { value: 'Reguler', label: 'Reguler' },
-    { value: 'Cito', label: 'Cito / Khusus' },
-] as const
+    { value: "Reguler", label: "Reguler" },
+    { value: "Cito", label: "Cito / Khusus" },
+] as const;
 
 export default function TindakanBilling() {
-    const state = HARDCODED_PEMERIKSAAN_STATE
+    const state = HARDCODED_PEMERIKSAAN_STATE;
 
     return (
         <div className="space-y-3 p-px text-xs">
             {/* CARD 1: TINDAKAN POLIKLINIK & BILLING - 1 LAPISAN */}
-            <Card className="gap-3 bg-background p-3 shadow-none">
+            <Card className="gap-3 p-3 shadow-none">
                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
                     <CardTitle className="flex items-center gap-2 text-sm font-medium">
-                        <Receipt className="size-4 shrink-0 text-emerald-700" />
+                        <Receipt className="size-4 shrink-0 text-primary" />
                         <span>Tindakan Poliklinik &amp; Billing</span>
                     </CardTitle>
                     <CardAction>
-                        <Badge variant="outline" className="font-mono text-[11px] text-emerald-700">
+                        <Badge
+                            variant="outline"
+                            className="font-mono text-[11px] text-primary"
+                        >
                             {state.tindakanList.length} Tindakan
                         </Badge>
                     </CardAction>
@@ -38,14 +60,24 @@ export default function TindakanBilling() {
                 <CardContent className="space-y-3 p-0">
                     <div className="grid grid-cols-1 gap-2.5 md:grid-cols-12">
                         <div className="flex flex-col gap-1 md:col-span-2">
-                            <Label htmlFor="tnd-kode" className="text-xs font-medium">
+                            <Label
+                                htmlFor="tnd-kode"
+                                className="text-xs font-medium"
+                            >
                                 Kode
                             </Label>
-                            <Input id="tnd-kode" placeholder="B10001" className="h-8 font-mono text-xs" />
+                            <Input
+                                id="tnd-kode"
+                                placeholder="B10001"
+                                className="h-8 font-mono text-xs"
+                            />
                         </div>
 
                         <div className="flex flex-col gap-1 md:col-span-4">
-                            <Label htmlFor="tnd-nama" className="text-xs font-medium">
+                            <Label
+                                htmlFor="tnd-nama"
+                                className="text-xs font-medium"
+                            >
                                 Nama Tindakan Poliklinik
                             </Label>
                             <Input
@@ -56,16 +88,26 @@ export default function TindakanBilling() {
                         </div>
 
                         <div className="flex flex-col gap-1 md:col-span-2">
-                            <Label htmlFor="tnd-mode" className="text-xs font-medium">
+                            <Label
+                                htmlFor="tnd-mode"
+                                className="text-xs font-medium"
+                            >
                                 Mode
                             </Label>
                             <Select defaultValue="Reguler">
-                                <SelectTrigger id="tnd-mode" className="h-8 w-full text-xs">
+                                <SelectTrigger
+                                    id="tnd-mode"
+                                    className="h-8 w-full text-xs"
+                                >
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {MODE_TINDAKAN_OPTIONS.map((item) => (
-                                        <SelectItem key={item.value} value={item.value} className="text-xs">
+                                        <SelectItem
+                                            key={item.value}
+                                            value={item.value}
+                                            className="text-xs"
+                                        >
                                             {item.label}
                                         </SelectItem>
                                     ))}
@@ -74,17 +116,24 @@ export default function TindakanBilling() {
                         </div>
 
                         <div className="flex flex-col gap-1 md:col-span-2">
-                            <Label htmlFor="tnd-note" className="text-xs font-medium">
+                            <Label
+                                htmlFor="tnd-note"
+                                className="text-xs font-medium"
+                            >
                                 Catatan / Note
                             </Label>
-                            <Input id="tnd-note" placeholder="Opsional..." className="h-8 text-xs" />
+                            <Input
+                                id="tnd-note"
+                                placeholder="Opsional..."
+                                className="h-8 text-xs"
+                            />
                         </div>
 
                         <div className="flex items-end md:col-span-2">
                             <Button
                                 type="button"
                                 size="xs"
-                                className="h-8 w-full gap-1 bg-emerald-700 text-xs font-medium text-white hover:bg-emerald-800"
+                                className="h-8 w-full gap-1 bg-primary text-xs font-medium text-primary-foreground hover:bg-primary/90"
                             >
                                 <Plus className="size-3.5" />
                                 <span>Tindakan</span>
@@ -96,10 +145,18 @@ export default function TindakanBilling() {
                         <Table>
                             <TableHeader className="bg-muted/40">
                                 <TableRow className="hover:bg-transparent">
-                                    <TableHead className="h-8 w-24 px-2.5 text-xs font-semibold">Kode</TableHead>
-                                    <TableHead className="h-8 px-2.5 text-xs font-semibold">Nama Tindakan</TableHead>
-                                    <TableHead className="h-8 w-24 px-2.5 text-xs font-semibold">Mode</TableHead>
-                                    <TableHead className="h-8 px-2.5 text-xs font-semibold">Keterangan</TableHead>
+                                    <TableHead className="h-8 w-24 px-2.5 text-xs font-semibold">
+                                        Kode
+                                    </TableHead>
+                                    <TableHead className="h-8 px-2.5 text-xs font-semibold">
+                                        Nama Tindakan
+                                    </TableHead>
+                                    <TableHead className="h-8 w-24 px-2.5 text-xs font-semibold">
+                                        Mode
+                                    </TableHead>
+                                    <TableHead className="h-8 px-2.5 text-xs font-semibold">
+                                        Keterangan
+                                    </TableHead>
                                     {state.tindakanList.length > 0 && (
                                         <TableHead className="h-8 w-12 px-2 text-center text-xs font-semibold">
                                             Aksi
@@ -121,16 +178,16 @@ export default function TindakanBilling() {
                                                 <Badge
                                                     variant="outline"
                                                     className={
-                                                        tnd.mode === 'Cito'
-                                                            ? 'border-red-200 font-mono text-[10px] text-red-700'
-                                                            : 'font-mono text-[10px] text-emerald-700'
+                                                        tnd.mode === "Cito"
+                                                            ? "border-destructive/25 font-mono text-[10px] text-destructive"
+                                                            : "font-mono text-[10px] text-primary"
                                                     }
                                                 >
                                                     {tnd.mode}
                                                 </Badge>
                                             </TableCell>
                                             <TableCell className="px-2.5 py-1.5 text-xs text-muted-foreground">
-                                                {tnd.keterangan || '-'}
+                                                {tnd.keterangan || "-"}
                                             </TableCell>
                                             <TableCell className="px-2 py-1.5 text-center">
                                                 <Button
@@ -151,7 +208,8 @@ export default function TindakanBilling() {
                                             colSpan={4}
                                             className="h-16 text-center text-xs text-muted-foreground"
                                         >
-                                            Belum ada tindakan medis yang dicatat.
+                                            Belum ada tindakan medis yang
+                                            dicatat.
                                         </TableCell>
                                     </TableRow>
                                 )}
@@ -161,5 +219,5 @@ export default function TindakanBilling() {
                 </CardContent>
             </Card>
         </div>
-    )
+    );
 }

@@ -41,13 +41,13 @@ const TOP_ACTION_BUTTONS = [
     {
         label: 'Cetak Surat',
         icon: Printer,
-        iconClass: 'text-emerald-700',
+        iconClass: 'text-primary',
     },
     {
         label: 'Hapus Surat',
         icon: Trash2,
-        iconClass: 'text-red-600',
-        className: 'border-red-200 font-semibold text-red-700 hover:bg-red-50 hover:text-red-800',
+        iconClass: 'text-destructive',
+        className: 'border-destructive/25 font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive',
     },
     {
         label: 'Refresh',
@@ -107,7 +107,7 @@ function FormBuatSuratKematian({ onBack }: { onBack: () => void }) {
                     {/* Kolom Kiri: Form Perawatan, Waktu Meninggal & Penyebab */}
                     <Card className="gap-3  p-3 shadow-none lg:col-span-6">
                         <CardHeader className="flex flex-row items-center gap-1.5 space-y-0 p-0">
-                            <FileHeart className="size-4 shrink-0 text-emerald-700" />
+                            <FileHeart className="size-4 shrink-0 text-primary" />
                             <CardTitle className="text-sm font-medium">Data Perawatan &amp; Waktu Meninggal</CardTitle>
                         </CardHeader>
 
@@ -205,7 +205,7 @@ function FormBuatSuratKematian({ onBack }: { onBack: () => void }) {
                             <Separator />
 
                             <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                                <ClipboardList className="size-3.5 shrink-0 text-emerald-700" />
+                                <ClipboardList className="size-3.5 shrink-0 text-primary" />
                                 <span>Penyebab &amp; Keterangan</span>
                             </div>
 
@@ -242,7 +242,7 @@ function FormBuatSuratKematian({ onBack }: { onBack: () => void }) {
                         <Card className="flex-1 gap-3  p-3 shadow-none">
                             <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 p-0">
                                 <div className="flex items-start gap-2">
-                                    <FileText className="mt-0.5 size-4 shrink-0 text-emerald-700" />
+                                    <FileText className="mt-0.5 size-4 shrink-0 text-primary" />
                                     <div className="space-y-0.5">
                                         <CardTitle className="text-sm font-medium">Ringkasan Surat Kematian</CardTitle>
                                         <CardDescription className="text-[11px]">
@@ -253,7 +253,7 @@ function FormBuatSuratKematian({ onBack }: { onBack: () => void }) {
                                     </div>
                                 </div>
                                 <CardAction>
-                                    <Badge variant="outline" className="font-mono text-[11px] text-emerald-700">
+                                    <Badge variant="outline" className="font-mono text-[11px] text-primary">
                                         {DEFAULT_SKM_FORM.noSurat}
                                     </Badge>
                                 </CardAction>
@@ -308,7 +308,7 @@ function FormBuatSuratKematian({ onBack }: { onBack: () => void }) {
                                 <Button
                                     type="button"
                                     size="xs"
-                                    className="h-8 gap-1.5 px-4 text-xs font-medium text-white"
+                                    className="h-8 gap-1.5 px-4 text-xs font-medium text-primary-foreground"
                                 >
                                     <Save className="size-3.5" />
                                     <span>Simpan</span>

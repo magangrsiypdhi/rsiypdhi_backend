@@ -68,7 +68,7 @@ export function SuratPerintahMondokTable() {
                     type="button"
                     size="xs"
                     onClick={handleBuatSpm}
-                    className="h-8 gap-1.5 px-3 text-xs font-medium text-white"
+                    className="h-8 gap-1.5 px-3 text-xs font-medium text-primary-foreground"
                 >
                     <Plus className="size-3.5" />
                     <span>Buat Surat Perintah Mondok</span>

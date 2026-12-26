@@ -273,7 +273,7 @@ export function PengkajianKeperawatanSection({
                         size="xs"
                         disabled={isFetching || !drId.trim()}
                         onClick={() => void handleTarikSubjektifTerakhir()}
-                        className="h-7 shrink-0 border-emerald-600 px-2.5 text-xs font-medium text-emerald-700"
+                        className="h-7 shrink-0 border-primary px-2.5 text-xs font-medium text-primary"
                     >
                         {isFetching ? "Memuat..." : "Subjektif terakhir"}
                     </Button>
@@ -289,7 +289,7 @@ export function PengkajianKeperawatanSection({
                             className="text-xs font-semibold text-foreground"
                         >
                             Keluhan utama{" "}
-                            <span className="text-red-500">*</span>
+                            <span className="text-destructive">*</span>
                         </Label>
                         <Textarea
                             id="keluhan-utama"
@@ -316,7 +316,7 @@ export function PengkajianKeperawatanSection({
                             className="text-xs font-semibold text-foreground"
                         >
                             Riwayat penyakit sekarang{" "}
-                            <span className="text-red-500">*</span>
+                            <span className="text-destructive">*</span>
                         </Label>
                         <Textarea
                             id="riwayat-penyakit-sekarang"
@@ -345,7 +345,7 @@ export function PengkajianKeperawatanSection({
                                 <button
                                     type="button"
                                     onClick={() => void refetch()}
-                                    className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 hover:underline"
+                                    className="inline-flex items-center gap-1 text-xs font-medium text-warning hover:underline"
                                 >
                                     <Download className="size-3.5" />
                                     Tarik data
@@ -358,7 +358,7 @@ export function PengkajianKeperawatanSection({
                                             isAddingRpd: true,
                                         }))
                                     }
-                                    className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:underline"
+                                    className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
                                 >
                                     <Plus className="size-3.5" />
                                     Tambah
@@ -397,7 +397,7 @@ export function PengkajianKeperawatanSection({
                                         type="button"
                                         size="xs"
                                         onClick={handleSimpanRpd}
-                                        className="h-8 bg-emerald-700 px-3 text-xs text-white hover:bg-emerald-800"
+                                        className="h-8 bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
                                     >
                                         Simpan
                                     </Button>
@@ -500,7 +500,7 @@ export function PengkajianKeperawatanSection({
                                 <button
                                     type="button"
                                     onClick={() => void refetch()}
-                                    className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 hover:underline"
+                                    className="inline-flex items-center gap-1 text-xs font-medium text-warning hover:underline"
                                 >
                                     <Download className="size-3.5" />
                                     Tarik data
@@ -513,7 +513,7 @@ export function PengkajianKeperawatanSection({
                                             isAddingRpk: true,
                                         }))
                                     }
-                                    className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:underline"
+                                    className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
                                 >
                                     <Plus className="size-3.5" />
                                     Tambah
@@ -552,7 +552,7 @@ export function PengkajianKeperawatanSection({
                                         type="button"
                                         size="xs"
                                         onClick={handleSimpanRpk}
-                                        className="h-8 bg-emerald-700 px-3 text-xs text-white hover:bg-emerald-800"
+                                        className="h-8 bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
                                     >
                                         Simpan
                                     </Button>
@@ -658,7 +658,7 @@ export function PengkajianKeperawatanSection({
                                 <button
                                     type="button"
                                     onClick={() => void refetch()}
-                                    className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 hover:underline"
+                                    className="inline-flex items-center gap-1 text-xs font-medium text-warning hover:underline"
                                 >
                                     <Download className="size-3.5" />
                                     Tarik data
@@ -671,7 +671,7 @@ export function PengkajianKeperawatanSection({
                                             isAddingAlergi: true,
                                         }))
                                     }
-                                    className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:underline"
+                                    className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
                                 >
                                     <Plus className="size-3.5" />
                                     Tambah
@@ -722,7 +722,7 @@ export function PengkajianKeperawatanSection({
                                         type="button"
                                         size="xs"
                                         onClick={handleSimpanAlergi}
-                                        className="h-8 bg-emerald-700 px-3 text-xs text-white hover:bg-emerald-800"
+                                        className="h-8 bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
                                     >
                                         Simpan
                                     </Button>
@@ -745,10 +745,10 @@ export function PengkajianKeperawatanSection({
                             </div>
                         )}
 
-                        <div className="overflow-hidden rounded-md border border-emerald-200/80">
+                        <div className="overflow-hidden rounded-md border border-primary/25">
                             <table className="w-full text-left text-xs">
-                                <thead className="bg-emerald-50/70">
-                                    <tr className="border-b border-emerald-200/80 text-[11px] font-semibold text-emerald-800">
+                                <thead className="bg-primary/10">
+                                    <tr className="border-b border-primary/25 text-[11px] font-semibold text-primary">
                                         <th className="w-1/3 px-3 py-2 font-semibold">
                                             Alergi / Info
                                         </th>
@@ -768,7 +768,7 @@ export function PengkajianKeperawatanSection({
                                         pengkajian.alergiList.map((item) => (
                                             <tr
                                                 key={item.id}
-                                                className="border-b border-emerald-200/80 last:border-b-0"
+                                                className="border-b border-primary/25 last:border-b-0"
                                             >
                                                 <td className="px-3 py-2 font-medium">
                                                     {item.alergiInfo}
@@ -873,7 +873,7 @@ export function PengkajianKeperawatanSection({
                                             }
                                             className="peer sr-only"
                                         />
-                                        <span className="inline-block rounded-md border border-border bg-background px-3 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted/50 peer-checked:border-emerald-700 peer-checked:bg-emerald-700 peer-checked:text-white">
+                                        <span className="inline-block rounded-md border border-border bg-background px-3 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted/50 peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground">
                                             {item}
                                         </span>
                                     </label>
@@ -908,7 +908,7 @@ export function PengkajianKeperawatanSection({
                                             }
                                             className="peer sr-only"
                                         />
-                                        <span className="inline-block rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted/50 peer-checked:border-emerald-700 peer-checked:bg-emerald-700 peer-checked:text-white">
+                                        <span className="inline-block rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted/50 peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground">
                                             {status}
                                         </span>
                                     </label>
@@ -935,7 +935,7 @@ export function PengkajianKeperawatanSection({
                             type="button"
                             variant="outline"
                             size="sm"
-                            className="h-7 shrink-0 border-emerald-600 px-3 text-xs font-medium text-emerald-700 hover:bg-emerald-50"
+                            className="h-7 shrink-0 border-primary px-3 text-xs font-medium text-primary hover:bg-primary/10"
                         >
                             Isi ADL
                         </Button>

@@ -77,7 +77,7 @@ function NavTreeItem({ item, depth }: NavTreeItemProps) {
         return (
             <SidebarMenuSubItem>
                 <SidebarMenuSubButton isActive={isActive} render={renderMenuLink(item.url)}>
-                    <span className="text-[13.5px] tracking-tighter text-black">{item.title}</span>
+                    <span className="text-[13.5px] tracking-tighter text-foreground">{item.title}</span>
                 </SidebarMenuSubButton>
             </SidebarMenuSubItem>
         )

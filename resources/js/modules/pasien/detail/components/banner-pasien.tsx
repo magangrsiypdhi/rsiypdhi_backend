@@ -90,7 +90,7 @@ export const PatientBanner = memo(function PatientBanner() {
                             <AvatarImage src={patient.avatar_url} alt={patient.name} />
                             <AvatarFallback className="text-xs">{initials || 'PS'}</AvatarFallback>
                         </Avatar>
-                        <Badge className="absolute -bottom-1.5 left-1/2 h-4 -translate-x-1/2 px-1.5 text-[10px] text-white">
+                        <Badge className="absolute -bottom-1.5 left-1/2 h-4 -translate-x-1/2 px-1.5 text-[10px] text-primary-foreground">
                             {patient.religion}
                         </Badge>
                     </div>

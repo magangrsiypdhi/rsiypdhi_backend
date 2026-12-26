@@ -131,12 +131,12 @@ export function AsesmenLanjutanSection({
                                     className={cn(
                                         'h-8 justify-center gap-1.5 text-xs font-medium',
                                         active
-                                            ? 'border-teal-700 bg-teal-50 text-teal-900'
+                                            ? 'border-primary bg-primary/10 text-primary'
                                             : 'text-foreground',
                                     )}
                                 >
                                     <Icon
-                                        className={cn('size-3.5 shrink-0', active ? 'text-teal-800' : 'text-muted-foreground')}
+                                        className={cn('size-3.5 shrink-0', active ? 'text-primary' : 'text-muted-foreground')}
                                     />
                                     {label}
                                 </Button>

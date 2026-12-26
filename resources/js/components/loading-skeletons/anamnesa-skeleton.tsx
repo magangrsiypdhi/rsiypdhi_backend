@@ -13,7 +13,7 @@ export function AnamnesaSkeleton() {
             <Card className="gap-3 bg-background p-3 shadow-none">
                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
                     <div className="flex items-center gap-2">
-                        <Skeleton className="size-4 rounded" />
+                        <Skeleton className="size-4 rounded-md" />
                         <Skeleton className="h-4 w-40" />
                     </div>
                     <Skeleton className="h-5 w-16 rounded-full" />
@@ -49,7 +49,7 @@ export function AnamnesaSkeleton() {
                             <div key={index} className="space-y-2">
                                 <div className="flex items-center justify-between">
                                     <Skeleton className="h-3.5 w-44" />
-                                    <Skeleton className="h-6 w-20 rounded" />
+                                    <Skeleton className="h-6 w-20 rounded-md" />
                                 </div>
                                 <Skeleton className="h-16 w-full" />
                             </div>
@@ -62,7 +62,7 @@ export function AnamnesaSkeleton() {
             <Card className="gap-3 bg-background p-3 shadow-none">
                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
                     <div className="flex items-center gap-2">
-                        <Skeleton className="size-4 rounded" />
+                        <Skeleton className="size-4 rounded-md" />
                         <Skeleton className="h-4 w-44" />
                     </div>
                     <Skeleton className="h-5 w-16 rounded-full" />

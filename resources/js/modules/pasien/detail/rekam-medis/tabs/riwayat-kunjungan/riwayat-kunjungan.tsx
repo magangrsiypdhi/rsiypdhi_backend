@@ -133,7 +133,7 @@ export function RiwayatKunjungan({
                     <span key={l.label} className="flex items-center gap-1">
                         <span
                             className={cn(
-                                "size-3 rounded-[3px] border",
+                                "size-3 rounded-md border",
                                 l.className,
                             )}
                         />
@@ -177,7 +177,7 @@ export function RiwayatKunjungan({
                                                     v.rawat as keyof typeof stripe
                                                 ],
                                                 v.dr_id === userAuth.dr_id
-                                                    ? "bg-yellow-300 hover:bg-yellow-300/90"
+                                                    ? "bg-warning/20 hover:bg-warning/20"
                                                     : "hover:bg-muted/50",
                                             )}
                                         >
@@ -202,7 +202,7 @@ export function RiwayatKunjungan({
 
                                                     <Badge
                                                         variant="outline"
-                                                        className="h-5 shrink-0 rounded-full border-emerald-200 bg-emerald-50 px-2 font-mono text-[11px] font-medium text-emerald-700"
+                                                        className="h-5 shrink-0 rounded-full border-primary/25 bg-primary/10 px-2 font-mono text-[11px] font-medium text-primary"
                                                     >
                                                         {v.rawat}
                                                     </Badge>

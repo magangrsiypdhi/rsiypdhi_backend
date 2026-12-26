@@ -18,7 +18,7 @@ export function SidebarMenuSkeletonList() {
                     {Array.from({ length: SIDEBAR_SKELETON_ROWS }).map((_, index) => (
                         <SidebarMenuItem key={index}>
                             <div className="flex h-8 items-center gap-2 rounded-md px-2">
-                                <Skeleton className="size-4 shrink-0 rounded" />
+                                <Skeleton className="size-4 shrink-0 rounded-md" />
                                 <Skeleton className="h-3 flex-1" />
                             </div>
                         </SidebarMenuItem>

@@ -97,7 +97,7 @@ export function FormAlergi({ value, onChange }: FormAlergiProps) {
                         type="button"
                         disabled
                         title="Sumber data alergi belum tersedia"
-                        className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 disabled:cursor-not-allowed disabled:opacity-100"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-warning disabled:cursor-not-allowed disabled:opacity-100"
                     >
                         <ArrowDownToLine className="size-3.5" />
                         Tarik data
@@ -108,7 +108,7 @@ export function FormAlergi({ value, onChange }: FormAlergiProps) {
                             resetDraft()
                             setIsAddingAlergi(true)
                         }}
-                        className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-emerald-700 hover:underline"
+                        className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-primary hover:underline"
                     >
                         <Plus className="size-3.5" />
                         Tambah
@@ -125,31 +125,31 @@ export function FormAlergi({ value, onChange }: FormAlergiProps) {
             >
                 <DialogContent
                     showCloseButton={false}
-                    className="gap-0 overflow-hidden rounded-xl bg-slate-50 p-0 sm:max-w-md"
+                    className="gap-0 overflow-hidden rounded-lg bg-background p-0 sm:max-w-md"
                 >
-                    <DialogHeader className="relative flex-row items-center gap-3 bg-slate-900 px-4 py-3 text-white">
-                        <div className="flex size-9 items-center justify-center rounded-full bg-white/10">
-                            <Hand className="size-4 text-orange-300" />
+                    <DialogHeader className="relative flex-row items-center gap-3 bg-primary px-4 py-3 text-primary-foreground">
+                        <div className="flex size-9 items-center justify-center rounded-full bg-primary-foreground/10">
+                            <Hand className="size-4 text-primary-foreground" />
                         </div>
                         <div className="space-y-1">
-                            <DialogTitle className="text-sm font-semibold text-white">Tambah Alergi Pasien</DialogTitle>
-                            <DialogDescription className="text-xs text-slate-300">
+                            <DialogTitle className="text-sm font-semibold text-primary-foreground">Tambah Alergi Pasien</DialogTitle>
+                            <DialogDescription className="text-xs text-primary-foreground/80">
                                 Pencatatan riwayat pemicu & alergi obat/non-obat
                             </DialogDescription>
                         </div>
                         <DialogClose
                             aria-label="Tutup dialog"
-                            className="absolute right-3 top-3 rounded-sm text-slate-300 transition-colors hover:text-white"
+                            className="absolute right-3 top-3 rounded-md text-primary-foreground/70 transition-colors hover:text-primary-foreground"
                         >
                             <X className="size-4" />
                         </DialogClose>
                     </DialogHeader>
 
                     <div className="space-y-3 p-4">
-                        <section className="space-y-3 rounded-lg border bg-white p-3 shadow-sm">
+                        <section className="space-y-3 rounded-lg border bg-card p-3 shadow-sm">
                             <div className="space-y-1.5">
                                 <Label className="text-xs font-semibold">
-                                    Jenis Alergi <span className="text-red-500">*</span>
+                                    Jenis Alergi <span className="text-destructive">*</span>
                                 </Label>
                                 <Select
                                     value={alergiDraft.jenis}
@@ -168,7 +168,7 @@ export function FormAlergi({ value, onChange }: FormAlergiProps) {
                                         }
                                     }}
                                 >
-                                    <SelectTrigger className="h-8 w-full bg-white text-xs">
+                                    <SelectTrigger className="h-8 w-full bg-background text-xs">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -181,7 +181,7 @@ export function FormAlergi({ value, onChange }: FormAlergiProps) {
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label className="text-xs font-semibold text-blue-700">
+                                <Label className="text-xs font-semibold text-info">
                                     {alergiDraft.jenis === 'Obat'
                                         ? 'Pilih Obat / Vaksin'
                                         : alergiDraft.jenis === 'Makanan'
@@ -207,15 +207,15 @@ export function FormAlergi({ value, onChange }: FormAlergiProps) {
                                                 ? 'Tuliskan pemicu lingkungan...'
                                                 : 'Tuliskan pemicu lainnya...'
                                     }
-                                    className="h-8 bg-white text-xs"
+                                    className="h-8 bg-background text-xs"
                                 />
                                 <p className="text-[10px] text-muted-foreground">Masukkan nama pemicu alergi.</p>
                             </div>
                         </section>
 
-                        <section className="space-y-1.5 rounded-lg border bg-white p-3 shadow-sm">
+                        <section className="space-y-1.5 rounded-lg border bg-card p-3 shadow-sm">
                             <Label className="text-xs font-semibold">
-                                Reaksi Alergi / Catatan Efek Klinis <span className="text-red-500">*</span>
+                                Reaksi Alergi / Catatan Efek Klinis <span className="text-destructive">*</span>
                             </Label>
                             <Textarea
                                 rows={3}
@@ -227,11 +227,11 @@ export function FormAlergi({ value, onChange }: FormAlergiProps) {
                                     }))
                                 }
                                 placeholder="Mis. Timbul ruam kemerahan dan gatal"
-                                className="min-h-16 resize-y bg-white text-xs"
+                                className="min-h-16 resize-y bg-background text-xs"
                             />
                         </section>
 
-                        <section className="space-y-1.5 rounded-lg border bg-white p-3 shadow-sm">
+                        <section className="space-y-1.5 rounded-lg border bg-card p-3 shadow-sm">
                             <Label className="text-xs font-semibold">Keterangan Tambahan</Label>
                             <Textarea
                                 rows={3}
@@ -243,12 +243,12 @@ export function FormAlergi({ value, onChange }: FormAlergiProps) {
                                     }))
                                 }
                                 placeholder="Keterangan tambahan..."
-                                className="min-h-16 resize-y bg-white text-xs"
+                                className="min-h-16 resize-y bg-background text-xs"
                             />
                         </section>
                     </div>
 
-                    <DialogFooter className="border-t bg-white px-4 py-3 sm:flex-row">
+                    <DialogFooter className="border-t bg-card px-4 py-3 sm:flex-row">
                         <Button type="button" variant="outline" onClick={() => setIsAddingAlergi(false)}>
                             Batal
                         </Button>
@@ -256,7 +256,7 @@ export function FormAlergi({ value, onChange }: FormAlergiProps) {
                             type="button"
                             disabled={!alergiDraft.pemicu.trim() || !alergiDraft.reaksi.trim()}
                             onClick={handleSimpanAlergi}
-                            className="bg-blue-600 text-white hover:bg-blue-700"
+                            className="bg-primary text-primary-foreground hover:bg-primary/90"
                         >
                             <Save className="size-3.5" />
                             Simpan Alergi
@@ -265,17 +265,17 @@ export function FormAlergi({ value, onChange }: FormAlergiProps) {
                 </DialogContent>
             </Dialog>
 
-            <div className="overflow-hidden rounded-lg border border-emerald-200/70 bg-background">
+            <div className="overflow-hidden rounded-lg border border-primary/25 bg-background">
                 <Table>
-                    <TableHeader className="bg-emerald-50/60">
+                    <TableHeader className="bg-primary/10">
                         <TableRow className="hover:bg-transparent">
-                            <TableHead className="h-9 px-3 text-sm font-semibold text-emerald-800">
+                            <TableHead className="h-9 px-3 text-sm font-semibold text-primary">
                                 Alergi / Info
                             </TableHead>
-                            <TableHead className="h-9 px-3 text-sm font-semibold text-emerald-800">
+                            <TableHead className="h-9 px-3 text-sm font-semibold text-primary">
                                 Reaksi Alergi
                             </TableHead>
-                            <TableHead className="h-9 px-3 text-sm font-semibold text-emerald-800">
+                            <TableHead className="h-9 px-3 text-sm font-semibold text-primary">
                                 Keterangan
                             </TableHead>
                             {items.length > 0 && <TableHead className="h-9 w-8 px-1" />}

@@ -15,7 +15,7 @@ export default function LabRadiologi() {
                     <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0 pb-1">
                         <CardTitle className="flex items-center gap-2 text-sm">
                             <span>Laboratorium</span>
-                            <Badge variant="outline" className="font-mono text-[11px] text-emerald-700">
+                            <Badge variant="outline" className="font-mono text-[11px] text-primary">
                                 {laboratoriumData.length}
                             </Badge>
                         </CardTitle>
@@ -25,7 +25,7 @@ export default function LabRadiologi() {
                                 variant="outline"
                                 size="xs"
                                 onClick={() => window.print()}
-                                className="h-7 bg-background px-2.5 text-[11px] font-medium text-emerald-700"
+                                className="h-7 bg-background px-2.5 text-[11px] font-medium text-primary"
                             >
                                 Cetak Hasil Lab
                             </Button>
@@ -67,7 +67,7 @@ export default function LabRadiologi() {
                     <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0 pb-1">
                         <CardTitle className="flex items-center gap-2 text-sm font-medium">
                             <span>Radiologi</span>
-                            <Badge variant="outline" className="font-mono text-[11px] text-emerald-700">
+                            <Badge variant="outline" className="font-mono text-[11px] text-primary">
                                 {radiologiData.length}
                             </Badge>
                         </CardTitle>
@@ -76,7 +76,7 @@ export default function LabRadiologi() {
                                 type="button"
                                 variant="outline"
                                 size="xs"
-                                className="h-7 bg-background px-2.5 text-[11px] font-medium text-emerald-700"
+                                className="h-7 bg-background px-2.5 text-[11px] font-medium text-primary"
                             >
                                 Lihat PACS
                             </Button>
@@ -116,7 +116,7 @@ export default function LabRadiologi() {
                     <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0 pb-1">
                         <CardTitle className="flex items-center gap-2 text-sm">
                             <span>Penunjang Lain</span>
-                            <Badge variant="outline" className="font-mono text-[11px] text-emerald-700">
+                            <Badge variant="outline" className="font-mono text-[11px] text-primary">
                                 {penunjangLainData.length}
                             </Badge>
                         </CardTitle>

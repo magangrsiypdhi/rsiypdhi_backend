@@ -246,13 +246,13 @@ function DashboardPreviewFrame() {
 
     return (
         <section className="relative z-10 mx-auto w-full max-w-6xl px-4 md:px-8">
-            <div className="rounded-t-2xl border border-b-0 border-teal-900/10 bg-white/80 p-1 shadow-[0_-12px_40px_-15px_rgba(15,118,110,0.18)] backdrop-blur-md sm:p-1.5">
+            <div className="rounded-t-lg border border-b-0 border-primary/10 bg-background/80 p-1 shadow-[0_-12px_40px_-15px_rgba(15,118,110,0.18)] backdrop-blur-md sm:p-1.5">
                 {/* Inner Dashboard Shell (Light) */}
-                <div className="flex h-[360px] w-full overflow-hidden rounded-t-xl border border-neutral-200/90 bg-neutral-100/70 text-left sm:h-[440px]">
+                <div className="flex h-[360px] w-full overflow-hidden rounded-t-lg border border-border bg-muted/40 text-left sm:h-[440px]">
                     {/* Mini Sidebar */}
                     <aside
                         className={cn(
-                            'hidden shrink-0 flex-col justify-between border-r border-neutral-200/80 bg-neutral-50/95 transition-[width,padding,opacity] duration-200 sm:flex',
+                            'hidden shrink-0 flex-col justify-between border-r border-border bg-background transition-[width,padding,opacity] duration-200 sm:flex',
                             sidebarOpen ? 'w-48 p-3 opacity-100' : 'w-0 overflow-hidden border-r-0 p-0 opacity-0',
                         )}
                     >
@@ -264,66 +264,66 @@ function DashboardPreviewFrame() {
                                     className="size-7 shrink-0 object-contain"
                                 />
                                 <div className="leading-tight">
-                                    <p className="text-[11px] font-bold text-neutral-900">RSIY PDHI</p>
-                                    <p className="text-[10px] font-medium text-neutral-500">SIMRS</p>
+                                    <p className="text-[11px] font-bold text-foreground">RSIY PDHI</p>
+                                    <p className="text-[10px] font-medium text-muted-foreground">SIMRS</p>
                                 </div>
                             </div>
 
                             <div className="space-y-1">
-                                <p className="px-2 text-[10px] font-medium text-neutral-500">Menu Utama</p>
+                                <p className="px-2 text-[10px] font-medium text-muted-foreground">Menu Utama</p>
                                 <button
                                     type="button"
                                     onClick={() => handleFilterChange('semua')}
-                                    className="flex w-full cursor-pointer items-center gap-2 rounded-md bg-teal-50 px-2 py-1.5 text-[11px] font-medium text-teal-800 transition-colors hover:bg-teal-100/70"
+                                    className="flex w-full cursor-pointer items-center gap-2 rounded-md bg-primary/10 px-2 py-1.5 text-[11px] font-medium text-primary transition-colors hover:bg-primary/15"
                                 >
-                                    <Users className="size-3.5 text-teal-700" />
+                                    <Users className="size-3.5 text-primary" />
                                     <span>Pasien</span>
                                 </button>
                             </div>
                         </div>
 
-                        <div className="flex items-center justify-between rounded-lg px-1.5 py-1.5 text-[11px] text-neutral-700">
+                        <div className="flex items-center justify-between rounded-lg px-1.5 py-1.5 text-[11px] text-foreground">
                             <span className="flex items-center gap-2">
-                                <span className="flex size-5 items-center justify-center rounded-full bg-neutral-200 text-[10px] font-semibold text-neutral-700">
+                                <span className="flex size-5 items-center justify-center rounded-full bg-border text-[10px] font-semibold text-foreground">
                                     P
                                 </span>
                                 <span className="font-medium">Pengguna</span>
                             </span>
-                            <span className="text-[10px] text-neutral-400">⇅</span>
+                            <span className="text-[10px] text-muted-foreground">⇅</span>
                         </div>
                     </aside>
 
                     {/* Mini SidebarInset */}
-                    <div className="flex min-w-0 flex-1 flex-col bg-white">
+                    <div className="flex min-w-0 flex-1 flex-col bg-card">
                         {/* Topbar / Breadcrumb */}
-                        <div className="flex h-9 shrink-0 items-center justify-between border-b border-neutral-200/80 px-3 text-[11px]">
+                        <div className="flex h-9 shrink-0 items-center justify-between border-b border-border px-3 text-[11px]">
                             <div className="flex items-center gap-1.5">
                                 <button
                                     type="button"
                                     onClick={() => setSidebarOpen((prev) => !prev)}
                                     title="Toggle sidebar"
                                     aria-label="Toggle sidebar preview"
-                                    className="hidden cursor-pointer rounded p-1 text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 sm:inline-flex"
+                                    className="hidden cursor-pointer rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:inline-flex"
                                 >
                                     <PanelLeft className="size-3.5" />
                                 </button>
                                 <Separator orientation="vertical" className="mx-1 hidden h-3.5 sm:block" />
-                                <span className="text-neutral-500">Dashboard</span>
-                                <ChevronRight className="size-3 text-neutral-400" />
-                                <span className="text-neutral-500">Pasien</span>
-                                <ChevronRight className="size-3 text-neutral-400" />
-                                <span className="font-semibold text-neutral-900">List</span>
+                                <span className="text-muted-foreground">Dashboard</span>
+                                <ChevronRight className="size-3 text-muted-foreground" />
+                                <span className="text-muted-foreground">Pasien</span>
+                                <ChevronRight className="size-3 text-muted-foreground" />
+                                <span className="font-semibold text-foreground">List</span>
                                 {selectedRm && (
                                     <>
-                                        <ChevronRight className="size-3 text-neutral-400" />
-                                        <span className="rounded bg-teal-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-teal-700">
+                                        <ChevronRight className="size-3 text-muted-foreground" />
+                                        <span className="rounded-md bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-primary">
                                             RM {selectedRm}
                                         </span>
                                     </>
                                 )}
                             </div>
 
-                            <span className="hidden text-[10px] text-neutral-400 md:inline">
+                            <span className="hidden text-[10px] text-muted-foreground md:inline">
                                 Klik filter atau baris pasien untuk simulasi
                             </span>
                         </div>
@@ -335,13 +335,13 @@ function DashboardPreviewFrame() {
                                 {SUMMARY_CARDS.map(({ label, value, icon: Icon }) => (
                                     <div
                                         key={label}
-                                        className="rounded-lg border border-neutral-200/85 bg-white px-2.5 py-2 transition-colors hover:border-teal-600/30"
+                                        className="rounded-lg border border-border bg-card px-2.5 py-2 transition-colors hover:border-primary/30"
                                     >
-                                        <div className="flex items-center gap-1.5 text-[10px] text-neutral-500">
-                                            <Icon className="size-3 shrink-0 text-neutral-600" />
+                                        <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                                            <Icon className="size-3 shrink-0 text-muted-foreground" />
                                             <span className="truncate">{label}</span>
                                         </div>
-                                        <p className="mt-1 truncate text-[11px] font-semibold text-neutral-900">
+                                        <p className="mt-1 truncate text-[11px] font-semibold text-foreground">
                                             {value}
                                         </p>
                                     </div>
@@ -361,8 +361,8 @@ function DashboardPreviewFrame() {
                                             className={cn(
                                                 'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 transition-colors',
                                                 active
-                                                    ? 'border-neutral-300 bg-neutral-100/90 font-medium text-neutral-900 shadow-2xs'
-                                                    : 'border-neutral-200/80 bg-white text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900',
+                                                    ? 'border-border bg-muted font-medium text-foreground shadow-2xs'
+                                                    : 'border-border bg-card text-muted-foreground hover:bg-muted/50 hover:text-foreground',
                                             )}
                                         >
                                             <Icon className="size-3" />
@@ -371,8 +371,8 @@ function DashboardPreviewFrame() {
                                                 className={cn(
                                                     'rounded-full px-1.5 py-0.2 font-mono text-[9px]',
                                                     active
-                                                        ? 'bg-teal-600/10 text-teal-800'
-                                                        : 'bg-neutral-100 text-neutral-500',
+                                                        ? 'bg-primary/10 text-primary'
+                                                        : 'bg-muted text-muted-foreground',
                                                 )}
                                             >
                                                 {count}
@@ -384,8 +384,8 @@ function DashboardPreviewFrame() {
 
                             {/* Search + Pagination Bar */}
                             <div className="flex shrink-0 items-center justify-between gap-2">
-                                <div className="relative flex h-7 w-full max-w-xs items-center rounded-md border border-neutral-200/90 bg-white px-2.5 text-[10px] focus-within:border-teal-600/60">
-                                    <Search className="mr-1.5 size-3 shrink-0 text-neutral-400" />
+                                <div className="relative flex h-7 w-full max-w-xs items-center rounded-md border border-border bg-card px-2.5 text-[10px] focus-within:border-primary/60">
+                                    <Search className="mr-1.5 size-3 shrink-0 text-muted-foreground" />
                                     <input
                                         type="text"
                                         value={searchQuery}
@@ -395,7 +395,7 @@ function DashboardPreviewFrame() {
                                         }}
                                         placeholder="Cari antri, no. RM, nama, alamat, catatan..."
                                         aria-label="Cari pasien pada preview"
-                                        className="w-full bg-transparent text-neutral-800 placeholder:text-neutral-400 focus:outline-none"
+                                        className="w-full bg-transparent text-foreground placeholder:text-muted-foreground focus:outline-none"
                                     />
                                     {searchQuery && (
                                         <button
@@ -405,7 +405,7 @@ function DashboardPreviewFrame() {
                                                 setPage(1)
                                             }}
                                             aria-label="Hapus pencarian"
-                                            className="ml-1 cursor-pointer text-neutral-400 hover:text-neutral-700"
+                                            className="ml-1 cursor-pointer text-muted-foreground hover:text-foreground"
                                         >
                                             <X className="size-3" />
                                         </button>
@@ -413,14 +413,14 @@ function DashboardPreviewFrame() {
                                 </div>
 
                                 <div className="flex shrink-0 items-center gap-1.5 text-[10px]">
-                                    <span className="hidden font-mono text-[9.5px] text-neutral-400 sm:inline">
+                                    <span className="hidden font-mono text-[9.5px] text-muted-foreground sm:inline">
                                         Hal {currentPage}/{totalPages}
                                     </span>
                                     <button
                                         type="button"
                                         disabled={currentPage <= 1}
                                         onClick={() => setPage((p) => Math.max(1, p - 1))}
-                                        className="inline-flex cursor-pointer items-center gap-0.5 rounded-md border border-neutral-200/80 bg-white px-2 py-1 text-neutral-700 transition-colors hover:bg-neutral-50 disabled:cursor-not-allowed disabled:text-neutral-300"
+                                        className="inline-flex cursor-pointer items-center gap-0.5 rounded-md border border-border bg-card px-2 py-1 text-foreground transition-colors hover:bg-muted/50 disabled:cursor-not-allowed disabled:text-muted-foreground/50"
                                     >
                                         <ChevronLeft className="size-3" />
                                         Sebelumnya
@@ -429,7 +429,7 @@ function DashboardPreviewFrame() {
                                         type="button"
                                         disabled={currentPage >= totalPages}
                                         onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                                        className="inline-flex cursor-pointer items-center gap-0.5 rounded-md border border-neutral-200/90 bg-white px-2 py-1 font-medium text-neutral-800 transition-colors hover:bg-neutral-50 disabled:cursor-not-allowed disabled:text-neutral-300"
+                                        className="inline-flex cursor-pointer items-center gap-0.5 rounded-md border border-border bg-card px-2 py-1 font-medium text-foreground transition-colors hover:bg-muted/50 disabled:cursor-not-allowed disabled:text-muted-foreground/50"
                                     >
                                         Selanjutnya
                                         <ChevronRight className="size-3" />
@@ -438,8 +438,8 @@ function DashboardPreviewFrame() {
                             </div>
 
                             {/* Patient Queue Table (Tanpa Kolom Status) */}
-                            <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-neutral-200/85 bg-white">
-                                <div className="grid grid-cols-[44px_64px_minmax(150px,1.5fr)_minmax(110px,1.1fr)_68px_62px_minmax(130px,1.2fr)] items-center border-b border-neutral-200/80 bg-neutral-50/90 px-2.5 py-1.5 text-[10px] font-semibold text-neutral-700">
+                            <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-border bg-card">
+                                <div className="grid grid-cols-[44px_64px_minmax(150px,1.5fr)_minmax(110px,1.1fr)_68px_62px_minmax(130px,1.2fr)] items-center border-b border-border bg-muted/50 px-2.5 py-1.5 text-[10px] font-semibold text-foreground">
                                     <span>Antri</span>
                                     <span>No. RM</span>
                                     <span>Nama Pasien</span>
@@ -450,11 +450,11 @@ function DashboardPreviewFrame() {
                                 </div>
 
                                 {paginatedPatients.length === 0 ? (
-                                    <div className="flex h-36 items-center justify-center text-[11px] text-neutral-400">
+                                    <div className="flex h-36 items-center justify-center text-[11px] text-muted-foreground">
                                         Tidak ada data pasien yang sesuai filter.
                                     </div>
                                 ) : (
-                                    <div className="divide-y divide-neutral-200/65 text-[10px]">
+                                    <div className="divide-y divide-border text-[10px]">
                                         {paginatedPatients.map((row) => {
                                             const isSelected = selectedRm === row.rm
                                             const isSelesai = row.status === 'Selesai'
@@ -467,22 +467,22 @@ function DashboardPreviewFrame() {
                                                     }
                                                     className={cn(
                                                         'grid w-full cursor-pointer grid-cols-[44px_64px_minmax(150px,1.5fr)_minmax(110px,1.1fr)_68px_62px_minmax(130px,1.2fr)] items-center gap-1 px-2.5 py-1.5 text-left transition-colors',
-                                                        isSelected ? 'bg-teal-50/80' : 'hover:bg-neutral-50',
+                                                        isSelected ? 'bg-primary/10' : 'hover:bg-muted/50',
                                                     )}
                                                 >
                                                     {/* Antri */}
-                                                    <span className="text-[10px] font-semibold text-neutral-700">
+                                                    <span className="text-[10px] font-semibold text-foreground">
                                                         {row.queue}
                                                     </span>
 
                                                     {/* No. RM */}
                                                     <span>
                                                         {row.rmHighlight ? (
-                                                            <span className="inline-flex items-center rounded-md border border-amber-200/80 bg-amber-100/90 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-900">
+                                                            <span className="inline-flex items-center rounded-md border border-warning/25 bg-warning/15 px-1.5 py-0.5 text-[9.5px] font-bold text-warning">
                                                                 {row.rm}
                                                             </span>
                                                         ) : (
-                                                            <span className="px-0.5 text-[9.5px] font-medium text-teal-700">
+                                                            <span className="px-0.5 text-[9.5px] font-medium text-primary">
                                                                 {row.rm}
                                                             </span>
                                                         )}
@@ -490,10 +490,10 @@ function DashboardPreviewFrame() {
 
                                                     {/* Nama Pasien */}
                                                     <div className="min-w-0 pr-1">
-                                                        <p className="truncate font-medium text-neutral-800">
+                                                        <p className="truncate font-medium text-foreground">
                                                             {row.name}{' '}
                                                             {row.age && (
-                                                                <span className="font-normal text-neutral-500">
+                                                                <span className="font-normal text-muted-foreground">
                                                                     {row.age}
                                                                 </span>
                                                             )}
@@ -505,8 +505,8 @@ function DashboardPreviewFrame() {
                                                                         key={badge.label}
                                                                         className={
                                                                             badge.tone === 'amber'
-                                                                                ? 'rounded border border-amber-200/80 bg-amber-100 px-1 py-0.2 text-[8px] font-bold tracking-wide text-amber-800 uppercase leading-none'
-                                                                                : 'rounded border border-teal-200/80 bg-teal-50 px-1 py-0.2 text-[8px] font-medium tracking-wide text-teal-700 uppercase leading-none'
+                                                                                ? 'rounded-md border border-warning/25 bg-warning/15 px-1 py-0.2 text-[8px] font-bold tracking-wide text-warning uppercase leading-none'
+                                                                                : 'rounded-md border border-primary/25 bg-primary/10 px-1 py-0.2 text-[8px] font-medium tracking-wide text-primary uppercase leading-none'
                                                                         }
                                                                     >
                                                                         {badge.label}
@@ -517,15 +517,15 @@ function DashboardPreviewFrame() {
                                                     </div>
 
                                                     {/* Alamat */}
-                                                    <span className="truncate text-neutral-600">{row.address}</span>
+                                                    <span className="truncate text-muted-foreground">{row.address}</span>
 
                                                     {/* Penjamin */}
                                                     <span>
                                                         <span
                                                             className={
                                                                 row.payer === 'BPJS'
-                                                                    ? 'inline-flex items-center rounded-full border border-emerald-200/80 bg-emerald-50 px-2 py-0.5 text-[8.5px] font-medium text-emerald-700'
-                                                                    : 'inline-flex items-center rounded-full border border-slate-200/80 bg-slate-100 px-2 py-0.5 text-[8.5px] font-medium text-slate-600'
+                                                                    ? 'inline-flex items-center rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-[8.5px] font-medium text-primary'
+                                                                    : 'inline-flex items-center rounded-full border border-border bg-muted px-2 py-0.5 text-[8.5px] font-medium text-muted-foreground'
                                                             }
                                                         >
                                                             {row.payer}
@@ -537,14 +537,14 @@ function DashboardPreviewFrame() {
                                                         <span
                                                             className={
                                                                 isSelesai
-                                                                    ? 'inline-flex items-center gap-1 rounded-full border border-teal-200/80 bg-teal-50 px-2 py-0.5 text-[8.5px] font-medium text-teal-700'
-                                                                    : 'inline-flex items-center gap-1 rounded-full border border-amber-200/80 bg-amber-50 px-2 py-0.5 text-[8.5px] font-medium text-amber-700'
+                                                                    ? 'inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-[8.5px] font-medium text-primary'
+                                                                    : 'inline-flex items-center gap-1 rounded-full border border-warning/25 bg-warning/10 px-2 py-0.5 text-[8.5px] font-medium text-warning'
                                                             }
                                                         >
                                                             <span
                                                                 className={cn(
                                                                     'size-1 rounded-full',
-                                                                    isSelesai ? 'bg-teal-500' : 'bg-amber-500',
+                                                                    isSelesai ? 'bg-primary' : 'bg-warning',
                                                                 )}
                                                             />
                                                             {row.antrian}
@@ -555,12 +555,12 @@ function DashboardPreviewFrame() {
                                                     <span
                                                         className={
                                                             row.alertNote
-                                                                ? 'inline-flex items-center gap-1 truncate font-medium text-red-600'
-                                                                : 'truncate text-neutral-600'
+                                                                ? 'inline-flex items-center gap-1 truncate font-medium text-destructive'
+                                                                : 'truncate text-muted-foreground'
                                                         }
                                                     >
                                                         {row.alertNote && (
-                                                            <AlertCircleIcon className="size-3 shrink-0 text-red-500" />
+                                                            <AlertCircleIcon className="size-3 shrink-0 text-destructive" />
                                                         )}
                                                         <span className="truncate">{row.note ?? ''}</span>
                                                     </span>
@@ -580,7 +580,7 @@ function DashboardPreviewFrame() {
 
 function LandingPage() {
     return (
-        <main className="relative flex min-h-svh flex-col justify-between overflow-hidden bg-neutral-50 text-neutral-900">
+        <main className="relative flex min-h-svh flex-col justify-between overflow-hidden bg-background text-foreground">
             {/* Background Rays (Light Mode) */}
             <div className="pointer-events-none absolute inset-0 z-0 opacity-45">
                 <SideRays
@@ -611,15 +611,15 @@ function LandingPage() {
                 <div className="flex items-center gap-3">
                     <img src="/rsiy-pdhi-logo-1.png" alt="RSIY PDHI" className="h-9 w-auto object-contain" />
                     <div>
-                        <p className="text-sm font-semibold text-neutral-900">RSIY PDHI</p>
-                        <p className="text-[11px] text-neutral-500">Rumah Sakit Islam Yogyakarta</p>
+                        <p className="text-sm font-semibold text-foreground">RSIY PDHI</p>
+                        <p className="text-[11px] text-muted-foreground">Rumah Sakit Islam Yogyakarta</p>
                     </div>
                 </div>
 
                 <Button
                     size="sm"
                     variant="outline"
-                    className="rounded-full border-neutral-200/90 bg-white/85 text-neutral-900 backdrop-blur-xs hover:bg-neutral-100"
+                    className="rounded-full border-border bg-card/85 text-foreground backdrop-blur-xs hover:bg-muted"
                     render={<Link to="/login" />}
                 >
                     <LogInIcon className="size-4" />
@@ -633,11 +633,11 @@ function LandingPage() {
                     Sistem Informasi Manajemen Rumah Sakit
                 </Badge>
 
-                <h1 className="text-2xl font-semibold tracking-tighter text-balance text-emerald-800 sm:text-4xl">
+                <h1 className="text-2xl font-semibold tracking-tighter text-balance text-primary sm:text-4xl">
                     SIMRS RSIY PDHI
                 </h1>
 
-                <p className="mt-3 max-w-md text-sm leading-relaxed tracking-tighter text-neutral-600">
+                <p className="mt-3 max-w-md text-sm leading-relaxed tracking-tighter text-muted-foreground">
                     Akses terpadu pelayanan klinis, antrean, dan rekam medis RSIY PDHI dalam satu tampilan kerja.
                 </p>
 
