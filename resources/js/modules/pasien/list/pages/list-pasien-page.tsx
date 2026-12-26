@@ -1,10 +1,10 @@
-import { router, usePage } from "@inertiajs/react";
+import { usePage } from "@inertiajs/react";
 import { format, parseISO } from "date-fns";
 import { id as idLocale } from "date-fns/locale";
-import DatePicker from "~/components/ui/date-picker";
 import type { Dokter, UserAuth } from "~/lib/types";
 import type { Pasien } from "../components/tables/types";
 import { DataTable } from "../components/tables/table";
+import { DokterFilter } from "./dokter-filter";
 import { PasienHeader } from "./pasien-header";
 import { PerawatFilter } from "./perawat-filter";
 
@@ -24,6 +24,7 @@ type PasienListPageProps = {
     };
     filters: PasienListFilters;
     selectedDokter?: (Dokter & { poliklinik?: { name?: string } }) | null;
+    selectedPoliName?: string | null;
     patients: {
         data: Pasien[];
         meta?: {
@@ -47,27 +48,10 @@ function formatTanggalKunjungan(tanggal?: string): string {
 function ListPasienPage() {
     const { props } = usePage<PasienListPageProps>();
     const userAuth = props.auth.user;
-    const { filters, patients, selectedDokter } = props;
+    const { filters, patients, selectedDokter, selectedPoliName } = props;
     const isPerawat = userAuth.groups
         .map((group) => group.id)
         .includes("perawat");
-
-    function handleDateChange(date: string) {
-        router.get(
-            "/dashboard/pasien/list",
-            {
-                ...filters,
-                tanggal: date,
-                page: 1,
-            },
-            {
-                preserveState: true,
-                preserveScroll: true,
-                replace: true,
-                only: ["patients", "filters", "dokters"],
-            },
-        );
-    }
 
     return (
         <div className="flex min-h-0 w-full flex-1 flex-col gap-3 p-3">
@@ -82,8 +66,9 @@ function ListPasienPage() {
                                     selectedDokter?.name
                                 }
                                 poliklinik={
-                                    userAuth.poliklinik?.name ||
+                                    selectedPoliName ||
                                     selectedDokter?.poliklinik?.name ||
+                                    userAuth.poliklinik?.name ||
                                     selectedDokter?.name
                                 }
                                 tanggalKunjungan={formatTanggalKunjungan(
@@ -106,22 +91,25 @@ function ListPasienPage() {
 
             {!isPerawat && (
                 <>
-                    <div className="flex items-center gap-2">
-                        <DatePicker
-                            value={filters.tanggal}
-                            onChange={handleDateChange}
-                            className="w-40"
-                        />
-                    </div>
+                    <DokterFilter filters={filters} />
 
                     <PasienHeader
-                        dokter={userAuth.dokter?.name}
-                        poliklinik={userAuth.poliklinik?.name}
+                        dokter={userAuth.dokter?.name || selectedDokter?.name}
+                        poliklinik={
+                            selectedPoliName ||
+                            selectedDokter?.poliklinik?.name ||
+                            userAuth.poliklinik?.name ||
+                            filters.poli_id
+                        }
                         tanggalKunjungan={formatTanggalKunjungan(
                             filters.tanggal,
                         )}
-                        expStr={userAuth.dokter?.exp_str}
-                        expSip={userAuth.dokter?.exp_sip}
+                        expStr={
+                            userAuth.dokter?.exp_str || selectedDokter?.exp_str
+                        }
+                        expSip={
+                            userAuth.dokter?.exp_sip || selectedDokter?.exp_sip
+                        }
                     />
                     <DataTable patients={patients} filters={filters} />
                 </>

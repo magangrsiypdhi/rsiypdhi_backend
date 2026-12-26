@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureUser;
 use App\Http\Middleware\EnsureUserHasGroups;
+use App\Http\Middleware\EnsureWebUser;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Responses\ErrorResponse;
 use Illuminate\Foundation\Application;
@@ -27,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('webservice/*') ? null : route('login'));
         $middleware->alias([
             'ensureUserMiddleware' => EnsureUser::class,
+            'ensureWebUserMiddleware' => EnsureWebUser::class,
             'ensureUserHasGroupMiddleware' => EnsureUserHasGroups::class,
         ]);
     })

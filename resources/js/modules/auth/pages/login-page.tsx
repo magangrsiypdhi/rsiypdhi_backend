@@ -102,7 +102,7 @@ export default function LoginPage() {
     }, [loginAttempt.toManyReqAttempt])
 
     return (
-        <div className="relative flex min-h-svh flex-col items-center justify-center overflow-hidden bg-slate-50 p-6 md:p-10">
+        <div className="relative flex min-h-svh flex-col items-center justify-center overflow-hidden bg-background p-6 md:p-10">
             {/* Background Effect - Light Mode */}
             <div className="pointer-events-none absolute inset-0 z-0">
                 <SideRays
@@ -131,7 +131,7 @@ export default function LoginPage() {
             {/* Konten Utama Login */}
             <div className="relative z-10 w-full max-w-sm md:max-w-4xl">
                 <div className="flex flex-col gap-6">
-                    <Card className="overflow-hidden border-slate-200/80 bg-white/90 p-0 backdrop-blur-md">
+                    <Card className="overflow-hidden border-border bg-card/90 p-0 backdrop-blur-md">
                         <CardContent className="grid p-0 md:grid-cols-2">
                             <form className="flex flex-col gap-y-4 p-6" noValidate onSubmit={handleSubmit}>
                                 <div className="flex flex-col items-start gap-2 text-center">

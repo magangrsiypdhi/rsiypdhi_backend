@@ -14,11 +14,17 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use stdClass;
 
 class AuthService
 {
     private const MAX_ATTEMPTS = 3;
+
     private const ATTEMPT_WINDOW_MINUTES = 15;
+
+    private const DEFAULT_USER_RULE = '1111';
+
+    private const DEFAULT_SIMRS_VERSION = '1.0.0';
 
     public function __construct(
         private readonly SdmwsPasswordHasherHelper $passwordHasher,
@@ -115,14 +121,14 @@ class AuthService
                 'lock_status' => '0',
                 'change_password' => '0',
                 'password_date' => now(),
-                'user_rule' => '1111',
+                'user_rule' => self::DEFAULT_USER_RULE,
                 'md5' => null,
             ]);
 
             RsLogLogin::create([
                 'username' => $user->user_id,
                 'jam_login' => now(),
-                'versi_simrs' => config('app.version', '1.0.0'),
+                'versi_simrs' => config('app.version', self::DEFAULT_SIMRS_VERSION),
                 'ip_address' => $ip,
             ]);
 
@@ -144,7 +150,7 @@ class AuthService
                 'created_at' => null,
                 'updated_at' => null,
             ]] : [];
-            $data['group'] = $user->group;  
+            $data['group'] = $user->group;
 
             return $user;
         });
@@ -167,13 +173,13 @@ class AuthService
         $stored = (string) $user?->password;
         $isBcrypt = preg_match('/^\$2[aby]\$/', $stored) === 1;
         $isMd5 = preg_match('/^[a-f0-9]{32}$/i', $stored) === 1;
-        $isSdmws = $stored !== '' && !$isBcrypt && !$isMd5;
+        $isSdmws = $stored !== '' && ! $isBcrypt && ! $isMd5;
 
-        if (!$user) {
+        if (! $user) {
             $passwordMatches = false;
-        } else if ($isBcrypt) {
+        } elseif ($isBcrypt) {
             $passwordMatches = Hash::check($credentials['password'], $stored);
-        } else if ($isSdmws) {
+        } elseif ($isSdmws) {
             $passwordMatches = hash_equals($stored, $this->passwordHasher->hash($credentials['password']));
         } else {
             $digest = md5($credentials['password']);
@@ -181,7 +187,7 @@ class AuthService
                 || (filled($stored) && hash_equals(mb_strtolower($stored), $digest));
         }
 
-        if (!$passwordMatches) {
+        if (! $passwordMatches) {
             if ($user) {
                 $attempts = ((int) Cache::get($attemptKey, 0)) + 1;
                 Cache::put($attemptKey, $attempts, now()->addMinutes(self::ATTEMPT_WINDOW_MINUTES));
@@ -212,7 +218,7 @@ class AuthService
         ];
 
         // Upgrade md5 / bcrypt hashes to the SDMWS format
-        if (!$isSdmws) {
+        if (! $isSdmws) {
             try {
                 $attributes['password'] = $this->passwordHasher->hash($credentials['password']);
                 $attributes['md5'] = null;
@@ -229,7 +235,7 @@ class AuthService
         RsLogLogin::create([
             'username' => $user->user_id,
             'jam_login' => now(),
-            'versi_simrs' => config('app.version', '1.0.0'),
+            'versi_simrs' => config('app.version', self::DEFAULT_SIMRS_VERSION),
             'ip_address' => $ip,
         ]);
 
@@ -245,7 +251,7 @@ class AuthService
             'created_at' => null,
             'updated_at' => null,
         ]] : [];
-        $data['group'] = $user->group; 
+        $data['group'] = $user->group;
 
         return $user;
     }
@@ -256,7 +262,7 @@ class AuthService
             ->where('user_id', $data['user_id'])
             ->first();
 
-        if (!$user) {
+        if (! $user) {
             throw ServiceException::make(
                 message: 'User ID tidak ditemukan.',
                 statusCode: 422,
@@ -271,11 +277,11 @@ class AuthService
         $stored = (string) $user->password;
         $isBcrypt = preg_match('/^\$2[aby]\$/', $stored) === 1;
         $isMd5 = preg_match('/^[a-f0-9]{32}$/i', $stored) === 1;
-        $isSdmws = $stored !== '' && !$isBcrypt && !$isMd5;
+        $isSdmws = $stored !== '' && ! $isBcrypt && ! $isMd5;
 
         if ($isSdmws) {
             $usedBefore = hash_equals($stored, $passwordHash);
-        } else if ($isBcrypt) {
+        } elseif ($isBcrypt) {
             $usedBefore = Hash::check($plain, $stored);
         } else {
             $digest = md5($plain);
@@ -284,13 +290,13 @@ class AuthService
         }
 
         // Compare with previous passwords
-        if (!$usedBefore) {
+        if (! $usedBefore) {
             foreach (RsHistoryPassword::query()->where('user_id', $user->user_id)->get() as $history) {
                 $old = (string) $history->password;
 
                 if (preg_match('/^\$2[aby]\$/', $old) === 1) {
                     $usedBefore = Hash::check($plain, $old);
-                } else if (preg_match('/^[a-f0-9]{32}$/i', $old) === 1) {
+                } elseif (preg_match('/^[a-f0-9]{32}$/i', $old) === 1) {
                     $usedBefore = hash_equals(mb_strtolower($old), md5($plain));
                 } else {
                     $usedBefore = hash_equals($old, $passwordHash);
@@ -343,28 +349,32 @@ class AuthService
             ?->update(['jam_logout' => now()]);
     }
 
-    public function getCurrentUser(Request $request): array
+    public function getCurrentUser(Request $request): stdClass
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             throw ServiceException::make(message: 'Unauthenticated.', statusCode: 401);
         }
 
-        $user->loadMissing(['group', 'dokter', 'poliklinik']);
+        $user->loadMissing(['group', 'dokter.poliklinik']);
 
-        $data = $user->attributesToArray();
-        $data['id'] = $user->user_id;
-        $data['username'] = $user->user_name;
-        $data['groups'] = $user->group ? [[
+        $data = new stdClass;
+
+        $data->id = $user->user_id;
+        $data->username = $user->user_name;
+        $data->default_poli = $user->default_poli;
+
+        $data->groups = $user->group ? [[
             'id' => $user->group->group_id,
             'name' => $user->group->group_name,
             'description' => $user->group->group_name,
             'modiby' => $user->group->modiby,
             'modidate' => $user->group->modidate,
         ]] : [];
-        $data['dokter'] = $user->dokter?->toArray();
-        $data['poliklinik'] = $user->dokter?->poliklinik?->toArray();
+
+        $data->dokter = $user->dokter;
+        $data->poliklinik = $user->dokter?->poliklinik;
 
         return $data;
     }

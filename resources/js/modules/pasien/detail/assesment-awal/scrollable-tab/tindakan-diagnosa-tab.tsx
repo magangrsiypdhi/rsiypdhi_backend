@@ -192,7 +192,7 @@ export function TindakanDiagnosaSection({
                                 setIsAddingDiagnosa((prev) => !prev)
                                 setDiagnosaError('')
                             }}
-                            className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium text-emerald-700 hover:underline"
+                            className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium text-primary hover:underline"
                         >
                             {isAddingDiagnosa ? (
                                 <>
@@ -217,7 +217,7 @@ export function TindakanDiagnosaSection({
                                 className="h-8 text-xs"
                             />
                             {diagnosaError && <p className="text-[11px] text-destructive">{diagnosaError}</p>}
-                            <div className="max-h-40 overflow-y-auto rounded border">
+                            <div className="max-h-40 overflow-y-auto rounded-md border">
                                 {isFetchingMaster ? (
                                     <p className="p-2 text-center text-[11px] text-muted-foreground">
                                         Mencari master diagnosa...

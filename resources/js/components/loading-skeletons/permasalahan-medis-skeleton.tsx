@@ -9,7 +9,7 @@ export function PermasalahanMedisSkeleton() {
             <Card className="gap-3 bg-background p-3 shadow-none">
                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
                     <div className="flex items-center gap-2">
-                        <Skeleton className="size-4 rounded" />
+                        <Skeleton className="size-4 rounded-md" />
                         <Skeleton className="h-4 w-48" />
                     </div>
                     <Skeleton className="h-5 w-20 rounded-full" />
@@ -46,7 +46,7 @@ export function PermasalahanMedisSkeleton() {
             <Card className="gap-3 bg-background p-3 shadow-none">
                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
                     <div className="flex items-center gap-2">
-                        <Skeleton className="size-4 rounded" />
+                        <Skeleton className="size-4 rounded-md" />
                         <Skeleton className="h-4 w-52" />
                     </div>
                     <Skeleton className="h-5 w-24 rounded-full" />

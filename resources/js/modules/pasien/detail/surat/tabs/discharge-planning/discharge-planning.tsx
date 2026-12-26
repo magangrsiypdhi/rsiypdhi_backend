@@ -52,22 +52,22 @@ const ACTION_BUTTONS = [
     {
         label: 'Simpan',
         icon: Save,
-        iconClass: 'text-emerald-700',
+        iconClass: 'text-primary',
     },
     {
         label: 'Cetak Surat',
         icon: Printer,
-        iconClass: 'text-emerald-700',
+        iconClass: 'text-primary',
     },
     {
         label: 'Cetak Kontrol Rehab',
         icon: Printer,
-        iconClass: 'text-emerald-700',
+        iconClass: 'text-primary',
     },
     {
         label: 'Cek Lab',
         icon: FlaskConical,
-        iconClass: 'text-emerald-700',
+        iconClass: 'text-primary',
     },
     {
         label: 'Refresh',
@@ -77,8 +77,8 @@ const ACTION_BUTTONS = [
     {
         label: 'Hapus Pendaftaran',
         icon: Trash2,
-        iconClass: 'text-red-600',
-        className: 'border-red-200 font-semibold text-red-700 hover:bg-red-50 hover:text-red-800',
+        iconClass: 'text-destructive',
+        className: 'border-destructive/25 font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive',
     },
 ] as const
 
@@ -99,11 +99,11 @@ export default function DischargePlanning() {
                 <Card className="gap-3 p-3 shadow-none lg:col-span-6">
                     <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
                         <CardTitle className="flex items-center gap-2 text-sm font-medium">
-                            <CalendarClock className="size-4 shrink-0 text-emerald-700" />
+                            <CalendarClock className="size-4 shrink-0 text-primary" />
                             <span>Jadwal Kontrol</span>
                         </CardTitle>
                         <CardAction>
-                            <Badge variant="outline" className="font-mono text-[11px] text-emerald-700">
+                            <Badge variant="outline" className="font-mono text-[11px] text-primary">
                                 Discharge Planning
                             </Badge>
                         </CardAction>
@@ -176,7 +176,7 @@ export default function DischargePlanning() {
                         <Separator />
 
                         <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                            <ClipboardList className="size-3.5 shrink-0 text-emerald-700" />
+                            <ClipboardList className="size-3.5 shrink-0 text-primary" />
                             <span>Keterangan Discharge Planning</span>
                         </div>
 
@@ -260,7 +260,7 @@ export default function DischargePlanning() {
                     <Card className="flex-1 gap-3 p-3 shadow-none">
                         <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 p-0">
                             <div className="flex items-start gap-2">
-                                <FileText className="mt-0.5 size-4 shrink-0 text-emerald-700" />
+                                <FileText className="mt-0.5 size-4 shrink-0 text-primary" />
                                 <div className="space-y-0.5">
                                     <CardTitle className="text-sm font-medium">
                                         Pratinjau Discharge Planning
@@ -272,7 +272,7 @@ export default function DischargePlanning() {
                                 </div>
                             </div>
                             <CardAction>
-                                <Badge variant="outline" className="font-mono text-[11px] text-emerald-700">
+                                <Badge variant="outline" className="font-mono text-[11px] text-primary">
                                     {DEFAULT_KETERANGAN_PASIEN.namaNoRm}
                                 </Badge>
                             </CardAction>
@@ -284,7 +284,7 @@ export default function DischargePlanning() {
                             {/* Section Kontrol & Dokter */}
                             <div className="space-y-1.5">
                                 <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                                    <CalendarClock className="size-3.5 shrink-0 text-emerald-700" />
+                                    <CalendarClock className="size-3.5 shrink-0 text-primary" />
                                     <span>Kontrol &amp; Dokter</span>
                                 </div>
                                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">

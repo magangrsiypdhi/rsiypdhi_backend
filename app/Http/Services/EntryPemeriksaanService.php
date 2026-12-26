@@ -10,6 +10,32 @@ use InvalidArgumentException;
 
 class EntryPemeriksaanService
 {
+    private const RIWAYAT_ANAMNESA_YEARS = 5;
+
+    private const DEFAULT_ANAMNESA_FIELDS = [
+        'keluhan_utama' => ['Keluhan Utama', '-'],
+        'rps' => ['Riwayat Penyakit Sekarang', ''],
+        'rpd' => ['Riwayat Penyakit Dahulu', 'Disangkal'],
+        'rpk' => ['Riwayat Penyakit Keluarga', 'Disangkal'],
+        'informasi_lain' => ['Informasi Lain', 'Disangkal'],
+        'kepala' => ['Kepala', 'CA(-/-) SI(-/-)'],
+        'leher' => ['Leher', 'Lnn ttb. JVP tidak meningkat'],
+        'thorax' => ['Thorax', 'Simetris (+), Jejas (-)'],
+        'cor' => ['Cor', 's1s2 Reg, Bising (-)'],
+        'pulmo' => ['Pulmo', 'SDV (+/+) Rh(-/-) Whz(-/-)'],
+        'abdomen' => [
+            'Abdomen',
+            'supel (+) BU (+) N, NT (-), Hepar dan splin tidak teraba, Jejas (-), Ascites (-)',
+        ],
+        'ekstremitas' => [
+            'Ekstremitas',
+            'akral hangat (+) nadi kuat (+) CRT<2',
+        ],
+        'status_lokalis' => ['Status Lokalis', '-'],
+        'pemeriksaan_lain' => ['Pemeriksaan Lain', '-'],
+        'status_mental' => ['Status Mental', '-'],
+    ];
+
     public function __construct(
         private readonly EntryPemeriksaanHelper $entryPemeriksaanHelper
     ) {}
@@ -105,7 +131,7 @@ class EntryPemeriksaanService
             ->select(['A.MEDIS_ID as trx_id', 'E.RPD', 'E.RPK', 'A.DATETIME_MEDIS as datetime_medis'])
             ->where('A.PASIEN_ID', $pasienId)
             ->where('A.STATUS_BAYAR', 1)
-            ->whereRaw('YEAR(A.DATETIME_MEDIS) > (YEAR(GETDATE()) - 5)')
+            ->whereRaw('YEAR(A.DATETIME_MEDIS) > (YEAR(GETDATE()) - ?)', [self::RIWAYAT_ANAMNESA_YEARS])
             ->orderByDesc('A.DATETIME_MEDIS')
             ->first();
 
@@ -140,29 +166,7 @@ class EntryPemeriksaanService
             throw new InvalidArgumentException('TRX_ID tidak boleh kosong.');
         }
 
-        $fields = [
-            'keluhan_utama' => ['Keluhan Utama', '-'],
-            'rps' => ['Riwayat Penyakit Sekarang', ''],
-            'rpd' => ['Riwayat Penyakit Dahulu', 'Disangkal'],
-            'rpk' => ['Riwayat Penyakit Keluarga', 'Disangkal'],
-            'informasi_lain' => ['Informasi Lain', 'Disangkal'],
-            'kepala' => ['Kepala', 'CA(-/-) SI(-/-)'],
-            'leher' => ['Leher', 'Lnn ttb. JVP tidak meningkat'],
-            'thorax' => ['Thorax', 'Simetris (+), Jejas (-)'],
-            'cor' => ['Cor', 's1s2 Reg, Bising (-)'],
-            'pulmo' => ['Pulmo', 'SDV (+/+) Rh(-/-) Whz(-/-)'],
-            'abdomen' => [
-                'Abdomen',
-                'supel (+) BU (+) N, NT (-), Hepar dan splin tidak teraba, Jejas (-), Ascites (-)',
-            ],
-            'ekstremitas' => [
-                'Ekstremitas',
-                'akral hangat (+) nadi kuat (+) CRT<2',
-            ],
-            'status_lokalis' => ['Status Lokalis', '-'],
-            'pemeriksaan_lain' => ['Pemeriksaan Lain', '-'],
-            'status_mental' => ['Status Mental', '-'],
-        ];
+        $fields = self::DEFAULT_ANAMNESA_FIELDS;
 
         $anamnesa = [];
 
@@ -284,8 +288,7 @@ class EntryPemeriksaanService
                 'C.NILAI_NYERI AS nilai_nyeri',
             ])
 
-            // _HARDCODED PASIEN_ID ON WHERE
-            ->where('A.PASIEN_ID', '011100000649')
+            ->where('A.PASIEN_ID', $pasien_id)
             ->where('A.DATETIME_MEDIS', '>=', now()->subYears((int) $list_riwayat_subyear))
             ->orderByDesc('A.DATETIME_MEDIS')
             ->get();

@@ -7,8 +7,11 @@ use App\Http\Services\BannerPasienService;
 use App\Http\Services\EntryPemeriksaanService;
 use App\Http\Services\PasienService;
 use App\Models\RsDokter;
+use App\Models\RsPoliklinik;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -23,29 +26,40 @@ class InertiaPasienController extends Controller
 
     public function list(Request $request): Response
     {
-        $user = $request->user();
-        $user?->loadMissing(['dokter', 'poliklinik']);
+        $userAuth = $request->attributes->get('userAuth');
 
-        $tanggal = (string) ($request->query('tanggal') ?: '2026-12-11');
-        $poliId = (string) ($request->query('poli_id') ?: ($user?->poliklinik?->poli_id ?: 'PO03'));
-        $drId = (string) ($request->query('dokter_id') ?: ($user?->dr_id ?: 'SPPD'));
-        $statusPeriksa = (string) ($request->query('status_periksa') ?: 'semua');
+        Log::info('c_pasien', ['user_auth' => $userAuth]);
+
+        $isDokter = collect($userAuth->groups ?? [])->contains(
+            fn (array $group): bool => strtolower((string) ($group['id'] ?? '')) === 'dokter'
+        );
+
+        $tanggal = $request->query('tanggal') ?: Carbon::today()->format('Y-m-d');
+        $poliId = (string) ($request->query('poli_id') ?: (
+            trim((string) ($userAuth->default_poli ?? ''))
+            ?: trim((string) ($userAuth->poliklinik?->poli_id ?? ''))
+        ));
+        $drId = $isDokter
+            ? (string) ($userAuth->dokter?->dr_id ?? '')
+            : (string) ($request->query('dokter_id') ?: '');
+
+        $statusPeriksa = (string) $request->query('status_periksa');
         $search = $request->query('search') ? (string) $request->query('search') : null;
+
         $page = max(1, (int) $request->query('page', 1));
         $perPage = min(100, max(1, (int) $request->query('per_page', 10)));
 
-        $filters = [
-            'dokter_id' => $drId,
-            'poli_id' => $poliId,
-            'tanggal' => $tanggal,
-            'status_periksa' => $statusPeriksa,
-            'search' => $search ?? '',
-            'page' => $page,
-            'per_page' => $perPage,
-        ];
-
         return Inertia::render('pasien/list', [
-            'filters' => $filters,
+            'filters' => [
+                'dokter_id' => $drId,
+                'poli_id' => $poliId,
+                'tanggal' => $tanggal,
+                'status_periksa' => $statusPeriksa,
+                'search' => $search ?? '',
+                'page' => $page,
+                'per_page' => $perPage,
+            ],
+
             'patients' => fn () => $this->pasienService->getPasienList([
                 'statusPeriksa' => $statusPeriksa,
                 'tanggal' => $tanggal,
@@ -55,59 +69,79 @@ class InertiaPasienController extends Controller
                 'page' => $page,
                 'per_page' => $perPage,
             ]),
+
             'dokters' => fn () => $this->pasienService->getPasienListDokter([
                 'tanggal' => $tanggal,
+                'dr_id' => $isDokter ? $drId : '',
             ])['data'],
+
             'selectedDokter' => fn () => $drId !== ''
                 ? RsDokter::query()->with('poliklinik')->where('DR_ID', $drId)->first()?->toArray()
+                : null,
+
+            'selectedPoliName' => fn () => $poliId !== ''
+                ? RsPoliklinik::query()->where('POLI_ID', $poliId)->value('NAME')
                 : null,
         ]);
     }
 
     public function rekamMedis(Request $request, string $pasien_id): Response
     {
-        $user = $request->user();
-        $medisId = (string) ($request->query('medis_id') ?? $request->query('trx_id') ?? '');
+        $userAuth = $request->attributes->get('userAuth');
+
+        $medisId = (string) ($request->query('medis_id') ?: '');
+        $drId = (string) ($request->query('dr_id') ?: $userAuth->dokter?->dr_id ?: '');
+
         $page = max(1, (int) $request->query('page', 1));
         $perPage = min(100, max(1, (int) $request->query('per_page', 10)));
-        $drId = (string) ($request->query('dr_id') ?? $user?->dr_id ?? '');
 
         return Inertia::render('pasien/rekam-medis', [
             'pasien_id' => $pasien_id,
-            'banner' => fn () => $this->bannerPasienService->getBannerData($pasien_id, $medisId),
+
+            'banner' => fn () => $this->bannerPasienService->getBannerData(
+                $pasien_id,
+                $medisId,
+            ),
+
             'riwayatKunjungan' => fn () => $this->pasienService->getRiwayatKunjunganPasien([
                 'dr_id' => $drId,
                 'pasien_id' => $pasien_id,
                 'page' => $page,
                 'per_page' => $perPage,
             ]),
-            'detailKunjungan' => Inertia::optional(function () use ($request, $pasien_id): ?array {
-                $detailTrxId = trim((string) $request->query('detail_trx_id', ''));
-                $detailRawat = trim((string) $request->query('detail_rawat', ''));
-                $detailDrId = (string) $request->query('detail_dr_id', '');
 
-                if ($detailTrxId === '' || ! in_array($detailRawat, ['RJ', 'RI'], true)) {
+            'detailKunjungan' => Inertia::optional(function () use ($request, $pasien_id, $userAuth): ?array {
+                $trxId = trim((string) $request->query('trx_id', ''));
+                $rawat = trim((string) $request->query('rawat', ''));
+
+                $drId = (string) (
+                    $request->query('dr_id')
+                    ?: $userAuth->dokter?->dr_id
+                    ?: ''
+                );
+
+                if ($trxId === '' || ! in_array($rawat, ['RJ', 'RI'], true)) {
                     return null;
                 }
 
                 $detail = $this->pasienService->getDetailRiwayatKunjunganPasien([
-                    'trx_id' => $detailTrxId,
+                    'trx_id' => $trxId,
                     'pasien_id' => $pasien_id,
-                    'dr_id' => $detailDrId,
-                    'rawat' => $detailRawat,
+                    'dr_id' => $drId,
+                    'rawat' => $rawat,
                 ]);
 
                 $labData = $this->pasienService->getLab([
-                    'rawat' => $detailRawat,
-                    'trxId' => $detailTrxId,
+                    'rawat' => $rawat,
+                    'trxId' => $trxId,
                 ]);
 
                 return [
-                    'trx_id' => $detailTrxId,
+                    'trx_id' => $trxId,
                     'detail' => $detail,
                     'penunjang' => [
-                        'lab' => $labData['data'],
-                        'radiologi' => $labData['data'],
+                        'lab' => $labData['data'] ?? [],
+                        'radiologi' => $labData['data'] ?? [],
                     ],
                 ];
             }),
@@ -118,10 +152,14 @@ class InertiaPasienController extends Controller
     {
         $requestedMedisId = (string) ($request->query('medis_id') ?? $request->query('trx_id') ?? '');
         $banner = $this->bannerPasienService->getBannerData($pasien_id, $requestedMedisId);
+
         $visitTrx = (string) data_get($banner, 'visit.transaction_no', '');
         $medisId = $requestedMedisId !== ''
             ? $requestedMedisId
             : ($visitTrx !== '' && $visitTrx !== '-' ? $visitTrx : (string) ($this->asesmenAwalService->getLatestMedisId($pasien_id) ?? ''));
+
+        $keperawatan = $this->asesmenAwalService->getDetailKeperawatan($pasien_id, $medisId);
+        Log::info('c_pasien', ['keperawatan' => $keperawatan]);
 
         return Inertia::render('pasien/assesment-awal', [
             'pasien_id' => $pasien_id,
@@ -136,9 +174,11 @@ class InertiaPasienController extends Controller
             'masterObat' => Inertia::optional(fn () => $this->asesmenAwalService->searchMasterObat(
                 trim((string) $request->query('obat_q', '')),
             )),
+
             'masterDiagnosa' => Inertia::optional(fn () => $this->asesmenAwalService->searchMasterDiagnosa(
                 trim((string) $request->query('diagnosa_q', '')),
             )),
+
             'latestSubjektif' => Inertia::optional(fn () => $this->asesmenAwalService->getLatestRiwayat(
                 $pasien_id,
                 (string) ($request->query('latest_dr_id') ?? $request->user()?->dr_id ?? ''),

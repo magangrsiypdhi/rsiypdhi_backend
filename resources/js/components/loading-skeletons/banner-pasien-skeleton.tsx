@@ -9,8 +9,8 @@ export function BannerPasienSkeleton() {
                 <div className="flex shrink-0 flex-col items-center gap-1.5">
                     <Skeleton className="size-12 rounded-full" />
                     <div className="flex items-center gap-1">
-                        <Skeleton className="h-5 w-10 rounded" />
-                        <Skeleton className="h-5 w-10 rounded" />
+                        <Skeleton className="h-5 w-10 rounded-md" />
+                        <Skeleton className="h-5 w-10 rounded-md" />
                     </div>
                 </div>
 

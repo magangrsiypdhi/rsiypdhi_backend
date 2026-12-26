@@ -373,7 +373,7 @@ export default function EntryPemeriksaanLeftside({ searchParams, setSearchParams
                                     }}
                                     className={cn(
                                         'w-full cursor-pointer items-center justify-between gap-2 px-2.5 py-2 text-left transition-colors',
-                                        isActive ? 'bg-muted ring ring-black/15 font-medium text-foreground' : 'hover:bg-muted/20',
+                                        isActive ? 'bg-muted ring ring-foreground/10 font-medium text-foreground' : 'hover:bg-muted/20',
                                     )}
                                 >
                                     <div className="flex min-w-0 items-center gap-2">

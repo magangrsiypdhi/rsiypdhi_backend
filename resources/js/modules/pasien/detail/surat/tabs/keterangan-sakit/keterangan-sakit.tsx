@@ -60,12 +60,12 @@ const ACTION_BUTTONS = [
     {
         label: 'Simpan',
         icon: Save,
-        iconClass: 'text-emerald-700',
+        iconClass: 'text-primary',
     },
     {
         label: 'Cetak Surat',
         icon: Printer,
-        iconClass: 'text-emerald-700',
+        iconClass: 'text-primary',
     },
     {
         label: 'Hapus',
@@ -75,8 +75,8 @@ const ACTION_BUTTONS = [
     {
         label: 'Selesai',
         icon: X,
-        iconClass: 'text-red-600',
-        className: 'border-red-200 font-semibold text-red-700 hover:bg-red-50 hover:text-red-800',
+        iconClass: 'text-destructive',
+        className: 'border-destructive/25 font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive',
     },
 ] as const
 
@@ -97,11 +97,11 @@ export default function KeteranganSakit() {
                 <Card className="gap-3 p-3 shadow-none lg:col-span-6">
                     <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
                         <CardTitle className="flex items-center gap-2 text-sm font-medium">
-                            <FileText className="size-4 shrink-0 text-emerald-700" />
+                            <FileText className="size-4 shrink-0 text-primary" />
                             <span>Formulir Surat Keterangan Sakit</span>
                         </CardTitle>
                         <CardAction>
-                            <Badge variant="outline" className="font-mono text-[11px] text-emerald-700">
+                            <Badge variant="outline" className="font-mono text-[11px] text-primary">
                                 Rawat Jalan
                             </Badge>
                         </CardAction>
@@ -243,7 +243,7 @@ export default function KeteranganSakit() {
                     <Card className="flex-1 gap-3 p-3 shadow-none">
                         <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 p-0">
                             <div className="flex items-start gap-2">
-                                <FileText className="mt-0.5 size-4 shrink-0 text-emerald-700" />
+                                <FileText className="mt-0.5 size-4 shrink-0 text-primary" />
                                 <div className="space-y-0.5">
                                     <CardTitle className="text-sm font-medium">
                                         Pratinjau Surat Keterangan Sakit
@@ -254,7 +254,7 @@ export default function KeteranganSakit() {
                                 </div>
                             </div>
                             <CardAction>
-                                <Badge variant="outline" className="font-mono text-[11px] text-emerald-700">
+                                <Badge variant="outline" className="font-mono text-[11px] text-primary">
                                     RM: {DEFAULT_DATA.noRm}
                                 </Badge>
                             </CardAction>
@@ -266,7 +266,7 @@ export default function KeteranganSakit() {
                             {/* Section Identitas Pasien (tanpa card tambahan) */}
                             <div className="space-y-1.5">
                                 <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                                    <User className="size-3.5 shrink-0 text-emerald-700" />
+                                    <User className="size-3.5 shrink-0 text-primary" />
                                     <span>Identitas Pasien</span>
                                 </div>
                                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -297,7 +297,7 @@ export default function KeteranganSakit() {
                             {/* Section Masa Rawat */}
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <span className="text-[11px] font-semibold text-muted-foreground">Masa Rawat</span>
-                                <Badge variant="outline" className="font-mono text-[11px] text-emerald-700">
+                                <Badge variant="outline" className="font-mono text-[11px] text-primary">
                                     {formatTanggal(DEFAULT_DATA.tglRawatMulai)} s/d{' '}
                                     {formatTanggal(DEFAULT_DATA.tglRawatSelesai)} (1 hari)
                                 </Badge>

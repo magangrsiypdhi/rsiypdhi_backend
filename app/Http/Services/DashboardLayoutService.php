@@ -3,18 +3,20 @@
 namespace App\Http\Services;
 
 use Illuminate\Support\Facades\DB;
+use stdClass;
 
 class DashboardLayoutService
 {
     /**
      * Get the authenticated user's accessible menus.
      *
-     * @param  array<string, mixed>  $currentUser
      * @return array<int, array<string, mixed>>
      */
-    public function getMenuListItems(mixed $currentUser, string $formatter = 'tree'): array
-    {
-        $userId = $currentUser['user_id'] ?? $currentUser['id'] ?? null;
+    public function getMenuListItems(
+        stdClass $currentUser,
+        string $formatter = 'tree',
+    ): array {
+        $userId = $currentUser->user_id ?? $currentUser->id ?? null;
 
         if (blank($userId)) {
             return [];
@@ -57,7 +59,9 @@ class DashboardLayoutService
 
                 WHERE rs_user.user_id = ?
                 ORDER BY rs_menu.menu_level ASC
-                SQL, [$userId]),
+                SQL,
+                [$userId],
+            ),
         );
 
         $menuList = array_values(array_filter(

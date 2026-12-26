@@ -1,43 +1,56 @@
-import { router, usePage } from '@inertiajs/react'
-import { ClipboardCheck, Plus, Target, Trash2 } from 'lucide-react'
-import { useState } from 'react'
-import { useParams, useSearchParams } from '~/lib/router'
-import { Badge } from '~/components/ui/badge'
-import { Button } from '~/components/ui/button'
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
-import { Input } from '~/components/ui/input'
-import { Label } from '~/components/ui/label'
-import { Separator } from '~/components/ui/separator'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/components/ui/table'
-import { Textarea } from '~/components/ui/textarea'
-import { toast } from '~/components/ui/toast'
-import type { GetPermasalahanMedisResponse } from './types'
+import { router, usePage } from "@inertiajs/react";
+import { ClipboardCheck, Plus, Target, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { useParams, useSearchParams } from "~/lib/router";
+import { Badge } from "~/components/ui/badge";
+import { Button } from "~/components/ui/button";
+import {
+    Card,
+    CardAction,
+    CardContent,
+    CardHeader,
+    CardTitle,
+} from "~/components/ui/card";
+import { Input } from "~/components/ui/input";
+import { Label } from "~/components/ui/label";
+import { Separator } from "~/components/ui/separator";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "~/components/ui/table";
+import { Textarea } from "~/components/ui/textarea";
+import { toast } from "~/components/ui/toast";
+import type { GetPermasalahanMedisResponse } from "./types";
 
 export default function PermasalahanMedis() {
-    const { pasien_id } = useParams()
-    const [s] = useSearchParams()
+    const { pasien_id } = useParams();
+    const [s] = useSearchParams();
     const { props } = usePage<{
-        pasien_id?: string
-        trx_id?: string
-        masalahMedis?: GetPermasalahanMedisResponse
-    }>()
+        pasien_id?: string;
+        trx_id?: string;
+        masalahMedis?: GetPermasalahanMedisResponse;
+    }>();
 
-    const pasienId = props.pasien_id ?? pasien_id ?? ''
-    const trxId = s.get('trx_id') ?? props.trx_id ?? ''
+    const pasienId = props.pasien_id ?? pasien_id ?? "";
+    const trxId = s.get("trx_id") ?? props.trx_id ?? "";
 
-    const [namaMasalah, setNamaMasalah] = useState('')
-    const [sasaran, setSasaran] = useState('')
-    const [isAdding, setIsAdding] = useState(false)
-    const [deletingId, setDeletingId] = useState<number | null>(null)
+    const [namaMasalah, setNamaMasalah] = useState("");
+    const [sasaran, setSasaran] = useState("");
+    const [isAdding, setIsAdding] = useState(false);
+    const [deletingId, setDeletingId] = useState<number | null>(null);
 
     const handleTambah = () => {
         if (!namaMasalah.trim()) {
             toast.add({
-                type: 'error',
-                description: 'Nama permasalahan medis wajib diisi',
-            })
+                type: "error",
+                description: "Nama permasalahan medis wajib diisi",
+            });
 
-            return
+            return;
         }
 
         router.post(
@@ -49,26 +62,26 @@ export default function PermasalahanMedis() {
             {
                 preserveScroll: true,
                 preserveState: true,
-                only: ['masalahMedis', 'flash'],
+                only: ["masalahMedis", "flash"],
                 onStart: () => setIsAdding(true),
                 onFinish: () => setIsAdding(false),
                 onSuccess: () => {
-                    setNamaMasalah('')
-                    setSasaran('')
+                    setNamaMasalah("");
+                    setSasaran("");
                     toast.add({
-                        type: 'success',
-                        description: 'Berhasil menambahkan permasalahan medis',
-                    })
+                        type: "success",
+                        description: "Berhasil menambahkan permasalahan medis",
+                    });
                 },
                 onError: () => {
                     toast.add({
-                        type: 'error',
-                        description: 'Gagal menambahkan permasalahan medis',
-                    })
+                        type: "error",
+                        description: "Gagal menambahkan permasalahan medis",
+                    });
                 },
             },
-        )
-    }
+        );
+    };
 
     const handleHapus = (id: number) => {
         router.post(
@@ -80,39 +93,42 @@ export default function PermasalahanMedis() {
             {
                 preserveScroll: true,
                 preserveState: true,
-                only: ['masalahMedis', 'flash'],
+                only: ["masalahMedis", "flash"],
                 onStart: () => setDeletingId(id),
                 onFinish: () => setDeletingId(null),
                 onSuccess: () => {
                     toast.add({
-                        type: 'success',
-                        description: 'Berhasil menghapus permasalahan medis',
-                    })
+                        type: "success",
+                        description: "Berhasil menghapus permasalahan medis",
+                    });
                 },
                 onError: () => {
                     toast.add({
-                        type: 'error',
-                        description: 'Gagal menghapus permasalahan medis',
-                    })
+                        type: "error",
+                        description: "Gagal menghapus permasalahan medis",
+                    });
                 },
             },
-        )
-    }
+        );
+    };
 
-    const items = props.masalahMedis?.items ?? []
-    const tolakUkur = props.masalahMedis?.summary?.tolak_ukur ?? ''
+    const items = props.masalahMedis?.items ?? [];
+    const tolakUkur = props.masalahMedis?.summary?.tolak_ukur ?? "";
 
     return (
         <div className="space-y-3 p-px text-xs">
             {/* CARD 1: DAFTAR PERMASALAHAN MEDIS & SASARAN - 1 LAPISAN */}
-            <Card className="gap-3 bg-background p-3 shadow-none">
+            <Card className="gap-3 p-3 shadow-none">
                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
                     <CardTitle className="flex items-center gap-2 text-sm font-medium">
-                        <ClipboardCheck className="size-4 shrink-0 text-emerald-700" />
+                        <ClipboardCheck className="size-4 shrink-0 text-primary" />
                         <span>Permasalahan Medis &amp; Sasaran</span>
                     </CardTitle>
                     <CardAction>
-                        <Badge variant="outline" className="font-mono text-[11px] text-emerald-700">
+                        <Badge
+                            variant="outline"
+                            className="font-mono text-[11px] text-primary"
+                        >
                             {items.length} Masalah
                         </Badge>
                     </CardAction>
@@ -123,7 +139,10 @@ export default function PermasalahanMedis() {
                 <CardContent className="space-y-3 p-0">
                     <div className="grid grid-cols-1 gap-2.5 md:grid-cols-12">
                         <div className="flex flex-col gap-1 md:col-span-5">
-                            <Label htmlFor="pm-nama-masalah" className="text-xs font-medium">
+                            <Label
+                                htmlFor="pm-nama-masalah"
+                                className="text-xs font-medium"
+                            >
                                 Nama Permasalahan Medis
                             </Label>
                             <Input
@@ -136,7 +155,10 @@ export default function PermasalahanMedis() {
                         </div>
 
                         <div className="flex flex-col gap-1 md:col-span-5">
-                            <Label htmlFor="pm-sasaran-terapi" className="text-xs font-medium">
+                            <Label
+                                htmlFor="pm-sasaran-terapi"
+                                className="text-xs font-medium"
+                            >
                                 Sasaran Terapi (Opsional)
                             </Label>
                             <Input
@@ -154,10 +176,12 @@ export default function PermasalahanMedis() {
                                 size="xs"
                                 disabled={isAdding}
                                 onClick={() => void handleTambah()}
-                                className="h-8 w-full gap-1 bg-emerald-700 text-xs font-medium text-white hover:bg-emerald-800"
+                                className="h-8 w-full gap-1 bg-primary text-xs font-medium text-primary-foreground hover:bg-primary/90"
                             >
                                 <Plus className="size-3.5" />
-                                <span>{isAdding ? 'Menambah...' : 'Tambah'}</span>
+                                <span>
+                                    {isAdding ? "Menambah..." : "Tambah"}
+                                </span>
                             </Button>
                         </div>
                     </div>
@@ -166,24 +190,42 @@ export default function PermasalahanMedis() {
                         <Table>
                             <TableHeader className="bg-muted/40">
                                 <TableRow className="hover:bg-transparent">
-                                    <TableHead className="h-8 px-2.5 text-xs font-semibold">Permasalahan Medis</TableHead>
-                                    <TableHead className="h-8 px-2.5 text-xs font-semibold">Sasaran</TableHead>
-                                    {items.length > 0 && <TableHead className="h-8 w-12 px-2 text-center text-xs font-semibold">Aksi</TableHead>}
+                                    <TableHead className="h-8 px-2.5 text-xs font-semibold">
+                                        Permasalahan Medis
+                                    </TableHead>
+                                    <TableHead className="h-8 px-2.5 text-xs font-semibold">
+                                        Sasaran
+                                    </TableHead>
+                                    {items.length > 0 && (
+                                        <TableHead className="h-8 w-12 px-2 text-center text-xs font-semibold">
+                                            Aksi
+                                        </TableHead>
+                                    )}
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {items.length > 0 ? (
                                     items.map((item) => (
                                         <TableRow key={item.id}>
-                                            <TableCell className="px-2.5 py-1.5 text-xs font-medium">{item.nama_masalah}</TableCell>
-                                            <TableCell className="px-2.5 py-1.5 text-xs text-muted-foreground">{item.sasaran}</TableCell>
+                                            <TableCell className="px-2.5 py-1.5 text-xs font-medium">
+                                                {item.nama_masalah}
+                                            </TableCell>
+                                            <TableCell className="px-2.5 py-1.5 text-xs text-muted-foreground">
+                                                {item.sasaran}
+                                            </TableCell>
                                             <TableCell className="px-2 py-1.5 text-center">
                                                 <Button
                                                     type="button"
                                                     variant="ghost"
                                                     size="icon-xs"
-                                                    disabled={deletingId === item.id}
-                                                    onClick={() => void handleHapus(item.id)}
+                                                    disabled={
+                                                        deletingId === item.id
+                                                    }
+                                                    onClick={() =>
+                                                        void handleHapus(
+                                                            item.id,
+                                                        )
+                                                    }
                                                     aria-label={`Hapus permasalahan ${item.nama_masalah}`}
                                                     className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                                                 >
@@ -194,8 +236,12 @@ export default function PermasalahanMedis() {
                                     ))
                                 ) : (
                                     <TableRow className="hover:bg-transparent">
-                                        <TableCell colSpan={2} className="h-16 text-center text-xs text-muted-foreground">
-                                            Belum ada permasalahan medis ditambahkan.
+                                        <TableCell
+                                            colSpan={2}
+                                            className="h-16 text-center text-xs text-muted-foreground"
+                                        >
+                                            Belum ada permasalahan medis
+                                            ditambahkan.
                                         </TableCell>
                                     </TableRow>
                                 )}
@@ -206,14 +252,17 @@ export default function PermasalahanMedis() {
             </Card>
 
             {/* CARD 2: TOLAK UKUR / SASARAN KESELURUHAN - 1 LAPISAN */}
-            <Card className="gap-3 bg-background p-3 shadow-none">
+            <Card className="gap-3 p-3 shadow-none">
                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
                     <CardTitle className="flex items-center gap-2 text-sm font-medium">
-                        <Target className="size-4 shrink-0 text-emerald-700" />
+                        <Target className="size-4 shrink-0 text-primary" />
                         <span>Tolak Ukur / Sasaran Keseluruhan</span>
                     </CardTitle>
                     <CardAction>
-                        <Badge variant="outline" className="font-mono text-[11px] text-emerald-700">
+                        <Badge
+                            variant="outline"
+                            className="font-mono text-[11px] text-primary"
+                        >
                             Target Klinis
                         </Badge>
                     </CardAction>
@@ -223,7 +272,10 @@ export default function PermasalahanMedis() {
 
                 <CardContent className="p-0">
                     <div className="flex flex-col gap-1">
-                        <Label htmlFor="pm-tolak-ukur" className="text-xs font-medium">
+                        <Label
+                            htmlFor="pm-tolak-ukur"
+                            className="text-xs font-medium"
+                        >
                             Catatan Tolak Ukur
                         </Label>
                         <Textarea
@@ -238,5 +290,5 @@ export default function PermasalahanMedis() {
                 </CardContent>
             </Card>
         </div>
-    )
+    );
 }

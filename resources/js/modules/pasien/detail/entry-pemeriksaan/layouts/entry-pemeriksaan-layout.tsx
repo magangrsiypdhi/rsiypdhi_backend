@@ -1,24 +1,27 @@
-import { useEffect, type ReactNode } from 'react'
-import { ScrollArea } from '~/components/ui/scroll-area'
-import { useReduceQueryParams } from '~/lib/use-reduce-query-params'
-import EntryPemeriksaanLeftside, { initialPemeriksaanState, type BagianPengisianId } from '../components/entry-pemeriksaan-leftside'
+import { useEffect, type ReactNode } from "react";
+import { ScrollArea } from "~/components/ui/scroll-area";
+import { useReduceQueryParams } from "~/lib/use-reduce-query-params";
+import EntryPemeriksaanLeftside, {
+    initialPemeriksaanState,
+    type BagianPengisianId,
+} from "../components/entry-pemeriksaan-leftside";
 
-const DEFAULT_TAB: BagianPengisianId = 'anamnesa'
+const DEFAULT_TAB: BagianPengisianId = "anamnesa";
 
 function EntryPemeriksaanLayout({ children }: { children: ReactNode }) {
-    const { searchParams, setSearchParams } = useReduceQueryParams()
+    const { searchParams, setSearchParams } = useReduceQueryParams();
 
     useEffect(() => {
-        if (!searchParams.get('tab')) {
+        if (!searchParams.get("tab")) {
             setSearchParams((old) => ({
                 ...Object.fromEntries(old),
                 tab: DEFAULT_TAB,
-            }))
+            }));
         }
-    }, [])
+    }, []);
 
     return (
-        <div className="grid h-full min-h-0 grid-cols-[260px_minmax(0,1fr)] gap-x-2">
+        <div className="grid h-full min-h-0 grid-cols-[260px_minmax(0,1fr)] gap-x-3">
             {/* Sidebar */}
             <EntryPemeriksaanLeftside
                 searchParams={searchParams}
@@ -30,11 +33,9 @@ function EntryPemeriksaanLayout({ children }: { children: ReactNode }) {
             />
 
             {/* Main Content (tanpa Card pembungkus agar Card di dalam tiap tab tidak menumpuk) */}
-            <ScrollArea className="h-full min-h-0">
-                {children}
-            </ScrollArea>
+            <ScrollArea className="h-full min-h-0">{children}</ScrollArea>
         </div>
-    )
+    );
 }
 
-export default EntryPemeriksaanLayout
+export default EntryPemeriksaanLayout;

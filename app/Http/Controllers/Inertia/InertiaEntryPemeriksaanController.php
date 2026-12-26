@@ -9,6 +9,8 @@ use Illuminate\Routing\Controller;
 
 class InertiaEntryPemeriksaanController extends Controller
 {
+    private const DEFAULT_PERAWATAN = 'RJ';
+
     public function __construct(
         private readonly EntryPemeriksaanService $entryPemeriksaanService,
     ) {}
@@ -137,7 +139,7 @@ class InertiaEntryPemeriksaanController extends Controller
             pasienId: (string) ($validated['pasien_id'] ?? $pasien_id),
             drId: $drId,
             userId: $userId,
-            perawatan: (string) ($validated['perawatan'] ?? 'RJ'),
+            perawatan: (string) ($validated['perawatan'] ?? self::DEFAULT_PERAWATAN),
             payload: $validated,
         );
 

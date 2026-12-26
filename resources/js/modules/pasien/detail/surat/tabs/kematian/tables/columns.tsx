@@ -28,7 +28,7 @@ export function createSuratKematianColumns({
         columnHelper.accessor('noSurat', {
             header: 'Surat',
             cell: (info) => (
-                <span className="inline-flex items-center rounded-md border border-emerald-200/90 bg-emerald-50 px-2.5 py-1 font-mono text-xs font-medium whitespace-nowrap text-emerald-700">
+                <span className="inline-flex items-center rounded-md border border-primary/25 bg-primary/10 px-2.5 py-1 font-mono text-xs font-medium whitespace-nowrap text-primary">
                     {info.getValue()}
                 </span>
             ),
@@ -76,7 +76,7 @@ export function createSuratKematianColumns({
                             size="icon-xs"
                             onClick={() => onCetak?.(item)}
                             aria-label={`Cetak Surat Kematian ${item.noSurat}`}
-                            className="size-6 bg-sky-500 text-white hover:bg-sky-600"
+                            className="size-6 bg-info text-info-foreground hover:bg-info/90"
                         >
                             <Printer className="size-3.5" />
                         </Button>
@@ -85,7 +85,7 @@ export function createSuratKematianColumns({
                             size="icon-xs"
                             onClick={() => onHapus?.(item)}
                             aria-label={`Hapus Surat Kematian ${item.noSurat}`}
-                            className="size-6 bg-rose-500 text-white hover:bg-rose-600"
+                            className="size-6 bg-destructive text-destructive-foreground hover:bg-destructive/90"
                         >
                             <Trash2 className="size-3.5" />
                         </Button>
