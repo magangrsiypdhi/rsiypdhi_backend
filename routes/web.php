@@ -15,7 +15,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [InertiaAuthController::class, 'login']);
 });
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'ensureWebUserMiddleware'])->group(function () {
     Route::post('/logout', [InertiaAuthController::class, 'logout'])->name('logout');
     Route::get('/ganti_password', [InertiaAuthController::class, 'showChangePassword']);
     Route::post('/ganti_password', [InertiaAuthController::class, 'changePassword']);
@@ -34,7 +34,7 @@ Route::middleware('auth')->group(function () {
 
                     return redirect($query ? "{$target}?{$query}" : $target);
                 });
-                
+
                 Route::get('/rekam_medis', [InertiaPasienController::class, 'rekamMedis']);
                 Route::get('/assesment_awal', [InertiaPasienController::class, 'assesmentAwal']);
                 Route::post('/asesmen_awal/keperawatan', [InertiaAsesmenAwalController::class, 'saveAll']);

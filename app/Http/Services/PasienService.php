@@ -11,6 +11,8 @@ use InvalidArgumentException;
 
 class PasienService
 {
+    private const RIWAYAT_KUNJUNGAN_YEARS = 10;
+
     public function __construct(
         private readonly PasienHelper $pasienhelper
     ) {}
@@ -102,7 +104,7 @@ class PasienService
             ->when($params['dr_id'] !== '', function ($query) use ($params) {
                 $query->where('C.DR_ID', $params['dr_id']);
             })
-            ->whereRaw('YEAR(A.DATETIME_MEDIS) > (YEAR(GETDATE()) - 10)');
+            ->whereRaw('YEAR(A.DATETIME_MEDIS) > (YEAR(GETDATE()) - ?)', [self::RIWAYAT_KUNJUNGAN_YEARS]);
 
         // UN-USED TABLE NOT EXIST
         $queryRI = DB::table('rs.RS_PASIEN_OPNAME AS B')
@@ -119,7 +121,7 @@ class PasienService
             ->where(function ($query) use ($params) {
                 $query->where('B.PASIEN_ID', $params['pasien_id'])
                     ->where('B.DR_In', $params['dr_id'])
-                    ->whereRaw('YEAR(B.DATETIME_IN) > (YEAR(GETDATE()) - 10)');
+                    ->whereRaw('YEAR(B.DATETIME_IN) > (YEAR(GETDATE()) - ?)', [self::RIWAYAT_KUNJUNGAN_YEARS]);
             });
 
         $queryRJBelumBayar = DB::table('rs.RS_PASIEN_MEDIS AS A')
@@ -140,7 +142,7 @@ class PasienService
             ->when($params['dr_id'] !== '', function ($query) use ($params) {
                 $query->where('C.DR_ID', $params['dr_id']);
             })
-            ->whereRaw('YEAR(A.DATETIME_MEDIS) > (YEAR(GETDATE()) - 10)');
+            ->whereRaw('YEAR(A.DATETIME_MEDIS) > (YEAR(GETDATE()) - ?)', [self::RIWAYAT_KUNJUNGAN_YEARS]);
 
         $page = max(1, (int) ($params['page'] ?? 1));
         $perPage = max(1, (int) ($params['per_page'] ?? 10));

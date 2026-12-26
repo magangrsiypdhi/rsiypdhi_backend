@@ -9,6 +9,10 @@ use Illuminate\Support\Facades\Validator;
 
 class EntryPemeriksaanController
 {
+    private const DEFAULT_LIST_RIWAYAT_SUBYEAR = '5';
+
+    private const DEFAULT_PERAWATAN = 'RJ';
+
     public function __construct(
         private readonly EntryPemeriksaanService $entryPemeriksaanService,
     ) {}
@@ -29,7 +33,7 @@ class EntryPemeriksaanController
 
         $listRiwayatAnamnesa = $this->entryPemeriksaanService->getListRiwayatAnamnesa(
             (string) $pasien_id,
-            (string) $validated['list_riwayat_subyear']
+            (string) ($validated['list_riwayat_subyear'] ?? self::DEFAULT_LIST_RIWAYAT_SUBYEAR)
         );
 
         return SuccessResponse::make([
@@ -123,7 +127,7 @@ class EntryPemeriksaanController
 
         $listRiwayatVitalSign = $this->entryPemeriksaanService->getListRiwayatVitalSign(
             (string) $pasien_id,
-            (string) ($validated['list_riwayat_subyear'] ?? '5')
+            (string) ($validated['list_riwayat_subyear'] ?? self::DEFAULT_LIST_RIWAYAT_SUBYEAR)
         );
 
         return SuccessResponse::make([
@@ -324,7 +328,7 @@ class EntryPemeriksaanController
             pasienId: (string) ($validated['pasien_id'] ?? ''),
             drId: (string) $validated['dr_id'],
             userId: (string) ($validated['user_id'] ?? $validated['dr_id']),
-            perawatan: (string) ($validated['perawatan'] ?? 'RJ'),
+            perawatan: (string) ($validated['perawatan'] ?? self::DEFAULT_PERAWATAN),
             payload: $validated,
         );
 
