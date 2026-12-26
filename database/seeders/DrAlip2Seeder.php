@@ -63,6 +63,11 @@ class DrAlip2Seeder extends Seeder
      *     diagnosa: array{kode: string, nama: string},
      *     prosedur: array{kode: string, nama: string},
      *     keluhan: string,
+     *     riwayat_dahulu: string,
+     *     riwayat_keluarga: string,
+     *     informasi_lain: string,
+     *     diagnosa_keperawatan: list<array{kode: string, nama: string}>,
+     *     obat_dipakai: string|null,
      * }>
      */
     private const PATIENTS = [
@@ -88,6 +93,13 @@ class DrAlip2Seeder extends Seeder
                 'nama' => 'Interview and evaluation, described as brief',
             ],
             'keluhan' => 'Batuk pilek sejak 3 hari',
+            'riwayat_dahulu' => 'Tidak ada riwayat penyakit kronis',
+            'riwayat_keluarga' => 'Tidak ada riwayat alergi atau asma',
+            'informasi_lain' => 'Pasien datang bersama keluarga',
+            'diagnosa_keperawatan' => [
+                ['kode' => 'D.0001', 'nama' => 'Bersihan Jalan Napas Tidak Efektif'],
+            ],
+            'obat_dipakai' => null,
         ],
         'ALIP00000002' => [
             'no_rm' => 'RM-ALIP-002',
@@ -111,6 +123,13 @@ class DrAlip2Seeder extends Seeder
                 'nama' => 'Interview and evaluation, described as brief',
             ],
             'keluhan' => 'Nyeri ulu hati dan mual',
+            'riwayat_dahulu' => 'Gastritis (2 tahun)',
+            'riwayat_keluarga' => 'Tidak ada riwayat penyakit keluarga',
+            'informasi_lain' => 'Alergi udang',
+            'diagnosa_keperawatan' => [
+                ['kode' => 'D.0077', 'nama' => 'Nyeri Akut'],
+            ],
+            'obat_dipakai' => null,
         ],
         'ALIP00000003' => [
             'no_rm' => 'RM-ALIP-003',
@@ -134,6 +153,13 @@ class DrAlip2Seeder extends Seeder
                 'nama' => 'Interview and evaluation, described as brief',
             ],
             'keluhan' => 'Kontrol tekanan darah',
+            'riwayat_dahulu' => 'Hipertensi (5 tahun), rutin kontrol',
+            'riwayat_keluarga' => 'Ayah memiliki riwayat hipertensi',
+            'informasi_lain' => 'Pasien kontrol rutin bulanan',
+            'diagnosa_keperawatan' => [
+                ['kode' => 'D.0080', 'nama' => 'Ansietas'],
+            ],
+            'obat_dipakai' => 'Amlodipine 5 mg 1x1',
         ],
         'ALIP00000004' => [
             'no_rm' => 'RM-ALIP-004',
@@ -157,6 +183,14 @@ class DrAlip2Seeder extends Seeder
                 'nama' => 'Interview and evaluation, described as brief',
             ],
             'keluhan' => 'Lemas dan sering haus',
+            'riwayat_dahulu' => 'Diabetes mellitus tipe 2 (3 tahun)',
+            'riwayat_keluarga' => 'Ibu memiliki riwayat diabetes mellitus',
+            'informasi_lain' => 'Riwayat alergi debu',
+            'diagnosa_keperawatan' => [
+                ['kode' => 'D.0038', 'nama' => 'Risiko Ketidakstabilan Kadar Glukosa Darah'],
+                ['kode' => 'D.0077', 'nama' => 'Nyeri Akut'],
+            ],
+            'obat_dipakai' => 'Metformin 500 mg 2x1',
         ],
         'ALIP00000005' => [
             'no_rm' => 'RM-ALIP-005',
@@ -180,6 +214,13 @@ class DrAlip2Seeder extends Seeder
                 'nama' => 'Interview and evaluation, described as brief',
             ],
             'keluhan' => 'Nyeri pinggang bawah',
+            'riwayat_dahulu' => 'Low back pain berulang (1 tahun)',
+            'riwayat_keluarga' => 'Tidak ada riwayat penyakit keluarga',
+            'informasi_lain' => 'Pekerjaan duduk lama',
+            'diagnosa_keperawatan' => [
+                ['kode' => 'D.0077', 'nama' => 'Nyeri Akut'],
+            ],
+            'obat_dipakai' => 'Ibuprofen 400 mg bila nyeri',
         ],
         'ALIP00000006' => [
             'no_rm' => 'RM-ALIP-006',
@@ -203,6 +244,13 @@ class DrAlip2Seeder extends Seeder
                 'nama' => 'Interview and evaluation, described as brief',
             ],
             'keluhan' => 'Hidung tersumbat',
+            'riwayat_dahulu' => 'Tidak ada riwayat penyakit kronis',
+            'riwayat_keluarga' => 'Tidak ada riwayat penyakit keluarga',
+            'informasi_lain' => 'Pasien pertama kali berobat',
+            'diagnosa_keperawatan' => [
+                ['kode' => 'D.0001', 'nama' => 'Bersihan Jalan Napas Tidak Efektif'],
+            ],
+            'obat_dipakai' => null,
         ],
     ];
 
@@ -511,6 +559,18 @@ class DrAlip2Seeder extends Seeder
                 'status_bayar' => '1',
                 'full' => true,
             ],
+            // Minggu lalu: riwayat kedua pasien ALIP00000005 untuk detail riwayat medis.
+            [
+                'pasien_id' => 'ALIP00000005',
+                'poli_id' => 'POAL2',
+                'datetime' => $lastWeek->copy()->setTime(10, 0),
+                'status_antri' => 2,
+                'antrian' => 1,
+                'group_antrian' => 'A',
+                'konfirmasi' => 1,
+                'status_bayar' => '1',
+                'full' => true,
+            ],
         ];
 
         foreach ($visits as $visit) {
@@ -621,6 +681,7 @@ class DrAlip2Seeder extends Seeder
 
         $this->seedPeriksa($medisId, $patient, $datetime);
         $this->seedAsesmen($medisId, $patient, $datetime);
+        $this->seedDiagnosaKeperawatan($medisId, $patient, $datetime);
         $this->seedDiagnosa($medisId, $patient, $datetime);
         $this->seedProsedur($medisId, $patient);
         $this->seedTindakan($medisId, $datetime);
@@ -682,6 +743,9 @@ class DrAlip2Seeder extends Seeder
     {
         $keluhan = $patient['keluhan'];
         $diagnosa = $patient['diagnosa']['nama'];
+        $riwayatDahulu = $patient['riwayat_dahulu'];
+        $riwayatKeluarga = $patient['riwayat_keluarga'];
+        $informasiLain = $patient['informasi_lain'];
 
         $this->upsert('rs.RS_PERIKSA', ['trx_id' => $medisId], [
             'pemeriksaan' => 'Pemeriksaan umum',
@@ -690,9 +754,9 @@ class DrAlip2Seeder extends Seeder
             'seq' => 1,
             'subyektif' => "Keluhan Utama: {$keluhan}\r\n"
                 ."Riwayat Penyakit Sekarang: {$keluhan}\r\n"
-                ."Riwayat Penyakit Dahulu: Disangkal\r\n"
-                ."Riwayat Penyakit Keluarga: Disangkal\r\n"
-                .'Informasi Lain: Disangkal',
+                ."Riwayat Penyakit Dahulu: {$riwayatDahulu}\r\n"
+                ."Riwayat Penyakit Keluarga: {$riwayatKeluarga}\r\n"
+                ."Informasi Lain: {$informasiLain}",
             'obyektif' => "Kepala: Normocephal\r\n"
                 ."Leher: Tidak ada pembesaran KGB\r\n"
                 ."Thorax: Simetris\r\n"
@@ -718,9 +782,9 @@ class DrAlip2Seeder extends Seeder
             'kesadaran' => 'Compos mentis',
             'keluhan_utama' => 'Keluhan Utama: '.$keluhan,
             'rps' => 'Riwayat Penyakit Sekarang: '.$keluhan,
-            'rpd' => 'Riwayat Penyakit Dahulu: Disangkal',
-            'rpk' => 'Riwayat Penyakit Keluarga: Disangkal',
-            'informasi_lain' => 'Informasi Lain: Disangkal',
+            'rpd' => 'Riwayat Penyakit Dahulu: '.$riwayatDahulu,
+            'rpk' => 'Riwayat Penyakit Keluarga: '.$riwayatKeluarga,
+            'informasi_lain' => 'Informasi Lain: '.$informasiLain,
             'pf_kepala' => 'Kepala: Normocephal',
             'pf_leher' => 'Leher: Tidak ada pembesaran KGB',
             'pf_thorax' => 'Thorax: Simetris',
@@ -737,8 +801,12 @@ class DrAlip2Seeder extends Seeder
 
     private function seedAsesmen(string $medisId, array $patient, Carbon $datetime): void
     {
+        $obatDipakai = trim((string) ($patient['obat_dipakai'] ?? ''));
+        $hasObatDipakai = $obatDipakai !== '';
+        $tindakanResikoJatuh = 'Edukasi pencegahan risiko jatuh, pastikan lingkungan aman, orientasikan pasien terhadap lingkungan';
+
         $this->upsert('rs.RS_ASS_RAWAT_JALAN', ['trx_id' => $medisId], [
-            'riwayat_pengobatan' => '0',
+            'riwayat_pengobatan' => $hasObatDipakai ? '1' : '0',
             'metode_nyeri' => null,
             'nilai_nyeri' => '0',
             'ket_nyeri' => 'Tidak nyeri',
@@ -782,8 +850,8 @@ class DrAlip2Seeder extends Seeder
             'ket_anamnesa' => '',
             'gangguan_jiwa' => 'tidak ada',
             'keluarga_gangguan_jiwa' => 'tidak ada',
-            'obat_dipakai' => '',
-            'tindakan_resiko_jatuh' => '',
+            'obat_dipakai' => $obatDipakai,
+            'tindakan_resiko_jatuh' => $tindakanResikoJatuh,
             'tambahan_spiritual' => '',
         ]);
 
@@ -821,6 +889,39 @@ class DrAlip2Seeder extends Seeder
             'modidate' => now(),
             'modiby' => self::USER_ID,
         ]);
+
+        if ($hasObatDipakai) {
+            $this->upsert('rs.RS_REKONSILIASI_OBAT_RAJAL', [
+                'trx_id' => $medisId,
+                'nama_obat' => $obatDipakai,
+            ], [
+                'dosis' => 'Sesuai resep dokter',
+                'penggunaan_terakhir' => 'Rutin',
+                'modidate' => now(),
+                'modiby' => self::USER_ID,
+            ]);
+        }
+    }
+
+    private function seedDiagnosaKeperawatan(string $medisId, array $patient, Carbon $datetime): void
+    {
+        foreach ($patient['diagnosa_keperawatan'] as $index => $diagnosa) {
+            $this->upsert('rs.RS_DATA_DIAGNOSA_KEPERAWATAN', [
+                'diagnosa_id' => $medisId,
+                'seq_no' => $index + 1,
+            ], [
+                'perawat_id' => self::USER_ID,
+                'diagnosa' => $diagnosa['nama'],
+                'note' => 'Diagnosa keperawatan testing UI',
+                'dt_diagnosa' => $datetime->copy()->addMinutes(15)->format('Y-m-d H:i:s'),
+                'modiby' => self::USER_ID,
+                'modidate' => now(),
+                'penyakit_id' => $diagnosa['kode'],
+                'nama_perawat' => 'dr. Alip Test, Sp.PD',
+                'created_id' => self::USER_ID,
+                'active' => 1,
+            ]);
+        }
     }
 
     private function seedDiagnosa(string $medisId, array $patient, Carbon $datetime): void

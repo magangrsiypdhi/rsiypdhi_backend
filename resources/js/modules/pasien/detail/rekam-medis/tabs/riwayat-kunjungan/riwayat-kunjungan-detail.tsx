@@ -131,6 +131,8 @@ export default function RenderRiwayatPasienDetail(
         detailKunjungan?: DetailKunjunganPayload | null;
     }>();
 
+    console.log(pageProps.detailKunjungan);
+
     const [cachedEntry, setCachedEntry] =
         useState<DetailKunjunganPayload | null>(() =>
             pageProps.detailKunjungan?.trx_id === props.trxId
