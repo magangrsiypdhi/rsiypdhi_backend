@@ -27,9 +27,20 @@ class InertiaPasienController extends Controller
     {
         $userAuth = $request->attributes->get('userAuth');
 
+        Log::info('c_pasien', ['user_auth' => $userAuth]);
+
+        $isDokter = collect($userAuth->groups ?? [])->contains(
+            fn (array $group): bool => strtolower((string) ($group['id'] ?? '')) === 'dokter'
+        );
+
         $tanggal = $request->query('tanggal') ?: Carbon::today()->format('Y-m-d');
-        $poliId = $request->query('poli_id') ?: ($userAuth->default_poli ?? $userAuth->poliklinik?->poli_id);
-        $drId = $request->query('dokter_id') ?: $userAuth->dokter->dr_id;
+        $poliId = (string) ($request->query('poli_id') ?: (
+            trim((string) ($userAuth->default_poli ?? ''))
+            ?: trim((string) ($userAuth->poliklinik?->poli_id ?? ''))
+        ));
+        $drId = $isDokter
+            ? (string) ($userAuth->dokter?->dr_id ?? '')
+            : (string) ($request->query('dokter_id') ?: '');
 
         $statusPeriksa = (string) $request->query('status_periksa');
         $search = $request->query('search') ? (string) $request->query('search') : null;
@@ -60,6 +71,7 @@ class InertiaPasienController extends Controller
 
             'dokters' => fn () => $this->pasienService->getPasienListDokter([
                 'tanggal' => $tanggal,
+                'dr_id' => $isDokter ? $drId : '',
             ])['data'],
 
             'selectedDokter' => fn () => $drId !== ''
