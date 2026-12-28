@@ -6,7 +6,7 @@ function DetailPasienPage() {
     const navigate = useNavigate()
 
     useEffect(() => {
-        navigate(`/dashboard/pasien/${pasien_id}/rekam_medis`)
+        navigate(`/dashboard/rawat_jalan/pasien/${pasien_id}/rekam_medis`)
     }, [])
 
     return null

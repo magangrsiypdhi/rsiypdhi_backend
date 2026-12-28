@@ -105,7 +105,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
             const requestPayload = mapAnamnesaPayload(value);
 
             router.post(
-                `/dashboard/pasien/${pasienId}/entry_pemeriksaan/anamnesa?trx_id=${encodeURIComponent(trxId)}`,
+                `/dashboard/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/anamnesa?trx_id=${encodeURIComponent(trxId)}`,
                 requestPayload,
                 {
                     preserveScroll: true,

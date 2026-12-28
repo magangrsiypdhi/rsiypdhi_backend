@@ -253,7 +253,7 @@ export default function AssesmentKeperawatan({
             if (!pasienId || !medisId) return;
 
             router.post(
-                `/dashboard/pasien/${pasienId}/asesmen_awal/keperawatan/resiko_tinggi`,
+                `/dashboard/rawat_jalan/pasien/${pasienId}/asesmen_awal/keperawatan/resiko_tinggi`,
                 {
                     medis_id: medisId,
                     resiko_tinggi: checked,
@@ -281,7 +281,7 @@ export default function AssesmentKeperawatan({
             }
 
             router.post(
-                `/dashboard/pasien/${pasienId}/asesmen_awal/keperawatan/obat`,
+                `/dashboard/rawat_jalan/pasien/${pasienId}/asesmen_awal/keperawatan/obat`,
                 {
                     medis_id: medisId,
                     nama_obat: namaObat.trim(),
@@ -322,7 +322,7 @@ export default function AssesmentKeperawatan({
             if (!pasienId || !medisId) return;
 
             router.post(
-                `/dashboard/pasien/${pasienId}/asesmen_awal/keperawatan/obat/delete`,
+                `/dashboard/rawat_jalan/pasien/${pasienId}/asesmen_awal/keperawatan/obat/delete`,
                 {
                     medis_id: medisId,
                     id_obat: idObat,
@@ -401,7 +401,7 @@ export default function AssesmentKeperawatan({
             const risikoCached = props.risikoJatuhGizi;
 
             router.post(
-                `/dashboard/pasien/${pasienId}/asesmen_awal/keperawatan`,
+                `/dashboard/rawat_jalan/pasien/${pasienId}/asesmen_awal/keperawatan`,
                 {
                     medis_id: medisId,
                     resiko_tinggi: resikoTinggi,

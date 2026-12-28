@@ -15,9 +15,14 @@ return [
     | the connection which will be utilized unless another connection
     | is explicitly specified when you execute a query / statement.
     |
+    | USE_EXTERNAL_DB=true  -> gunakan database eksternal (sqlsrv_b / DB_B_*)
+    | USE_EXTERNAL_DB=false -> gunakan database lokal mengikuti DB_CONNECTION
+    |
     */
 
-    'default' => env('DB_CONNECTION', 'sqlite'),
+    'default' => filter_var(env('USE_EXTERNAL_DB', false), FILTER_VALIDATE_BOOLEAN)
+        ? 'sqlsrv_b'
+        : env('DB_CONNECTION', 'sqlsrv'),
 
     /*
     |--------------------------------------------------------------------------
@@ -123,18 +128,23 @@ return [
         ],
 
         'sqlsrv_b' => [
-    'driver' => 'sqlsrv',
-    'host' => env('DB_B_HOST', 'localhost'),
-    'port' => env('DB_B_PORT', '1433'),
-    'database' => env('DB_B_DATABASE'),
-    'username' => env('DB_B_USERNAME'),
-    'password' => env('DB_B_PASSWORD'),
-    'charset' => 'utf8',
-    'prefix' => '',
-    'prefix_indexes' => true,
-    'encrypt' => env('DB_B_ENCRYPT', 'yes'),
-    'trust_server_certificate' => env('DB_B_TRUST_SERVER_CERTIFICATE', 'false'),
-],
+            'driver' => 'sqlsrv',
+            'host' => env('DB_B_HOST', 'localhost'),
+            'port' => env('DB_B_PORT', '1433'),
+            'database' => env('DB_B_DATABASE'),
+            'username' => env('DB_B_USERNAME'),
+            'password' => env('DB_B_PASSWORD'),
+            'charset' => env('DB_B_CHARSET', 'utf8'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'encrypt' => env('DB_B_ENCRYPT', 'yes'),
+            'trust_server_certificate' => env('DB_B_TRUST_SERVER_CERTIFICATE', 'false'),
+            'options' => extension_loaded('pdo_sqlsrv') ? [
+                PDO::ATTR_CASE => PDO::CASE_LOWER,
+                PDO::ATTR_STRINGIFY_FETCHES => false,
+                PDO::SQLSRV_ATTR_FETCHES_NUMERIC_TYPE => true,
+            ] : [],
+        ],
 
     ],
 

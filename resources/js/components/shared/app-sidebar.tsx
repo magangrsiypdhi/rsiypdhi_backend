@@ -1,6 +1,8 @@
 import { usePage } from '@inertiajs/react'
 import {
+    ActivityIcon,
     ChartBarIcon,
+    ClipboardCheckIcon,
     ClipboardListIcon,
     FileTextIcon,
     FlaskConicalIcon,
@@ -48,6 +50,9 @@ const iconByMenuImage: Record<string, LucideIcon> = {
     laboratory: FlaskConicalIcon,
     settings: Settings2Icon,
     report: ChartBarIcon,
+    assessment: ClipboardCheckIcon,
+    vitals: ActivityIcon,
+    surat: FileTextIcon,
 }
 
 function getMenuIcon(menu: DashboardRsMenu): LucideIcon {
@@ -74,23 +79,48 @@ function normalizeUrl(url: string | null | undefined): string | undefined {
     return url
 }
 
+/**
+ * Menu urls may contain dynamic segments (e.g. `/dashboard/rawat_jalan/pasien/:p/rekam_medis`).
+ * Those are matched as patterns so the menu still highlights on the real page.
+ */
+function matchesMenuUrl(url: string, pathname: string): boolean {
+    if (url === '/') {
+        return pathname === '/'
+    }
+
+    if (url.includes(':')) {
+        const pattern = url
+            .split('/')
+            .map((segment) => (segment.startsWith(':') ? '[^/]+' : segment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+            .join('/')
+
+        return new RegExp(`^${pattern}(/.*)?$`).test(pathname)
+    }
+
+    return pathname === url || pathname.startsWith(`${url}/`)
+}
+
+/**
+ * Only the menu whose own url matches the current pathname is active.
+ * Parents must not inherit the active state from their children, otherwise the
+ * active background stacks up along the whole branch.
+ */
 function isMenuActive(menu: DashboardRsMenu, pathname: string): boolean {
     const url = normalizeUrl(menu.menu_url)
 
-    if (url && (url === '/' ? pathname === '/' : pathname === url || pathname.startsWith(`${url}/`))) {
-        return true
-    }
-
-    return menu.children.some((child) => isMenuActive(child, pathname))
+    return !!url && matchesMenuUrl(url, pathname)
 }
 
 function mapMenuToNavItem(menu: DashboardRsMenu, pathname: string): NavItem {
     const Icon = getMenuIcon(menu)
+    const url = normalizeUrl(menu.menu_url)
 
     return {
         id: menu.menu_id,
         title: menu.menu_name,
-        url: normalizeUrl(menu.menu_url),
+        // A url with dynamic segments cannot be visited directly: render it as a
+        // plain (non-link) button that still highlights for the current page.
+        url: url?.includes(':') ? undefined : url,
         icon: <Icon className="size-4 text-sidebar-foreground" />,
         isActive: isMenuActive(menu, pathname),
         items: menu.children.length > 0 ? menu.children.map((child) => mapMenuToNavItem(child, pathname)) : undefined,
