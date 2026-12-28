@@ -59,7 +59,7 @@ export function DokterFilter({ filters }: DokterFilterProps) {
 
     function handleTanggalChange(date: string) {
         router.get(
-            "/dashboard/pasien/list",
+            "/dashboard/rawat_jalan/pasien/list",
             {
                 tanggal: date,
                 dokter_id: filters.dokter_id,
@@ -80,7 +80,7 @@ export function DokterFilter({ filters }: DokterFilterProps) {
 
     function handlePoliChange(selectedPoli: PoliOption | null) {
         router.get(
-            "/dashboard/pasien/list",
+            "/dashboard/rawat_jalan/pasien/list",
             {
                 tanggal: filters.tanggal,
                 dokter_id: filters.dokter_id,
@@ -108,7 +108,8 @@ export function DokterFilter({ filters }: DokterFilterProps) {
                     Anda login sebagai Dokter
                 </p>
                 <p className="text-xs text-muted-foreground">
-                    Pilih tanggal dan poli untuk menampilkan daftar pasien.
+                    Anda bisa memilih tanggal dan poli untuk menampilkan daftar
+                    pasien.
                 </p>
             </div>
 

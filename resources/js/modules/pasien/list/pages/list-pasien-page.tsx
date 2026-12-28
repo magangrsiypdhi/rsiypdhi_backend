@@ -1,6 +1,7 @@
 import { usePage } from "@inertiajs/react";
 import { format, parseISO } from "date-fns";
 import { id as idLocale } from "date-fns/locale";
+import { ClipboardListIcon } from "lucide-react";
 import type { Dokter, UserAuth } from "~/lib/types";
 import type { Pasien } from "../components/tables/types";
 import { DataTable } from "../components/tables/table";
@@ -47,6 +48,7 @@ function formatTanggalKunjungan(tanggal?: string): string {
 
 function ListPasienPage() {
     const { props } = usePage<PasienListPageProps>();
+
     const userAuth = props.auth.user;
     const { filters, patients, selectedDokter, selectedPoliName } = props;
     const isPerawat = userAuth.groups
@@ -85,6 +87,19 @@ function ListPasienPage() {
                             />
                             <DataTable patients={patients} filters={filters} />
                         </>
+                    )}
+
+                    {!filters.dokter_id && !filters.poli_id && (
+                        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-6 py-12 text-center">
+                            <ClipboardListIcon className="size-8 text-muted-foreground" />
+                            <p className="text-sm font-medium text-foreground">
+                                Belum ada pasien untuk ditampilkan
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                                Pilih tanggal dan dokter terlebih dahulu pada
+                                filter di atas.
+                            </p>
+                        </div>
                     )}
                 </>
             )}

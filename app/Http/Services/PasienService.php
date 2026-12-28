@@ -7,7 +7,6 @@ namespace App\Http\Services;
 use App\Http\Helpers\PasienHelper;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use InvalidArgumentException;
 
 class PasienService
 {
@@ -36,17 +35,29 @@ class PasienService
 
     public function getPasienList(array $params): array
     {
-        if (empty($params['tanggal']) || empty($params['poli_id']) || empty($params['dr_id'])) {
-            throw new InvalidArgumentException('Parameter tanggal, poli_id, dan dr_id wajib diisi.');
-        }
+        Log::info('pasien_service', ['params' => $params]);
 
         $status = (string) ($params['statusPeriksa'] ?? 'belum');
-        $tanggal = (string) $params['tanggal'];
-        $poliId = (string) $params['poli_id'];
-        $drId = (string) $params['dr_id'];
+        $tanggal = (string) ($params['tanggal'] ?? '');
+        $poliId = (string) ($params['poli_id'] ?? '');
+        $drId = (string) ($params['dr_id'] ?? '');
         $search = isset($params['search']) && $params['search'] !== '' ? (string) $params['search'] : null;
         $page = (int) ($params['page'] ?? 1);
         $perPage = (int) ($params['per_page'] ?? 10);
+
+        // Filter belum lengkap (perawat belum memilih tanggal/dokter/poli):
+        // kembalikan daftar kosong agar halaman tetap terbuka dengan filter pemilihannya.
+        if ($tanggal === '' || $poliId === '' || $drId === '') {
+            return [
+                'data' => collect(),
+                'meta' => [
+                    'total' => 0,
+                    'page' => $page,
+                    'per_page' => $perPage,
+                    'last_page' => 1,
+                ],
+            ];
+        }
 
         // 1. Cek aturan poli tanpa check-in
         $paramTanpaCheckIn = (string) (DB::table('rs.RS_PARAM')

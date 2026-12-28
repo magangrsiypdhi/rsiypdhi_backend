@@ -82,7 +82,7 @@ function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
             const requestPayload = mapVitalSignPayload(value);
 
             router.post(
-                `/dashboard/pasien/${pasienId}/entry_pemeriksaan/vital_sign?trx_id=${encodeURIComponent(trxId)}`,
+                `/dashboard/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/vital_sign?trx_id=${encodeURIComponent(trxId)}`,
                 requestPayload,
                 {
                     preserveScroll: true,

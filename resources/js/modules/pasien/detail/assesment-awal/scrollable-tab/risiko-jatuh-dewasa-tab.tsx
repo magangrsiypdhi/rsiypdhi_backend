@@ -943,7 +943,7 @@ export function RisikoJatuhDewasaSection({
             if (!pasienId || !medisId) return
 
             router.post(
-                `/dashboard/pasien/${pasienId}/asesmen_awal/keperawatan/resiko_tinggi`,
+                `/dashboard/rawat_jalan/pasien/${pasienId}/asesmen_awal/keperawatan/resiko_tinggi`,
                 {
                     medis_id: medisId,
                     resiko_tinggi: checked,

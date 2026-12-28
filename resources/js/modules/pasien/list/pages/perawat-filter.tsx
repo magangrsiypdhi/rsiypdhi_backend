@@ -51,14 +51,12 @@ export function PerawatFilter({ filters }: PerawatFilterProps) {
         // _FILTER DOKTER YANG TIDAK MEMILIKI POLI_ID
         .filter((option) => option.poliId !== "");
 
-    console.log(options);
-
     const selectedOption =
         options.find((item) => item.dokterId === filters.dokter_id) ?? null;
 
     function handleTanggalChange(date: string) {
         router.get(
-            "/dashboard/pasien/list",
+            "/dashboard/rawat_jalan/pasien/list",
             {
                 tanggal: date,
                 status_periksa: filters.status_periksa,
@@ -77,10 +75,8 @@ export function PerawatFilter({ filters }: PerawatFilterProps) {
     }
 
     function handleDokterChange(selectedDokter: DokterOption | null) {
-        console.log({ selectedDokter });
-
         router.get(
-            "/dashboard/pasien/list",
+            "/dashboard/rawat_jalan/pasien/list",
             {
                 tanggal: filters.tanggal,
                 dokter_id: selectedDokter?.dokterId ?? "",
