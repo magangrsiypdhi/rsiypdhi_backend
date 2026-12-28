@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\DB;
 
 class EntryPemeriksaanHelper
 {
+    private const DEFAULT_SASARAN_MEDIS_TEMPLATE = 'Gejala dan keluhan %s membaik.';
+
     public function __construct() {}
 
     public function formatAnamnesaField(
@@ -115,7 +117,7 @@ class EntryPemeriksaanHelper
             }
         }
 
-        return 'Gejala dan keluhan '.$namaMasalah.' membaik.';
+        return sprintf(self::DEFAULT_SASARAN_MEDIS_TEMPLATE, $namaMasalah);
     }
 
     public function syncRingkasanMasalahMedis(string $trxId): void

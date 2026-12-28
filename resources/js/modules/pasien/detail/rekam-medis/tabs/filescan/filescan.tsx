@@ -15,7 +15,7 @@ export default function FileScan() {
                             <span>Berkas Scan Rekam Medis</span>
                         </CardTitle>
                         <CardAction className="flex items-center gap-1.5">
-                            <Badge variant="outline" className="font-mono text-[11px] text-emerald-700">
+                            <Badge variant="outline" className="font-mono text-[11px] text-primary">
                                 RM: {berkasScanData.noRm}
                             </Badge>
                             <Badge variant="outline" className="font-mono text-[11px]">
@@ -31,7 +31,7 @@ export default function FileScan() {
                                 className="min-w-0 gap-1.5 rounded-md bg-muted/50 p-3 leading-relaxed shadow-none"
                             >
                                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                                    <span className="font-mono text-[11px] font-medium text-emerald-700">
+                                    <span className="font-mono text-[11px] font-medium text-primary">
                                         {item.tanggal}
                                     </span>
                                 </CardHeader>

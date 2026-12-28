@@ -11,6 +11,8 @@ use InvalidArgumentException;
 
 class PasienService
 {
+    private const RIWAYAT_KUNJUNGAN_YEARS = 10;
+
     public function __construct(
         private readonly PasienHelper $pasienhelper
     ) {}
@@ -18,10 +20,14 @@ class PasienService
     public function getPasienListDokter(array $params)
     {
         $tanggal = (string) $params['tanggal'];
+        $drId = trim((string) ($params['dr_id'] ?? ''));
+
         $query = DB::table('rs.RS_PASIEN_MEDIS AS A')
-            ->select(['B.DR_ID', 'B.POLI_ID', 'B.NAME', 'B.MODIBY', 'B.MODIDATE'])
+            ->select(['B.DR_ID', 'A.POLI_ID', 'B.NAME', 'B.MODIBY', 'B.MODIDATE', 'C.NAME AS POLI_NAME'])
             ->join('rs.RS_DOKTER AS B', 'A.DR_ID', '=', 'B.DR_ID')
-            ->whereDate('A.DATETIME_MEDIS', $tanggal)
+            ->leftJoin('rs.RS_POLIKLINIK AS C', 'C.POLI_ID', '=', 'A.POLI_ID')
+            ->whereRaw('CAST(A.DATETIME_MEDIS AS DATE) = ?', [$tanggal])
+            ->when($drId !== '', fn ($query) => $query->where('B.DR_ID', $drId))
             ->distinct()
             ->get();
 
@@ -102,7 +108,7 @@ class PasienService
             ->when($params['dr_id'] !== '', function ($query) use ($params) {
                 $query->where('C.DR_ID', $params['dr_id']);
             })
-            ->whereRaw('YEAR(A.DATETIME_MEDIS) > (YEAR(GETDATE()) - 10)');
+            ->whereRaw('YEAR(A.DATETIME_MEDIS) > (YEAR(GETDATE()) - ?)', [self::RIWAYAT_KUNJUNGAN_YEARS]);
 
         // UN-USED TABLE NOT EXIST
         $queryRI = DB::table('rs.RS_PASIEN_OPNAME AS B')
@@ -119,7 +125,7 @@ class PasienService
             ->where(function ($query) use ($params) {
                 $query->where('B.PASIEN_ID', $params['pasien_id'])
                     ->where('B.DR_In', $params['dr_id'])
-                    ->whereRaw('YEAR(B.DATETIME_IN) > (YEAR(GETDATE()) - 10)');
+                    ->whereRaw('YEAR(B.DATETIME_IN) > (YEAR(GETDATE()) - ?)', [self::RIWAYAT_KUNJUNGAN_YEARS]);
             });
 
         $queryRJBelumBayar = DB::table('rs.RS_PASIEN_MEDIS AS A')
@@ -140,7 +146,7 @@ class PasienService
             ->when($params['dr_id'] !== '', function ($query) use ($params) {
                 $query->where('C.DR_ID', $params['dr_id']);
             })
-            ->whereRaw('YEAR(A.DATETIME_MEDIS) > (YEAR(GETDATE()) - 10)');
+            ->whereRaw('YEAR(A.DATETIME_MEDIS) > (YEAR(GETDATE()) - ?)', [self::RIWAYAT_KUNJUNGAN_YEARS]);
 
         $page = max(1, (int) ($params['page'] ?? 1));
         $perPage = max(1, (int) ($params['per_page'] ?? 10));

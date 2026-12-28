@@ -111,7 +111,7 @@ function MenuTreeNode({ menu, depth = 0 }: { menu: DashboardRsMenu; depth?: numb
     const isActive = status === '1' || status?.toLowerCase() === 'aktif'
 
     return (
-        <div className={cn(depth > 0 && 'ml-3 border-l border-emerald-600/20 pl-2')}>
+        <div className={cn(depth > 0 && 'ml-3 border-l border-primary/20 pl-2')}>
             <button
                 type="button"
                 onClick={() => hasChildren && setExpanded((prev) => !prev)}
@@ -124,7 +124,7 @@ function MenuTreeNode({ menu, depth = 0 }: { menu: DashboardRsMenu; depth?: numb
                 <span className="flex min-w-0 items-center gap-1.5">
                     <ChevronRight
                         className={cn(
-                            'size-3 shrink-0 text-emerald-700 transition-transform',
+                            'size-3 shrink-0 text-primary transition-transform',
                             expanded && 'rotate-90',
                             !hasChildren && 'invisible',
                         )}
@@ -143,7 +143,7 @@ function MenuTreeNode({ menu, depth = 0 }: { menu: DashboardRsMenu; depth?: numb
                             className={cn(
                                 'rounded-full px-1.5 py-0.5 text-[10px] font-medium',
                                 isActive
-                                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                                    ? 'bg-primary/15 text-primary dark:text-primary'
                                     : 'bg-muted text-muted-foreground',
                             )}
                         >
@@ -240,7 +240,7 @@ export default function CurrentUserDebug() {
                                 value={routeQuery}
                                 onChange={(e) => setRouteQuery(e.target.value)}
                                 placeholder="Cari path, nama halaman, atau file..."
-                                className="h-8 w-full rounded-lg border bg-background pr-2.5 pl-8 text-xs outline-none focus:border-emerald-600"
+                                className="h-8 w-full rounded-lg border bg-background pr-2.5 pl-8 text-xs outline-none focus:border-primary"
                             />
                         </div>
                         <div className="flex items-center gap-1.5 rounded-lg border bg-muted/40 px-2">
@@ -270,7 +270,7 @@ export default function CurrentUserDebug() {
                                         className={cn(
                                             'flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 transition-colors',
                                             isCurrent
-                                                ? 'border-emerald-600/40 bg-emerald-500/10'
+                                                ? 'border-primary/40 bg-primary/10'
                                                 : 'border-border/70 bg-card/60 hover:bg-muted/40',
                                         )}
                                     >
@@ -279,11 +279,11 @@ export default function CurrentUserDebug() {
                                                 <span className="font-mono text-[11px] font-semibold text-foreground">
                                                     {item.path}
                                                 </span>
-                                                <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                                                <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
                                                     {item.group}
                                                 </span>
                                                 {isCurrent && (
-                                                    <span className="rounded-full bg-emerald-600/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700">
+                                                    <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-medium text-primary">
                                                         aktif
                                                     </span>
                                                 )}
@@ -302,7 +302,7 @@ export default function CurrentUserDebug() {
                                                 className="rounded-md border bg-background p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
                                             >
                                                 {isCopied ? (
-                                                    <Check className="size-3.5 text-emerald-600" />
+                                                    <Check className="size-3.5 text-primary" />
                                                 ) : (
                                                     <Copy className="size-3.5" />
                                                 )}
@@ -410,18 +410,18 @@ export default function CurrentUserDebug() {
                     aria-hidden={open}
                     tabIndex={open ? -1 : 0}
                     className={cn(
-                        'flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-emerald-600/30 bg-background/90 px-2 pr-2.5 text-[11px] shadow-md shadow-emerald-950/10 backdrop-blur-md',
-                        'hover:border-emerald-600/60 hover:bg-emerald-500/5',
+                        'flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-primary/30 bg-background/90 px-2 pr-2.5 text-[11px] shadow-md shadow-primary/10 backdrop-blur-md',
+                        'hover:border-primary/60 hover:bg-primary/5',
                         FADE_TRANSITION,
                         open ? 'invisible scale-90 opacity-0' : 'visible scale-100 opacity-100',
                     )}
                 >
-                    <span className="relative flex size-4.5 shrink-0 items-center justify-center rounded-full border border-emerald-600/20 bg-white">
+                    <span className="relative flex size-4.5 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-background">
                         <img src={LOGO_SRC} alt="" className="size-3.5 object-contain" />
                         <span
                             className={cn(
                                 'absolute -right-0.5 -bottom-0.5 size-1.5 rounded-full ring-1 ring-background',
-                                user ? 'bg-emerald-500' : 'bg-amber-400',
+                                user ? 'bg-primary' : 'bg-warning',
                             )}
                         />
                     </span>
@@ -439,14 +439,14 @@ export default function CurrentUserDebug() {
                     aria-hidden={!open}
                     className={cn(
                         'absolute bottom-0 left-1/2 flex h-[min(82svh,640px)] w-[min(95vw,920px)] -translate-x-1/2 origin-bottom flex-col overflow-hidden',
-                        'rounded-2xl bg-background shadow-2xl shadow-emerald-950/20',
+                        'rounded-lg bg-background shadow-2xl shadow-primary/10',
                         FADE_TRANSITION,
                         open
                             ? 'visible translate-y-0 scale-100 opacity-100'
                             : 'invisible translate-y-3 scale-95 opacity-0',
                     )}
                 >
-                    <header className="flex items-center gap-3 bg-primary px-4 py-3 text-white">
+                    <header className="flex items-center gap-3 bg-primary px-4 py-3 text-primary-foreground">
                         <img
                             src={LOGO_SRC}
                             alt="Logo RSIY PDHI"
@@ -455,11 +455,11 @@ export default function CurrentUserDebug() {
                         <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
                                 <p className="truncate text-sm font-semibold">{user?.user_name ?? 'Tidak ada user'}</p>
-                                <span className="hidden truncate rounded bg-white/15 px-1.5 py-0.5 font-mono text-[10px] text-emerald-50 sm:inline">
+                                <span className="hidden truncate rounded-md bg-primary-foreground/15 px-1.5 py-0.5 font-mono text-[10px] text-primary-foreground sm:inline">
                                     {pathname}
                                 </span>
                             </div>
-                            <p className="truncate text-[11px] text-emerald-100">
+                            <p className="truncate text-[11px] text-primary">
                                 {user?.username ? `@${user.username}` : 'Current user debug'}
                             </p>
                         </div>
@@ -467,7 +467,7 @@ export default function CurrentUserDebug() {
                             type="button"
                             onClick={() => setOpen(false)}
                             aria-label="Tutup panel"
-                            className="cursor-pointer rounded-lg p-1.5 transition-colors hover:bg-white/15"
+                            className="cursor-pointer rounded-lg p-1.5 transition-colors hover:bg-primary-foreground/15"
                         >
                             <X className="size-4" />
                         </button>
@@ -483,7 +483,7 @@ export default function CurrentUserDebug() {
                                 className={cn(
                                     'flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium transition-colors',
                                     section === id
-                                        ? 'bg-primary text-white shadow-xs'
+                                        ? 'bg-primary text-primary-foreground shadow-xs'
                                         : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                                 )}
                             >

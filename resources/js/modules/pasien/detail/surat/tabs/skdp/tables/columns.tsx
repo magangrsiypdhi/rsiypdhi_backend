@@ -46,7 +46,7 @@ export function createSkdpColumns({
                 return (
                     <div className="flex flex-col items-start gap-1 whitespace-nowrap">
                         <span className="font-mono text-xs font-semibold text-foreground">{info.getValue()}</span>
-                        <span className="inline-flex items-center rounded border border-emerald-200/90 bg-emerald-50 px-1.5 py-0.5 text-[10px] leading-none font-semibold text-emerald-700">
+                        <span className="inline-flex items-center rounded-md border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[10px] leading-none font-semibold text-primary">
                             {kodeSk}
                         </span>
                     </div>
@@ -58,7 +58,7 @@ export function createSkdpColumns({
             header: 'Klinik',
             cell: (info) => (
                 <div className="flex w-48 max-w-48 min-w-0 flex-col gap-0.5 whitespace-normal break-words">
-                    <span className="text-xs font-semibold tracking-tight text-blue-700 uppercase">
+                    <span className="text-xs font-semibold tracking-tight text-info uppercase">
                         {info.getValue()}
                     </span>
                     <span className="text-xs text-muted-foreground">{info.row.original.dokter}</span>
@@ -109,17 +109,17 @@ export function createSkdpColumns({
                             <span
                                 className={
                                     isTerkirim
-                                        ? 'inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700'
-                                        : 'inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700'
+                                        ? 'inline-flex items-center gap-1 rounded-md border border-primary/25 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary'
+                                        : 'inline-flex items-center gap-1 rounded-md border border-warning/25 bg-warning/10 px-2 py-0.5 text-[11px] font-medium text-warning'
                                 }
                             >
                                 {isTerkirim && <Check className="size-3 shrink-0" />}
                                 <span>{item.statusBpjs}</span>
                             </span>
 
-                            <div className="w-36 rounded-md border border-emerald-200/80 bg-emerald-50/40 px-2 py-1 text-center font-mono text-[10px] leading-tight text-emerald-800">
+                            <div className="w-36 rounded-md border border-primary/25 bg-primary/10 px-2 py-1 text-center font-mono text-[10px] leading-tight text-primary">
                                 <p className="font-medium break-all">{item.noSep}</p>
-                                <p className="mt-0.5 text-emerald-700/80">{item.tanggalSep}</p>
+                                <p className="mt-0.5 text-primary/80">{item.tanggalSep}</p>
                             </div>
                         </div>
 
@@ -129,7 +129,7 @@ export function createSkdpColumns({
                                 size="icon-xs"
                                 onClick={() => onCetak?.(item)}
                                 aria-label={`Cetak SKDP ${item.noSurat}`}
-                                className="size-6 bg-sky-500 text-white hover:bg-sky-600"
+                                className="size-6 bg-info text-info-foreground hover:bg-info/90"
                             >
                                 <Printer className="size-3.5" />
                             </Button>
@@ -138,7 +138,7 @@ export function createSkdpColumns({
                                 size="icon-xs"
                                 onClick={() => onHapus?.(item)}
                                 aria-label={`Hapus SKDP ${item.noSurat}`}
-                                className="size-6 bg-rose-500 text-white hover:bg-rose-600"
+                                className="size-6 bg-destructive text-destructive-foreground hover:bg-destructive/90"
                             >
                                 <Trash2 className="size-3.5" />
                             </Button>

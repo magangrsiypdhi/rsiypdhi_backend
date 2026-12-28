@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { router, usePage } from '@inertiajs/react'
 import { Activity, ShieldAlert, Stethoscope } from 'lucide-react'
 import {
     useCallback,
@@ -26,7 +26,6 @@ import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
 import { Separator } from '~/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs'
-import { api } from '~/lib/axios'
 import { flaccGroups, nipsGroups, wongBakerOptions } from './consts'
 import { PengkajianNutrisiResikoJatuhHdModal } from './pengkajian-nutrisi-resiko-jatuh-hd'
 import { PeresepanHdModal } from './peresepan-hd'
@@ -224,7 +223,7 @@ function NyeriDanEdukasiFields({ nyeriEdukasi, setNyeriEdukasi }: NyeriDanEdukas
                     <span className="text-xs font-medium text-foreground">Keluhan nyeri</span>
                     <Badge
                         variant="outline"
-                        className="rounded-md px-2 py-0.5 text-[11px] font-medium text-emerald-700"
+                        className="rounded-md px-2 py-0.5 text-[11px] font-medium text-primary"
                     >
                         Skor {nyeriEdukasi.skorNyeri}
                     </Badge>
@@ -261,7 +260,7 @@ function NyeriDanEdukasiFields({ nyeriEdukasi, setNyeriEdukasi }: NyeriDanEdukas
 
                             <Badge
                                 variant="outline"
-                                className="shrink-0 rounded-md px-2.5 py-0.5 text-[11px] font-medium text-amber-700"
+                                className="shrink-0 rounded-md px-2.5 py-0.5 text-[11px] font-medium text-warning"
                             >
                                 Skor {computedNyeri.score} · {computedNyeri.statusText}
                             </Badge>
@@ -317,7 +316,7 @@ function NyeriDanEdukasiFields({ nyeriEdukasi, setNyeriEdukasi }: NyeriDanEdukas
                                             }
                                             className={`cursor-pointer rounded-md border px-2.5 py-2 text-center text-xs font-medium transition-colors ${
                                                 nyeriEdukasi.wongBakerScore === item.score
-                                                    ? 'border-emerald-700 bg-emerald-700 text-white'
+                                                    ? 'border-primary bg-primary text-primary-foreground'
                                                     : 'text-foreground hover:bg-muted/50'
                                             }`}
                                         >
@@ -346,7 +345,7 @@ function NyeriDanEdukasiFields({ nyeriEdukasi, setNyeriEdukasi }: NyeriDanEdukas
                                                         }
                                                         className={`w-full cursor-pointer rounded-md border px-2.5 py-1.5 text-left text-xs transition-colors ${
                                                             nyeriEdukasi.flacc[group.key] === opt.value
-                                                                ? 'border-emerald-700 bg-emerald-700 text-white'
+                                                                ? 'border-primary bg-primary text-primary-foreground'
                                                                 : 'text-foreground hover:bg-muted/50'
                                                         }`}
                                                     >
@@ -378,7 +377,7 @@ function NyeriDanEdukasiFields({ nyeriEdukasi, setNyeriEdukasi }: NyeriDanEdukas
                                                         }
                                                         className={`cursor-pointer rounded-md border px-2.5 py-1.5 text-left text-xs transition-colors ${
                                                             nyeriEdukasi.nips[group.key] === opt.value
-                                                                ? 'border-emerald-700 bg-emerald-700 text-white'
+                                                                ? 'border-primary bg-primary text-primary-foreground'
                                                                 : 'text-foreground hover:bg-muted/50'
                                                         }`}
                                                     >
@@ -406,7 +405,7 @@ function NyeriDanEdukasiFields({ nyeriEdukasi, setNyeriEdukasi }: NyeriDanEdukas
                                 type="button"
                                 size="xs"
                                 onClick={handleTerapkanSkor}
-                                className="h-7 bg-emerald-700 px-3 text-xs text-white hover:bg-emerald-800"
+                                className="h-7 bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
                             >
                                 Terapkan Skor
                             </Button>
@@ -524,10 +523,10 @@ function RenderRisikoJatuh({
 
     const giziRiskBadgeClass =
         hasilSkriningGizi.riskLevel === 'high'
-            ? 'text-red-700'
+            ? 'text-destructive'
             : hasilSkriningGizi.riskLevel === 'medium'
-              ? 'text-amber-700'
-              : 'text-emerald-700'
+              ? 'text-warning'
+              : 'text-primary'
 
     const giziRiskLabel =
         hasilSkriningGizi.riskLevel === 'high'
@@ -585,7 +584,7 @@ function RenderRisikoJatuh({
                                 <DialogTrigger>
                                     <Button
                                         type="button"
-                                        className="h-8 w-full rounded-lg bg-emerald-700 px-3 text-xs font-medium text-white hover:bg-emerald-800"
+                                        className="h-8 w-full rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90"
                                     >
                                         Pengkajian Nutrisi dan Risiko Jatuh HD
                                     </Button>
@@ -597,7 +596,7 @@ function RenderRisikoJatuh({
                                 <DialogTrigger>
                                     <Button
                                         type="button"
-                                        className="h-8 w-full rounded-lg bg-emerald-700 px-3 text-xs font-medium text-white hover:bg-emerald-800"
+                                        className="h-8 w-full rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90"
                                     >
                                         Peresepan HD
                                     </Button>
@@ -621,10 +620,10 @@ function RenderRisikoJatuh({
                             variant="outline"
                             className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium ${
                                 risikoJatuh.humptyDumptyScore === ''
-                                    ? 'text-amber-700'
+                                    ? 'text-warning'
                                     : risikoJatuh.humptyDumptyScore === '>=12'
-                                      ? 'text-red-700'
-                                      : 'text-emerald-700'
+                                      ? 'text-destructive'
+                                      : 'text-primary'
                             }`}
                         >
                             {risikoJatuh.humptyDumptyScore === ''
@@ -646,7 +645,7 @@ function RenderRisikoJatuh({
                                         onClick={() => handleHumptyDumptyScoreChange('>=12')}
                                         className={`h-8 justify-start rounded-lg px-3 text-xs font-medium ${
                                             risikoJatuh.humptyDumptyScore === '>=12'
-                                                ? 'border-red-600 font-semibold text-red-700'
+                                                ? 'border-destructive font-semibold text-destructive'
                                                 : 'text-foreground'
                                         }`}
                                     >
@@ -658,7 +657,7 @@ function RenderRisikoJatuh({
                                         onClick={() => handleHumptyDumptyScoreChange('<12')}
                                         className={`h-8 justify-start rounded-lg px-3 text-xs font-medium ${
                                             risikoJatuh.humptyDumptyScore === '<12'
-                                                ? 'border-green-700 font-medium text-green-800'
+                                                ? 'border-primary font-medium text-primary'
                                                 : 'text-foreground'
                                         }`}
                                     >
@@ -698,7 +697,7 @@ function RenderRisikoJatuh({
                         <Badge
                             variant="outline"
                             className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium ${
-                                isBerisikoJatuh ? 'text-red-700' : 'text-emerald-700'
+                                isBerisikoJatuh ? 'text-destructive' : 'text-primary'
                             }`}
                         >
                             {isBerisikoJatuh ? 'Berisiko' : 'Tidak Berisiko'}
@@ -751,7 +750,7 @@ function RenderRisikoJatuh({
 
                     <Badge
                         variant="outline"
-                        className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium text-emerald-700"
+                        className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium text-primary"
                     >
                         Skor: {skorGizi}
                     </Badge>
@@ -804,7 +803,7 @@ function RenderRisikoJatuh({
                                     }}
                                     className="cursor-pointer"
                                 />
-                                <Label htmlFor="gizi-khusus" className="cursor-pointer text-xs font-normal text-red-600">
+                                <Label htmlFor="gizi-khusus" className="cursor-pointer text-xs font-normal text-destructive">
                                     Pasien Kondisi Khusus
                                 </Label>
                             </div>
@@ -841,7 +840,9 @@ export function RisikoJatuhDewasaSection({
     resikoTinggi,
     onKondisiKhususChange,
 }: RisikoJatuhDewasaSectionProps) {
-    const queryClient = useQueryClient()
+    const { props } = usePage<{ risikoJatuhGizi?: RisikoJatuhGiziResponse | null }>()
+    const data = props.risikoJatuhGizi
+    const [isSavingResikoTinggi, setIsSavingResikoTinggi] = useState(false)
 
     const [skriningGizi, setSkriningGizi] = useState<SkriningGiziState>(INITIAL_SKRINING_GIZI)
     const [nyeriEdukasi, setNyeriEdukasi] = useState<NyeriEdukasiState>(INITIAL_NYERI_EDUKASI)
@@ -854,21 +855,6 @@ export function RisikoJatuhDewasaSection({
             )
         }
     }, [resikoTinggi])
-
-    const { data } = useQuery({
-        queryKey: ['risiko-jatuh-gizi', pasienId, medisId],
-        enabled: Boolean(pasienId && medisId),
-        staleTime: 60_000,
-        refetchOnWindowFocus: false,
-        queryFn: async ({ signal }) => {
-            const response = await api.get<RisikoJatuhGiziResponse>(
-                `/api/rawat_jalan/pasien/${pasienId}/asesmen_awal/risiko_jatuh_gizi`,
-                { params: { medis_id: medisId }, signal },
-            )
-
-            return response.data
-        },
-    })
 
     useEffect(() => {
         if (!data) return
@@ -951,20 +937,27 @@ export function RisikoJatuhDewasaSection({
         if (hd) setAsesmenHd(hd)
     }, [data, setRisikoJatuh])
 
-    const saveResikoTinggiMutation = useMutation({
-        mutationFn: async (checked: boolean) => {
+    const saveResikoTinggiMutation = {
+        isPending: isSavingResikoTinggi,
+        mutate: (checked: boolean) => {
             if (!pasienId || !medisId) return
 
-            await api.post(`/api/rawat_jalan/pasien/${pasienId}/asesmen_awal/keperawatan/resiko_tinggi`, {
-                medis_id: medisId,
-                resiko_tinggi: checked,
-            })
+            router.post(
+                `/dashboard/pasien/${pasienId}/asesmen_awal/keperawatan/resiko_tinggi`,
+                {
+                    medis_id: medisId,
+                    resiko_tinggi: checked,
+                },
+                {
+                    preserveScroll: true,
+                    preserveState: true,
+                    only: ['keperawatan', 'risikoJatuhGizi', 'flash'],
+                    onStart: () => setIsSavingResikoTinggi(true),
+                    onFinish: () => setIsSavingResikoTinggi(false),
+                },
+            )
         },
-        onSuccess: () => {
-            void queryClient.invalidateQueries({ queryKey: ['asesmen-keperawatan', pasienId, medisId] })
-            void queryClient.invalidateQueries({ queryKey: ['risiko-jatuh-gizi', pasienId, medisId] })
-        },
-    })
+    }
 
     const isGiziDewasa = umur === 'dewasa'
 

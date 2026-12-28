@@ -15,7 +15,7 @@ export default function ICareBpjs() {
                             <span>Riwayat Pelayanan BPJS Kesehatan (iCare JKN)</span>
                         </CardTitle>
                         <CardAction>
-                            <Badge variant="outline" className="font-mono text-[11px] text-emerald-700">
+                            <Badge variant="outline" className="font-mono text-[11px] text-primary">
                                 {iCareBpjsData.penjamin}
                             </Badge>
                         </CardAction>
@@ -24,7 +24,7 @@ export default function ICareBpjs() {
                     <CardContent className="p-0">
                         <Card className="gap-2 rounded-md bg-muted/50 p-3 leading-relaxed shadow-none">
                             <CardHeader className="p-0">
-                                <CardTitle className="text-xs font-semibold text-emerald-700">
+                                <CardTitle className="text-xs font-semibold text-primary">
                                     Penjamin: {iCareBpjsData.penjamin}
                                 </CardTitle>
                             </CardHeader>

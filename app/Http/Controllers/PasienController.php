@@ -18,10 +18,12 @@ class PasienController
     {
         $validated = Validator::make($request->query(), [
             'tanggal' => ['required', 'string'],
+            'dr_id' => ['nullable', 'string'],
         ])->validate();
 
         $service = $this->pasienService->getPasienListDokter([
             'tanggal' => $validated['tanggal'],
+            'dr_id' => (string) ($validated['dr_id'] ?? ''),
         ]);
 
         return SuccessResponse::make($service['data'], 'get dokter by pasien list successful', 200);

@@ -44,7 +44,7 @@ export function createSkdpOfflineColumns({
                 return (
                     <div className="flex items-center gap-1.5 whitespace-nowrap">
                         <span className="font-mono text-xs font-semibold text-foreground">{info.getValue()}</span>
-                        <span className="inline-flex items-center rounded border border-emerald-200/90 bg-emerald-50 px-1.5 py-0.5 text-[10px] leading-none font-semibold text-emerald-700">
+                        <span className="inline-flex items-center rounded-md border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[10px] leading-none font-semibold text-primary">
                             {kodeOff}
                         </span>
                     </div>
@@ -56,7 +56,7 @@ export function createSkdpOfflineColumns({
             header: 'Klinik',
             cell: (info) => (
                 <div className="flex w-48 max-w-48 min-w-0 flex-col gap-0.5 whitespace-normal break-words">
-                    <span className="text-xs font-semibold tracking-tight text-blue-700 uppercase">
+                    <span className="text-xs font-semibold tracking-tight text-info uppercase">
                         {info.getValue()}
                     </span>
                     <span className="text-xs text-muted-foreground">{info.row.original.dokter}</span>
@@ -115,7 +115,7 @@ export function createSkdpOfflineColumns({
                             size="icon-xs"
                             onClick={() => onCetak?.(item)}
                             aria-label={`Cetak SKDP Offline ${item.noSurat}`}
-                            className="size-6 bg-sky-500 text-white hover:bg-sky-600"
+                            className="size-6 bg-info text-info-foreground hover:bg-info/90"
                         >
                             <Printer className="size-3.5" />
                         </Button>
@@ -124,7 +124,7 @@ export function createSkdpOfflineColumns({
                             size="icon-xs"
                             onClick={() => onHapus?.(item)}
                             aria-label={`Hapus SKDP Offline ${item.noSurat}`}
-                            className="size-6 bg-rose-500 text-white hover:bg-rose-600"
+                            className="size-6 bg-destructive text-destructive-foreground hover:bg-destructive/90"
                         >
                             <Trash2 className="size-3.5" />
                         </Button>

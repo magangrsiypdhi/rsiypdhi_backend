@@ -273,7 +273,7 @@ export default function SuratLeftSide({ searchParams, setSearchParams }: Props) 
                                     className={cn(
                                         'w-full cursor-pointer items-center gap-2 px-2.5 py-2 text-left transition-colors',
                                         isActive
-                                            ? 'bg-muted ring ring-black/15 font-medium text-foreground'
+                                            ? 'bg-muted ring ring-foreground/10 font-medium text-foreground'
                                             : 'hover:bg-muted/50',
                                     )}
                                 >
@@ -310,7 +310,7 @@ export default function SuratLeftSide({ searchParams, setSearchParams }: Props) 
                                                     className={cn(
                                                         'w-full cursor-pointer items-center gap-2 px-2.5 py-1.5 text-left transition-colors',
                                                         isChildSelected
-                                                            ? 'bg-muted ring ring-black/15 font-medium text-foreground'
+                                                            ? 'bg-muted ring ring-foreground/10 font-medium text-foreground'
                                                             : 'hover:bg-muted/50',
                                                     )}
                                                 >

@@ -34,7 +34,7 @@ const summaryItems = [
         trend: 'up' as const,
         description: 'kunjungan poliklinik',
         icon: StethoscopeIcon,
-        iconClassName: 'bg-emerald-500/10 text-emerald-600',
+        iconClassName: 'bg-primary/10 text-primary',
     },
     {
         title: 'Rawat Inap',
@@ -43,7 +43,7 @@ const summaryItems = [
         trend: 'up' as const,
         description: 'pasien di bangsal',
         icon: BedDoubleIcon,
-        iconClassName: 'bg-sky-500/10 text-sky-600',
+        iconClassName: 'bg-info/10 text-info',
     },
     {
         title: 'Menunggu Antrian',
@@ -52,7 +52,7 @@ const summaryItems = [
         trend: 'down' as const,
         description: 'pasien belum dilayani',
         icon: ClockIcon,
-        iconClassName: 'bg-amber-500/10 text-amber-600',
+        iconClassName: 'bg-warning/10 text-warning',
     },
 ]
 
@@ -82,9 +82,9 @@ const recentPatients = [
 ]
 
 const statusStyles: Record<string, string> = {
-    Selesai: 'border-emerald-500/20 bg-emerald-500/10 text-emerald-700',
+    Selesai: 'border-primary/20 bg-primary/10 text-primary',
     Diperiksa: 'border-primary/20 bg-primary/10 text-primary',
-    Menunggu: 'border-amber-500/20 bg-amber-500/10 text-amber-700',
+    Menunggu: 'border-warning/20 bg-warning/10 text-warning',
 }
 
 const maxVisits = Math.max(...weeklyVisits.map((item) => item.total))
@@ -174,7 +174,7 @@ function DashboardIndexPage() {
                             <p className="text-xs text-muted-foreground">
                                 Total minggu ini <span className="font-medium text-foreground">790 kunjungan</span>
                             </p>
-                            <p className="flex items-center gap-1 text-xs text-emerald-600">
+                            <p className="flex items-center gap-1 text-xs text-primary">
                                 <ArrowUpRightIcon className="size-3" />
                                 6,8% dari minggu lalu
                             </p>

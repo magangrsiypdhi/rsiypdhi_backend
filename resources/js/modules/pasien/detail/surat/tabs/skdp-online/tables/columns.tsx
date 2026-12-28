@@ -69,8 +69,8 @@ export const columns = columnHelper.columns([
                     className={cn(
                         'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap',
                         isTerbit
-                            ? 'border-emerald-200 bg-emerald-50/70 text-emerald-700'
-                            : 'border-sky-200 bg-sky-50/70 text-sky-700',
+                            ? 'border-primary/25 bg-primary/10 text-primary'
+                            : 'border-info/25 bg-info/10 text-info',
                     )}
                 >
                     {status}

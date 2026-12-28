@@ -82,7 +82,7 @@ export function PeresepanHdModal() {
     const sectionHeaderClass = 'border-b pb-1 text-xs font-semibold tracking-tight text-foreground'
     const labelClass = 'text-[11px] font-medium text-foreground'
     const inputClass =
-        'h-6 rounded px-2 text-xs font-medium text-foreground focus-visible:border-emerald-700 focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-50'
+        'h-6 rounded-md px-2 text-xs font-medium text-foreground focus-visible:border-primary focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-50'
     const inputNumberClass = cn(inputClass, 'text-right font-mono tabular-nums')
     const unitClass = 'text-[11px] text-muted-foreground'
 
@@ -91,17 +91,17 @@ export function PeresepanHdModal() {
             {/* HEADER IDENTITAS PASIEN HD */}
             <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/30 px-2.5 py-1.5 pr-8">
                 <div className="flex min-w-0 items-center gap-2">
-                    <User className="size-3.5 shrink-0 text-emerald-700" />
+                    <User className="size-3.5 shrink-0 text-primary" />
                     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                         <span className="text-xs font-semibold text-foreground">SRI MARSANTI, NY</span>
-                        <span className="font-mono text-[11px] font-medium text-emerald-700">RM: 185193</span>
+                        <span className="font-mono text-[11px] font-medium text-primary">RM: 185193</span>
                         <span className="text-[11px] text-muted-foreground">61 Tahun</span>
                         <span className="text-[11px] text-muted-foreground tabular-nums">
                             Tgl Lahir: 08 November 1965 · Masuk: 12/07/2026 08:56:21
                         </span>
                         <Badge
                             variant="outline"
-                            className="rounded border-emerald-200 bg-emerald-50 px-1.5 py-0 text-[11px] font-medium text-emerald-700"
+                            className="rounded-md border-primary/25 bg-primary/10 px-1.5 py-0 text-[11px] font-medium text-primary"
                         >
                             dr. Andri Rais, Sp.PD
                         </Badge>
@@ -110,7 +110,7 @@ export function PeresepanHdModal() {
 
                 <Badge
                     variant="outline"
-                    className="shrink-0 rounded border-emerald-200 bg-emerald-50 px-2 py-0 font-mono text-[11px] font-medium text-emerald-700"
+                    className="shrink-0 rounded-md border-primary/25 bg-primary/10 px-2 py-0 font-mono text-[11px] font-medium text-primary"
                 >
                     Mesin 16 · F8HPS
                 </Badge>
@@ -266,7 +266,7 @@ export function PeresepanHdModal() {
                         <div className="grid grid-cols-[95px_1fr] items-center gap-1.5">
                             <Label className={labelClass}>Masalah</Label>
                             <Select disabled>
-                                <SelectTrigger className="h-6 rounded px-2 text-xs font-medium">
+                                <SelectTrigger className="h-6 rounded-md px-2 text-xs font-medium">
                                     <SelectValue placeholder="Pilih masalah..." />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -292,7 +292,7 @@ export function PeresepanHdModal() {
                         <div className="grid grid-cols-[115px_1fr] items-center gap-1.5">
                             <Label className={labelClass}>Tipe Heparin</Label>
                             <Select defaultValue="STANDAR">
-                                <SelectTrigger className="h-6 rounded px-2 text-xs font-medium">
+                                <SelectTrigger className="h-6 rounded-md px-2 text-xs font-medium">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -372,7 +372,7 @@ export function PeresepanHdModal() {
                                 type="button"
                                 variant="outline"
                                 size="xs"
-                                className="h-5 rounded px-2 text-[11px] font-medium text-emerald-700 hover:bg-muted/50"
+                                className="h-5 rounded-md px-2 text-[11px] font-medium text-primary hover:bg-muted/50"
                             >
                                 Template Instruksi
                             </Button>
@@ -383,14 +383,14 @@ export function PeresepanHdModal() {
                             <Button
                                 type="button"
                                 size="xs"
-                                className="h-6 gap-1 rounded bg-emerald-700 px-2 text-xs font-medium text-white hover:bg-emerald-800"
+                                className="h-6 gap-1 rounded-md bg-primary px-2 text-xs font-medium text-primary-foreground hover:bg-primary/90"
                             >
                                 <Plus className="size-3.5" />
                                 Tambah
                             </Button>
                         </div>
 
-                        <div className="min-h-0 overflow-y-auto rounded border">
+                        <div className="min-h-0 overflow-y-auto rounded-md border">
                             <Table>
                                 <TableBody>
                                     {DEFAULT_INSTRUKSI.map((item) => (
@@ -422,7 +422,7 @@ export function PeresepanHdModal() {
                                 type="button"
                                 variant="outline"
                                 size="xs"
-                                className="h-5 rounded px-2 text-[11px] font-medium text-emerald-700 hover:bg-muted/50"
+                                className="h-5 rounded-md px-2 text-[11px] font-medium text-primary hover:bg-muted/50"
                             >
                                 Template Sasaran
                             </Button>
@@ -433,14 +433,14 @@ export function PeresepanHdModal() {
                             <Button
                                 type="button"
                                 size="xs"
-                                className="h-6 gap-1 rounded bg-emerald-700 px-2 text-xs font-medium text-white hover:bg-emerald-800"
+                                className="h-6 gap-1 rounded-md bg-primary px-2 text-xs font-medium text-primary-foreground hover:bg-primary/90"
                             >
                                 <Plus className="size-3.5" />
                                 Tambah
                             </Button>
                         </div>
 
-                        <div className="min-h-0 overflow-y-auto rounded border">
+                        <div className="min-h-0 overflow-y-auto rounded-md border">
                             <Table>
                                 <TableBody>
                                     {DEFAULT_SASARAN.map((item) => (
@@ -496,7 +496,7 @@ export function PeresepanHdModal() {
                         <div className="grid grid-cols-[90px_1fr] items-center gap-1.5">
                             <Label className={labelClass}>Profiling</Label>
                             <Select defaultValue="0">
-                                <SelectTrigger className="h-6 rounded px-2 text-xs font-medium">
+                                <SelectTrigger className="h-6 rounded-md px-2 text-xs font-medium">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -625,9 +625,9 @@ export function PeresepanHdModal() {
                                             variant="outline"
                                             size="xs"
                                             className={cn(
-                                                'h-6 justify-start rounded px-2 text-left text-[11px] font-medium',
+                                                'h-6 justify-start rounded-md px-2 text-left text-[11px] font-medium',
                                                 active &&
-                                                    'border-emerald-700 bg-emerald-700 font-semibold text-white hover:bg-emerald-800 hover:text-white',
+                                                    'border-primary bg-primary font-semibold text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground',
                                             )}
                                         >
                                             <span className="truncate">{item}</span>
@@ -642,11 +642,11 @@ export function PeresepanHdModal() {
                     <div className="grid shrink-0 grid-cols-2 gap-1.5 bg-muted/20 p-2.5">
                         <label
                             htmlFor="kirim-cppt"
-                            className="flex h-6 cursor-pointer items-center gap-1.5 rounded border bg-background px-2 text-xs font-medium text-foreground hover:bg-muted/50"
+                            className="flex h-6 cursor-pointer items-center gap-1.5 rounded-md border bg-background px-2 text-xs font-medium text-foreground hover:bg-muted/50"
                         >
                             <Checkbox
                                 id="kirim-cppt"
-                                className="cursor-pointer data-[state=checked]:border-emerald-700 data-[state=checked]:bg-emerald-700"
+                                className="cursor-pointer data-[state=checked]:border-primary data-[state=checked]:bg-primary"
                             />
                             <span>Kirim ke CPPT</span>
                         </label>
@@ -655,7 +655,7 @@ export function PeresepanHdModal() {
                             type="button"
                             variant="outline"
                             size="xs"
-                            className="h-6 w-full justify-center gap-1.5 rounded px-2 text-xs font-medium text-emerald-700 hover:bg-muted/50"
+                            className="h-6 w-full justify-center gap-1.5 rounded-md px-2 text-xs font-medium text-primary hover:bg-muted/50"
                         >
                             <FileText className="size-3.5" />
                             Cetak Pengantar HD
@@ -666,7 +666,7 @@ export function PeresepanHdModal() {
                                 type="button"
                                 variant="outline"
                                 size="xs"
-                                className="h-6 w-full justify-center rounded px-2 text-xs font-medium"
+                                className="h-6 w-full justify-center rounded-md px-2 text-xs font-medium"
                             >
                                 Tutup
                             </Button>
@@ -675,7 +675,7 @@ export function PeresepanHdModal() {
                         <Button
                             type="button"
                             size="xs"
-                            className="h-6 w-full justify-center gap-1.5 rounded bg-emerald-700 px-2 text-xs font-medium text-white hover:bg-emerald-800"
+                            className="h-6 w-full justify-center gap-1.5 rounded-md bg-primary px-2 text-xs font-medium text-primary-foreground hover:bg-primary/90"
                         >
                             <Save className="size-3.5" />
                             Simpan Peresepan

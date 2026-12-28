@@ -30,34 +30,34 @@ export type DetailRiwayatKunjunganParams = {
 }
 
 export type PemeriksaanRsPeriksa = {
-    NAME: string | null
-    PEMERIKSAAN: string | null
-    REHAB_ANJURAN: string | null
-    REHAB_EVALUASI: string | null
-    REHAB_SUSPEK_PENYAKIT_KERJA: string | null
-    REHAB_FREKUENSI_TINDAKAN_SIKLUS: string | null
-    REHAB_TINDAKAN: string | null
+    name: string | null
+    pemeriksaan: string | null
+    rehab_anjuran: string | null
+    rehab_evaluasi: string | null
+    rehab_suspek_penyakit_kerja: string | null
+    rehab_frekuensi_tindakan_siklus: string | null
+    rehab_tindakan: string | null
 }
 
 export type PemeriksaanDokterFallback = {
-    DOKTER: string | null
+    dokter: string | null
 }
 
 export type PemeriksaanResult = PemeriksaanRsPeriksa | PemeriksaanDokterFallback | null
 
 export type TindakanItem = {
-    TINDAKAN: string | null
-    TINDAKAN_NAME: string | null
-    PETUGAS_NAME: string | null
-    NOTE: string | null
-    DATE_TIME: string | null
+    tindakan: string | null
+    tindakan_name: string | null
+    petugas_name: string | null
+    note: string | null
+    date_time: string | null
 }
 
 export type ProsedurItem = {
-    ICD9: string | null
-    NAMA: string | null
-    MODIDATE: string | null
-    nmDokter: string | null
+    icd9: string | null
+    nama: string | null
+    modidate: string | null
+    nmdokter: string | null
 }
 
 export type ProsedurGroup = {
@@ -75,11 +75,11 @@ export type DiagnosaGroup = {
 }
 
 export type ResepAntriItem = {
-    RESEP: string | null
+    resep: string | null
 }
 
 export type ResepNoteItem = {
-    NOTE: string | null
+    note: string | null
 }
 
 export type ResepResult = ResepAntriItem | ResepNoteItem[] | null
@@ -89,7 +89,7 @@ export type ResepResult = ResepAntriItem | ResepNoteItem[] | null
 export type CatatanMedisPasienItem = Record<string, unknown>
 
 export type AlergiResult = {
-    ALERGI: string | null
+    alergi: string | null
 } | null
 
 // Output SP_GET_RME_PENUNJANG_LAIN bergantung pada stored procedure di SQL Server.

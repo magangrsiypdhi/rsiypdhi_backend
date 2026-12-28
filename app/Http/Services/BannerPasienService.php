@@ -126,8 +126,6 @@ class BannerPasienService
             || str_contains($poliNameRaw, 'HEMODIAL')
             || $poliNameRaw === 'HD';
 
-        
-
         $genderCode = trim((string) ($pasien->gender ?? ''));
         $genderText = match ($genderCode) {
             '1' => 'Laki-laki',

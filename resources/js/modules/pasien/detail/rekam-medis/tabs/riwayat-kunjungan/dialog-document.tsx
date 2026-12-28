@@ -11,7 +11,7 @@ export default function RenderDialogDocument() {
                 <DialogTrigger
                     render={
                         <Button
-                            className="border border-black/5 bg-white py-3.5 hover:bg-white"
+                            className="border border-border bg-card py-3.5 hover:bg-card"
                             variant="outline"
                             size="sm"
                             onClick={(e) => {
@@ -31,13 +31,13 @@ export default function RenderDialogDocument() {
                     {/* HEADER */}
                     <DialogHeader className="shrink-0 space-y-0.5 border-b pb-2.5 pr-7 text-left">
                         <div className="flex flex-wrap items-center gap-1.5">
-                            <Badge className="rounded-md bg-emerald-700 px-2 py-0 text-[11px] font-medium text-white hover:bg-emerald-700">
+                            <Badge className="rounded-md bg-primary px-2 py-0 text-[11px] font-medium text-primary-foreground hover:bg-primary">
                                 Rawat Inap
                             </Badge>
-                            <Badge variant="outline" className="rounded-md px-2 py-0 font-mono text-[11px] font-medium text-emerald-700">
+                            <Badge variant="outline" className="rounded-md px-2 py-0 font-mono text-[11px] font-medium text-primary">
                                 RI-20260718-0005
                             </Badge>
-                            <Badge variant="outline" className="rounded-md border-emerald-200 px-2 py-0 text-[11px] font-medium text-emerald-700">
+                            <Badge variant="outline" className="rounded-md border-primary/25 px-2 py-0 text-[11px] font-medium text-primary">
                                 Membaik
                             </Badge>
                         </div>
@@ -52,7 +52,7 @@ export default function RenderDialogDocument() {
                         {/* 1. INFORMASI RAWAT & RUANG */}
                         <div className="rounded-lg border bg-muted/30 p-2.5">
                             <div className="mb-1.5 flex items-center gap-1.5">
-                                <BedDouble className="size-3.5 shrink-0 text-emerald-700" />
+                                <BedDouble className="size-3.5 shrink-0 text-primary" />
                                 <span className="font-semibold text-foreground">Informasi Rawat &amp; Ruang</span>
                             </div>
                             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -75,10 +75,10 @@ export default function RenderDialogDocument() {
                         <div className="space-y-2 rounded-lg border bg-muted/30 p-2.5">
                             <div className="flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-1.5">
-                                    <FileText className="size-3.5 shrink-0 text-emerald-700" />
+                                    <FileText className="size-3.5 shrink-0 text-primary" />
                                     <span className="font-semibold text-foreground">Ringkasan Perjalanan Penyakit &amp; Pemeriksaan Fisik</span>
                                 </div>
-                                <Badge variant="outline" className="rounded-md px-1.5 py-0 font-mono text-[10px] font-medium text-emerald-700">
+                                <Badge variant="outline" className="rounded-md px-1.5 py-0 font-mono text-[10px] font-medium text-primary">
                                     Klinis
                                 </Badge>
                             </div>
@@ -105,10 +105,10 @@ export default function RenderDialogDocument() {
                         <div className="space-y-2 rounded-lg border bg-muted/30 p-2.5">
                             <div className="flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-1.5">
-                                    <Stethoscope className="size-3.5 shrink-0 text-emerald-700" />
+                                    <Stethoscope className="size-3.5 shrink-0 text-primary" />
                                     <span className="font-semibold text-foreground">Diagnosa Masuk &amp; Diagnosa Akhir</span>
                                 </div>
-                                <Badge variant="outline" className="rounded-md px-1.5 py-0 font-mono text-[10px] font-medium text-emerald-700">
+                                <Badge variant="outline" className="rounded-md px-1.5 py-0 font-mono text-[10px] font-medium text-primary">
                                     ICD-10
                                 </Badge>
                             </div>
@@ -133,10 +133,10 @@ export default function RenderDialogDocument() {
                         <div className="space-y-2 rounded-lg border bg-muted/30 p-2.5">
                             <div className="flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-1.5">
-                                    <ClipboardList className="size-3.5 shrink-0 text-emerald-700" />
+                                    <ClipboardList className="size-3.5 shrink-0 text-primary" />
                                     <span className="font-semibold text-foreground">Hasil Penunjang, Tindakan &amp; Terapi Pulang</span>
                                 </div>
-                                <Badge variant="outline" className="rounded-md px-1.5 py-0 font-mono text-[10px] font-medium text-emerald-700">
+                                <Badge variant="outline" className="rounded-md px-1.5 py-0 font-mono text-[10px] font-medium text-primary">
                                     Tatalaksana
                                 </Badge>
                             </div>
@@ -173,20 +173,20 @@ export default function RenderDialogDocument() {
                         </div>
 
                         {/* 5. INSTRUKSI PULANG & CATATAN PENTING */}
-                        <div className="space-y-1 rounded-lg border border-amber-200 bg-amber-50/50 p-2.5">
+                        <div className="space-y-1 rounded-lg border border-warning/25 bg-warning/10 p-2.5">
                             <div className="flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-1.5">
-                                    <AlertTriangle className="size-3.5 shrink-0 text-amber-700" />
-                                    <span className="font-semibold text-amber-950">Instruksi Pulang &amp; Catatan Penting</span>
+                                    <AlertTriangle className="size-3.5 shrink-0 text-warning" />
+                                    <span className="font-semibold text-warning">Instruksi Pulang &amp; Catatan Penting</span>
                                 </div>
                                 <Badge
                                     variant="outline"
-                                    className="rounded-md border-amber-300 px-1.5 py-0 font-mono text-[10px] font-medium text-amber-800"
+                                    className="rounded-md border-warning/25 px-1.5 py-0 font-mono text-[10px] font-medium text-warning"
                                 >
                                     Perhatian
                                 </Badge>
                             </div>
-                            <p className="text-amber-950">
+                            <p className="text-warning">
                                 Alergi Amoxicillin (ruam kulit &amp; gatal). Hindari obat golongan NSAID tanpa proteksi lambung, makan porsi kecil
                                 tapi sering, dan kontrol poli sesuai jadwal.
                             </p>

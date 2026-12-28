@@ -16,7 +16,7 @@ export default function Cppt() {
                             <span>Catatan Perkembangan Pasien Terintegrasi (CPPT)</span>
                         </CardTitle>
                         <CardAction>
-                            <Badge variant="outline" className="font-mono text-[11px] text-emerald-700">
+                            <Badge variant="outline" className="font-mono text-[11px] text-primary">
                                 {cpptData.length} Catatan
                             </Badge>
                         </CardAction>
@@ -33,8 +33,8 @@ export default function Cppt() {
                                         <Badge
                                             variant="outline"
                                             className={cn(
-                                                'h-5 shrink-0 rounded px-1.5 text-[10px] font-semibold tracking-wide',
-                                                item.role === 'DOKTER' ? 'text-emerald-700' : 'text-teal-700',
+                                                'h-5 shrink-0 rounded-md px-1.5 text-[10px] font-semibold tracking-wide',
+                                                item.role === 'DOKTER' ? 'text-primary' : 'text-primary',
                                             )}
                                         >
                                             {item.role}

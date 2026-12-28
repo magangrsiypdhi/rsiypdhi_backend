@@ -145,14 +145,14 @@ export default function ResumeMedis() {
             {/* KOLOM KANAN */}
             <div className="flex min-w-0 flex-col gap-3">
                 {/* Card Catatan Penting */}
-                <Card className="gap-0 overflow-hidden border-red-200/80 py-0 shadow-none bg-muted/20">
+                <Card className="gap-0 overflow-hidden border-destructive/25 py-0 shadow-none bg-muted/20">
                     <CardHeader className="flex flex-row items-center gap-2.5 px-2 py-2">
-                        <AlertTriangle className="size-4 shrink-0 text-red-600" />
-                        <CardTitle className="text-sm font-semibold text-red-700">Catatan Penting</CardTitle>
+                        <AlertTriangle className="size-4 shrink-0 text-destructive" />
+                        <CardTitle className="text-sm font-semibold text-destructive">Catatan Penting</CardTitle>
                     </CardHeader>
 
                     <CardContent className="p-2">
-                        <div className="rounded-lg border border-red-200/80 bg-red-50/40 p-3 text-xs leading-relaxed text-red-900">
+                        <div className="rounded-lg border border-destructive/25 bg-destructive/10 p-3 text-xs leading-relaxed text-destructive">
                             {catatanPentingData}
                         </div>
                     </CardContent>
@@ -181,9 +181,9 @@ export default function ResumeMedis() {
                                 <Badge
                                     variant="secondary"
                                     className={cn(
-                                        'h-5 shrink-0 rounded px-1.5 font-mono text-[11px] font-semibold',
+                                        'h-5 shrink-0 rounded-md px-1.5 font-mono text-[11px] font-semibold',
                                         diag.urutan === 1
-                                            ? 'bg-emerald-100 text-emerald-700'
+                                            ? 'bg-primary/15 text-primary'
                                             : 'bg-muted text-muted-foreground',
                                     )}
                                 >
@@ -216,7 +216,7 @@ export default function ResumeMedis() {
                             <span className="font-medium text-foreground">{prosedurData.nama}</span>
                             <Badge
                                 variant="secondary"
-                                className="rounded bg-slate-100 font-mono text-[11px] font-semibold text-slate-700"
+                                className="rounded-md bg-muted font-mono text-[11px] font-semibold text-muted-foreground"
                             >
                                 {prosedurData.kode}
                             </Badge>
@@ -238,9 +238,9 @@ export default function ResumeMedis() {
                             <p className="mt-0.5 text-sm font-bold text-foreground">{sepData.tarifRs}</p>
                         </div>
 
-                        <div className="rounded-lg border border-red-200/80 bg-red-50/40 p-3">
-                            <p className="text-[11px] text-red-700/80">Tarif InaCBG&apos;s</p>
-                            <p className="mt-0.5 text-sm font-bold text-red-600">{sepData.tarifInaCbg}</p>
+                        <div className="rounded-lg border border-destructive/25 bg-destructive/10 p-3">
+                            <p className="text-[11px] text-destructive/80">Tarif InaCBG&apos;s</p>
+                            <p className="mt-0.5 text-sm font-bold text-destructive">{sepData.tarifInaCbg}</p>
                         </div>
                     </CardContent>
                 </Card>

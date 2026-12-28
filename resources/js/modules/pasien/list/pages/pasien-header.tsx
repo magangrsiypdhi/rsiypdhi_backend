@@ -32,7 +32,7 @@ function License({ label, value }: { label: string; value?: string | null }) {
                 {date ? dateFormatter.format(date) : value || '-'}
                 {daysLeft !== null && daysLeft < 0 && <Badge variant="destructive">Kedaluwarsa</Badge>}
                 {daysLeft !== null && daysLeft >= 0 && daysLeft <= WARNING_DAYS && (
-                    <Badge variant="outline" className="border-amber-500/50 text-amber-700 dark:text-amber-400">
+                    <Badge variant="outline" className="border-warning/50 text-warning dark:text-warning">
                         {daysLeft === 0 ? 'Berakhir hari ini' : `${daysLeft} hari lagi`}
                     </Badge>
                 )}
@@ -56,8 +56,8 @@ export function PasienHeader({ dokter, poliklinik, tanggalKunjungan, expStr, exp
                 <h1 className="truncate font-semibold tracking-tight">{dokter || '-'}</h1>
                 <div className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
                     <span>{poliklinik || '-'}</span>
-                    <Separator orientation="vertical" className="data-[orientation=vertical]:h-4" />
-                    <span>Kunjungan {tanggalKunjungan}</span>
+                    {/* <Separator orientation="vertical" className="data-[orientation=vertical]:h-4" />
+                    <span>Kunjungan {tanggalKunjungan}</span> */}
                 </div>
             </div>
 

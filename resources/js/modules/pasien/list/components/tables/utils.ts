@@ -21,9 +21,9 @@ export const COLUMNS = [
 ]
 
 export const TONE = {
-    amber: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400',
-    teal: 'border-teal-500/30 bg-teal-500/10 text-teal-700 dark:text-teal-400',
-    emerald: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+    amber: 'border-warning/30 bg-warning/10 text-warning dark:text-warning',
+    teal: 'border-primary/30 bg-primary/10 text-primary dark:text-primary',
+    emerald: 'border-primary/30 bg-primary/10 text-primary dark:text-primary',
     neutral: 'border-border bg-muted text-muted-foreground',
 }
 
