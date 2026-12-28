@@ -394,4 +394,27 @@ class AsesmenAwalController
 
     return SuccessResponse::make(['medis_id' => $medisId], 'get latest medis id successful');
 }
+
+    public function copyLatestDiagnosaForLaboratorium(Request $request, string $pasien_id)
+    {
+        $validated = Validator::make($request->all(), [
+            'trx_id' => ['required', 'string'],
+        ])->validate();
+
+        $result = $this->asesmenAwalService->copyLatestDiagnosaForLaboratorium(
+            (string) $pasien_id,
+            (string) $validated['trx_id'],
+            $this->resolveUserId($request),
+        );
+
+        if (! $result['success']) {
+            return ErrorResponse::make(404, $result['message']);
+        }
+
+        return SuccessResponse::make([
+            'pasien_id' => (string) $pasien_id,
+            'trx_id' => (string) $validated['trx_id'],
+            'copied_diagnosa_count' => $result['copied_diagnosa_count'],
+        ], 'Diagnosa terakhir berhasil disalin.');
+    }
 }

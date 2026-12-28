@@ -20,6 +20,7 @@ class AsesmenAwalControllerTest extends TestCase
         return [
             'get keperawatan' => ['GET', $prefix.'/keperawatan', 'showKeperawatan'],
             'post keperawatan' => ['POST', $prefix.'/keperawatan', 'saveAll'],
+            'post laboratorium copy diagnosa' => ['POST', $prefix.'/laboratorium/copy-diagnosa', 'copyLatestDiagnosaForLaboratorium'],
             'post keperawatan resiko tinggi' => ['POST', $prefix.'/keperawatan/resiko_tinggi', 'saveResikoTinggi'],
             'post keperawatan tindakan mandiri' => ['POST', $prefix.'/keperawatan/tindakan_mandiri', 'saveTindakanMandiri'],
             'get keperawatan obat master' => ['GET', $prefix.'/keperawatan/obat/master', 'searchMasterObat'],
@@ -67,7 +68,7 @@ class AsesmenAwalControllerTest extends TestCase
             }
         }
 
-        $this->assertCount(22, $registered);
+        $this->assertCount(31, $registered);
 
         foreach (self::asesmenAwalRoutes() as $scenario => [$method, $uri, $action]) {
             $key = $method.' '.$uri;
@@ -116,6 +117,15 @@ class AsesmenAwalControllerTest extends TestCase
             ->assertJsonPath('ok', false)
             ->assertJsonPath('status_code', 422)
             ->assertJsonPath('errors.medis_id.0', 'The medis id field is required.');
+    }
+
+    public function test_copy_latest_diagnosa_returns_422_when_trx_id_is_missing(): void
+    {
+        $this->postJson('/api/rawat_jalan/pasien/P001/asesmen_awal/laboratorium/copy-diagnosa', [])
+            ->assertUnprocessable()
+            ->assertJsonPath('ok', false)
+            ->assertJsonPath('status_code', 422)
+            ->assertJsonPath('errors.trx_id.0', 'The trx id field is required.');
     }
 
     public function test_delete_rekonsiliasi_obat_returns_422_when_required_fields_are_missing(): void

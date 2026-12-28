@@ -83,6 +83,7 @@ Route::prefix('rawat_jalan')->group(function () {
             // ASESMEN AWAL
            Route::prefix('/asesmen_awal')->group(function () {
                 Route::get('/latest_medis', [AsesmenAwalController::class, 'latestMedisId']);
+                Route::post('/laboratorium/copy-diagnosa', [AsesmenAwalController::class, 'copyLatestDiagnosaForLaboratorium']);
 
                 // ASESMEN KEPERAWATAN
                 Route::get('/keperawatan', [AsesmenAwalController::class, 'showKeperawatan']);

@@ -1808,4 +1808,115 @@ private function upsertByTrxId(
 
         return trim((string) ($row->medis_id ?? ''));
     }
+
+    /**
+     * @return array{success: bool, message: string, copied_diagnosa_count: int}
+     */
+    public function copyLatestDiagnosaForLaboratorium(string $pasienId, string $trxId, string $userId): array
+    {
+        $cleanPasienId = trim($pasienId);
+        $cleanTrxId = trim($trxId);
+
+        return DB::transaction(function () use ($cleanPasienId, $cleanTrxId, $userId): array {
+            $currentVisit = DB::table('rs.RS_PASIEN_MEDIS')
+                ->where('PASIEN_ID', $cleanPasienId)
+                ->where('MEDIS_ID', $cleanTrxId)
+                ->select(['DR_ID'])
+                ->first();
+
+            if ($currentVisit === null || trim((string) ($currentVisit->DR_ID ?? '')) === '') {
+                return [
+                    'success' => false,
+                    'message' => 'Data kunjungan saat ini tidak ditemukan.',
+                    'copied_diagnosa_count' => 0,
+                ];
+            }
+
+            $previousVisit = DB::table('rs.RS_PASIEN_MEDIS')
+                ->where('PASIEN_ID', $cleanPasienId)
+                ->where('DR_ID', $currentVisit->DR_ID)
+                ->whereRaw('CONVERT(VARCHAR(10), DATETIME_MEDIS, 120) <> CONVERT(VARCHAR(10), GETDATE(), 120)')
+                ->orderByDesc('DATETIME_MEDIS')
+                ->select(['MEDIS_ID'])
+                ->first();
+
+            if ($previousVisit === null) {
+                return [
+                    'success' => false,
+                    'message' => 'Data Diagnosa tidak ada',
+                    'copied_diagnosa_count' => 0,
+                ];
+            }
+
+            $diagnoses = DB::table('rs.RS_DIAGNOSA')
+                ->where('DIAGNOSA_ID', $previousVisit->MEDIS_ID)
+                ->orderBy('SEQ_NO')
+                ->get(['PENYAKIT_ID', 'DIAGNOSA', 'PS']);
+
+            $validDiagnoses = $diagnoses->filter(static function ($diagnosis): bool {
+                $description = trim((string) ($diagnosis->DIAGNOSA ?? ''));
+
+                return $description !== '' && $description !== '....';
+            })->values();
+
+            if ($validDiagnoses->isEmpty()) {
+                return [
+                    'success' => false,
+                    'message' => 'Data Diagnosa tidak ada',
+                    'copied_diagnosa_count' => 0,
+                ];
+            }
+
+            DB::table('rs.RS_DIAGNOSA')
+                ->where('DIAGNOSA_ID', $cleanTrxId)
+                ->delete();
+
+            foreach ($validDiagnoses as $index => $diagnosis) {
+                DB::table('rs.RS_DIAGNOSA')->insert([
+                    'DIAGNOSA_ID' => $cleanTrxId,
+                    'SEQ_NO' => $index + 1,
+                    'PENYAKIT_ID' => $diagnosis->PENYAKIT_ID,
+                    'DIAGNOSA' => $diagnosis->DIAGNOSA,
+                    'DIAGNOSA_TYPE' => 2,
+                    'DR_ID' => $currentVisit->DR_ID,
+                    'DT_DIAGNOSA' => DB::raw('GETDATE()'),
+                    'MODIBY' => $userId,
+                    'MODIDATE' => DB::raw('GETDATE()'),
+                    'PS' => $index === 0 ? 1 : 0,
+                    'APPROVED' => 0,
+                    'ACTIVE' => 1,
+                ]);
+            }
+
+            DB::table('rs.RS_MEDICAL_RECORD')
+                ->where('DIAGNOSA_ID', $cleanTrxId)
+                ->delete();
+
+            $nextMedicalRecordSeq = (int) DB::table('rs.RS_MEDICAL_RECORD')
+                ->where('PASIEN_ID', $cleanPasienId)
+                ->max('SEQ_NO') + 1;
+            $nextMedicalRecordSeq1 = $nextMedicalRecordSeq;
+
+            foreach ($validDiagnoses as $diagnosis) {
+                DB::table('rs.RS_MEDICAL_RECORD')->insert([
+                    'PASIEN_ID' => $cleanPasienId,
+                    'SEQ_NO' => $nextMedicalRecordSeq++,
+                    'DATA_MEDIS' => $diagnosis->DIAGNOSA,
+                    'NOTE' => '',
+                    'DT_RECORD' => DB::raw('GETDATE()'),
+                    'DR_ID' => $currentVisit->DR_ID,
+                    'MODIBY' => $userId,
+                    'MODIDATE' => DB::raw('GETDATE()'),
+                    'DIAGNOSA_ID' => $cleanTrxId,
+                    'SEQ_NO1' => $nextMedicalRecordSeq1++,
+                ]);
+            }
+
+            return [
+                'success' => true,
+                'message' => 'Diagnosa terakhir berhasil disalin.',
+                'copied_diagnosa_count' => $validDiagnoses->count(),
+            ];
+        });
+    }
 }
