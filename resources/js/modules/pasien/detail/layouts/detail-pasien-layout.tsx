@@ -38,7 +38,12 @@ function DetailPasienLayout({ children }: { children: ReactNode }) {
     const { pasien_id } = useParams();
     const [searchParams] = useSearchParams();
 
-    const activeTab = pathname.split("/")[4] ?? "rekam_medis";
+    const pathSegments = pathname.split("/");
+    const pasienSegmentIndex = pathSegments.indexOf("pasien");
+    const currentSegment = pathSegments[pasienSegmentIndex + 2];
+    const activeTab = pemeriksaanTabs.some(({ id }) => id === currentSegment)
+        ? currentSegment
+        : "rekam_medis";
     const medisId = searchParams.get("medis_id") ?? searchParams.get("trx_id");
 
     return (

@@ -72,13 +72,11 @@ export function PasienHeader({
     return (
         <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-8 gap-y-3 border-b pb-3">
             <div className="min-w-0 ml-1">
-                <h1 className="truncate font-semibold tracking-tight">
+                <h1 className="truncate font-semibold tracking-tight text-sm">
                     {dokter || "-"}
                 </h1>
-                <div className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
-                    <span className="underline">
-                        {poliklinik?.toLowerCase() || "-"}
-                    </span>
+                <div className="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
+                    <span>{poliklinik?.toLowerCase() || "-"}</span>
                     {/* <Separator orientation="vertical" className="data-[orientation=vertical]:h-4" />
                     <span>Kunjungan {tanggalKunjungan}</span> */}
                 </div>
