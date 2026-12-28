@@ -93,6 +93,8 @@ export function AsesmenPsikologisSection({
             nilaiKebudayaanKhususKeterangan: apiData.nilai_keyakinan_keterangan ?? '',
             statusEkonomi: mapEkonomiFromApi(apiData.status_ekonomi),
             riwayatGangguanJiwa: Boolean(apiData.gangguan_jiwa),
+            riwayatGangguanJiwaKeterangan:
+                apiData.riwayat_gangguan_jiwa_keterangan ?? apiData.gangguan_jiwa_keterangan ?? '',
             riwayatKeluargaGangguanJiwa: Boolean(apiData.keluarga_gangguan_jiwa),
         }))
         setRiwayatPengobatan(Boolean(apiData.riwayat_pengobatan))

@@ -496,6 +496,8 @@ export default function AssesmentKeperawatan({
                         masalah_perilaku_keterangan:
                             psikososial.masalahPerilakuKeterangan,
                         riwayat_gangguan_jiwa: psikososial.riwayatGangguanJiwa,
+                        riwayat_gangguan_jiwa_keterangan:
+                            psikososial.riwayatGangguanJiwaKeterangan,
                         riwayat_keluarga_gangguan_jiwa:
                             psikososial.riwayatKeluargaGangguanJiwa,
                         hubungan_keluarga_baik:

@@ -50,6 +50,41 @@ const METODE_TAB_VALUES = {
     Alloanamnesis: "Allo Anamnesa",
 } as const;
 
+function generateId(): string {
+    if (
+        typeof crypto !== "undefined" &&
+        typeof crypto.randomUUID === "function"
+    ) {
+        return crypto.randomUUID();
+    }
+
+    return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function parseAlergiText(
+    raw?: string | null,
+): PengkajianKeperawatanState["alergiList"] {
+    const trimmed = (raw ?? "").trim();
+    if (!trimmed) return [];
+
+    return trimmed
+        .split(";")
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .map((part, idx) => {
+            const [alergiInfo = "", pemicu = "", ...rest] = part
+                .split(" - ")
+                .map((s) => s.trim());
+
+            return {
+                id: `db-alergi-${idx + 1}`,
+                alergiInfo,
+                pemicu,
+                keterangan: rest.join(" - "),
+            };
+        });
+}
+
 export function PengkajianKeperawatanSection({
     pasienId,
     medisId,
@@ -85,6 +120,7 @@ export function PengkajianKeperawatanSection({
             riwayatSekarang: data.rps ?? "",
             rpdList: data.rpd_list ?? [],
             rpkList: data.rpk_list ?? [],
+            alergiList: parseAlergiText(data.alergi),
             informasiLain: data.informasi_lain ?? "",
             metodeAnamnesa: data.metode_anamnesa ?? prev.metodeAnamnesa,
             sumberAnamnesa: data.sumber_anamnesa ?? "",
@@ -158,7 +194,7 @@ export function PengkajianKeperawatanSection({
             rpdList: [
                 ...prev.rpdList,
                 {
-                    id: crypto.randomUUID(),
+                    id: generateId(),
                     penyakit: prev.rpdPenyakit.trim(),
                     keterangan: prev.rpdKeterangan.trim() || "-",
                 },
@@ -177,7 +213,7 @@ export function PengkajianKeperawatanSection({
             rpkList: [
                 ...prev.rpkList,
                 {
-                    id: crypto.randomUUID(),
+                    id: generateId(),
                     penyakit: prev.rpkPenyakit.trim(),
                     keterangan: prev.rpkKeterangan.trim() || "-",
                 },
@@ -196,7 +232,7 @@ export function PengkajianKeperawatanSection({
             alergiList: [
                 ...prev.alergiList,
                 {
-                    id: crypto.randomUUID(),
+                    id: generateId(),
                     alergiInfo: prev.alergiNama.trim(),
                     pemicu: prev.alergiPemicu.trim(),
                     keterangan: prev.alergiKet.trim(),
