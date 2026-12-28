@@ -4,6 +4,7 @@ import {
     FileSpreadsheet,
     FileText,
     HeartHandshake,
+    FlaskConical,
     Save,
     ShieldAlert,
     type LucideIcon,
@@ -71,9 +72,19 @@ type Props = {
     onSelectSection?: (tabId: AsesmenAwalTabId) => void
     onSave?: () => void
     isSaving?: boolean
+    onLaboratorium?: () => void
+    isOpeningLaboratorium?: boolean
 }
 
-export default function AssesmentAwalLeftside({ searchParams, activeSection, onSelectSection, onSave, isSaving }: Props) {
+export default function AssesmentAwalLeftside({
+    searchParams,
+    activeSection,
+    onSelectSection,
+    onSave,
+    isSaving,
+    onLaboratorium,
+    isOpeningLaboratorium,
+}: Props) {
     const activeId = activeSection ?? (searchParams.get('tab') as AsesmenAwalTabId | null) ?? asesmenAwalTabs[0].id
 
     function handleSelectSection(tabId: AsesmenAwalTabId) {
@@ -125,6 +136,17 @@ export default function AssesmentAwalLeftside({ searchParams, activeSection, onS
             </ScrollArea>
 
             <div className="shrink-0 p-2">
+                <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    disabled={isOpeningLaboratorium}
+                    onClick={onLaboratorium}
+                    className="mb-2 h-8 w-full justify-center gap-1.5 px-3 text-xs font-medium"
+                >
+                    <FlaskConical className="size-3.5" />
+                    {isOpeningLaboratorium ? 'Memuat...' : 'Laboratorium'}
+                </Button>
                 <Button
                     type="button"
                     size="xs"
