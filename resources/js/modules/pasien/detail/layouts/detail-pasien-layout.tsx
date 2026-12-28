@@ -52,8 +52,8 @@ function DetailPasienLayout({ children }: { children: ReactNode }) {
                 onValueChange={(tab) =>
                     navigate(
                         medisId
-                            ? `/dashboard/pasien/${pasien_id}/${tab}?medis_id=${encodeURIComponent(medisId)}`
-                            : `/dashboard/pasien/${pasien_id}/${tab}`,
+                            ? `/dashboard/rawat_jalan/pasien/${pasien_id}/${tab}?medis_id=${encodeURIComponent(medisId)}`
+                            : `/dashboard/rawat_jalan/pasien/${pasien_id}/${tab}`,
                     )
                 }
                 className="shrink-0"

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\GroupName;
 use App\Models\RsHistoryPassword;
 use App\Models\User;
 use Database\Seeders\GroupSeeder;
@@ -108,7 +107,7 @@ class AuthTest extends TestCase
 
         $this->assertAuthenticatedAs($user);
 
-        $this->assertSame(GroupName::Perawat->value, $user->group_id);
+        $this->assertSame('perawat', $user->group_id);
 
         $this->assertSame(hash('sha256', 'Password123!'), $user->password);
         $this->assertNull($user->md5);
@@ -179,7 +178,7 @@ class AuthTest extends TestCase
         $this->fakeHCaptchaVerification();
 
         $user = User::factory()->create([
-            'group_id' => GroupName::Dokter->value,
+            'group_id' => 'dokter',
             'password' => Hash::make('Password123!'),
         ]);
 
@@ -192,7 +191,7 @@ class AuthTest extends TestCase
             ->assertJsonPath('status_code', 200)
             ->assertJsonPath('message', 'Logged in successfully.')
             ->assertJsonPath('data.id', $user->user_id)
-            ->assertJsonPath('data.roles.0.slug', GroupName::Dokter->value);
+            ->assertJsonPath('data.roles.0.slug', 'dokter');
 
         $this->assertAuthenticatedAs($user);
 
@@ -635,7 +634,7 @@ class AuthTest extends TestCase
     public function test_authenticated_user_can_access_current_user_endpoint(): void
     {
         $user = User::factory()->create([
-            'group_id' => GroupName::Dokter->value,
+            'group_id' => 'dokter',
         ]);
 
         $this->actingAs($user)
@@ -645,7 +644,7 @@ class AuthTest extends TestCase
             ->assertJsonPath('status_code', 200)
             ->assertJsonPath('data.user_id', $user->user_id)
             ->assertJsonPath('data.user_name', $user->user_name)
-            ->assertJsonPath('data.groups.0.id', GroupName::Dokter->value)
+            ->assertJsonPath('data.groups.0.id', 'dokter')
             ->assertJsonPath('data.groups.0.name', 'Dokter');
     }
 

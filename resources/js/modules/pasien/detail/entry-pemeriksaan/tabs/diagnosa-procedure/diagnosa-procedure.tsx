@@ -87,7 +87,7 @@ export default function DiagnosaProsedur() {
     const handleChangeStatusKasus = (value: string) => {
         const nextStatus = value === "lama" ? 1 : 0;
         router.post(
-            `/dashboard/pasien/${pasienId}/entry_pemeriksaan/diagnosa/kasus`,
+            `/dashboard/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/diagnosa/kasus`,
             {
                 trx_id: trxId,
                 status_kasus: nextStatus,
@@ -124,7 +124,7 @@ export default function DiagnosaProsedur() {
         }
 
         router.post(
-            `/dashboard/pasien/${pasienId}/entry_pemeriksaan/diagnosa`,
+            `/dashboard/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/diagnosa`,
             {
                 trx_id: trxId,
                 pasien_id: pasienId,
@@ -165,7 +165,7 @@ export default function DiagnosaProsedur() {
 
     const handleDeleteDiagnosa = (diagnosa: string) => {
         router.post(
-            `/dashboard/pasien/${pasienId}/entry_pemeriksaan/diagnosa/delete`,
+            `/dashboard/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/diagnosa/delete`,
             {
                 trx_id: trxId,
                 diagnosa,
@@ -202,7 +202,7 @@ export default function DiagnosaProsedur() {
         }
 
         router.post(
-            `/dashboard/pasien/${pasienId}/entry_pemeriksaan/prosedur`,
+            `/dashboard/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/prosedur`,
             {
                 trx_id: trxId,
                 dr_id: drId,
@@ -235,7 +235,7 @@ export default function DiagnosaProsedur() {
 
     const handleDeleteProsedur = (id: number) => {
         router.post(
-            `/dashboard/pasien/${pasienId}/entry_pemeriksaan/prosedur/delete`,
+            `/dashboard/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/prosedur/delete`,
             {
                 trx_id: trxId,
                 id,

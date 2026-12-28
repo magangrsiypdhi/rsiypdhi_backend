@@ -156,7 +156,7 @@ export function DataTable({ filters, patients }: DataTableProps) {
             query.search = nextFilters.search
         }
 
-        router.get('/dashboard/pasien/list', query, {
+        router.get('/dashboard/rawat_jalan/pasien/list', query, {
             preserveState: true,
             preserveScroll: true,
             replace: true,
@@ -289,8 +289,8 @@ export function DataTable({ filters, patients }: DataTableProps) {
                                         onDoubleClick={() =>
                                             navigate(
                                                 pasien.medis_id
-                                                    ? `/dashboard/pasien/${pasien.pasien_id}/rekam_medis?medis_id=${encodeURIComponent(pasien.medis_id)}`
-                                                    : `/dashboard/pasien/${pasien.pasien_id}/rekam_medis`,
+                                                    ? `/dashboard/rawat_jalan/pasien/${pasien.pasien_id}/rekam_medis?medis_id=${encodeURIComponent(pasien.medis_id)}`
+                                                    : `/dashboard/rawat_jalan/pasien/${pasien.pasien_id}/rekam_medis`,
                                             )
                                         }
                                         className="cursor-pointer select-none"

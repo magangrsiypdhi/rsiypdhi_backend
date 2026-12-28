@@ -2,7 +2,6 @@
 
 namespace Database\Factories;
 
-use App\Enums\GroupName;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -29,7 +28,7 @@ class UserFactory extends Factory
 
         return [
             'user_id' => strtoupper(Str::random(20)),
-            'group_id' => GroupName::Perawat->value,
+            'group_id' => 'perawat',
             'user_name' => fake()->unique()->userName(),
             'password' => $password,
             'login_status' => '0',

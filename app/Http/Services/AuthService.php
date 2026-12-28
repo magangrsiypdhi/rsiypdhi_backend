@@ -2,7 +2,6 @@
 
 namespace App\Http\Services;
 
-use App\Enums\GroupName;
 use App\Exceptions\ServiceException;
 use App\Http\Helpers\SdmwsPasswordHasherHelper;
 use App\Models\RsHistoryPassword;
@@ -23,6 +22,11 @@ class AuthService
     private const ATTEMPT_WINDOW_MINUTES = 15;
 
     private const DEFAULT_USER_RULE = '1111';
+
+    /**
+     * Group assigned to newly registered users.
+     */
+    private const DEFAULT_GROUP_ID = 'perawat';
 
     private const DEFAULT_SIMRS_VERSION = '1.0.0';
 
@@ -115,7 +119,7 @@ class AuthService
             $user = User::create([
                 'user_id' => strtoupper(Str::random(20)),
                 'user_name' => $data['username'],
-                'group_id' => GroupName::defaults()[0]->value,
+                'group_id' => self::DEFAULT_GROUP_ID,
                 'password' => $passwordHash,
                 'login_status' => '0',
                 'lock_status' => '0',

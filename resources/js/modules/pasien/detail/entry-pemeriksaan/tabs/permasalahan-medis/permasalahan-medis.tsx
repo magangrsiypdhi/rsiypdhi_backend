@@ -54,7 +54,7 @@ export default function PermasalahanMedis() {
         }
 
         router.post(
-            `/dashboard/pasien/${pasienId}/entry_pemeriksaan/permasalahan_medis?trx_id=${encodeURIComponent(trxId)}`,
+            `/dashboard/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/permasalahan_medis?trx_id=${encodeURIComponent(trxId)}`,
             {
                 nama_masalah: namaMasalah.trim(),
                 sasaran: sasaran.trim(),
@@ -85,7 +85,7 @@ export default function PermasalahanMedis() {
 
     const handleHapus = (id: number) => {
         router.post(
-            `/dashboard/pasien/${pasienId}/entry_pemeriksaan/permasalahan_medis/delete`,
+            `/dashboard/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/permasalahan_medis/delete`,
             {
                 trx_id: trxId,
                 id,

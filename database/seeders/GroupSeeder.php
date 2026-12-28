@@ -2,22 +2,34 @@
 
 namespace Database\Seeders;
 
-use App\Enums\GroupName;
 use App\Models\Group;
 use Illuminate\Database\Seeder;
 
 class GroupSeeder extends Seeder
 {
     /**
+     * Application user groups keyed by group id with their display label.
+     *
+     * @var array<string, string>
+     */
+    private const GROUPS = [
+        'admin' => 'Admin',
+        'dokter' => 'Dokter',
+        'perawat' => 'Perawat',
+        'rinap' => 'Rawat Inap',
+        'rjalan' => 'Rawat Jalan',
+    ];
+
+    /**
      * Seed the application's user groups.
      */
     public function run(): void
     {
-        foreach (GroupName::cases() as $group) {
+        foreach (self::GROUPS as $groupId => $groupName) {
             Group::query()->updateOrCreate(
-                ['group_id' => $group->value],
+                ['group_id' => $groupId],
                 [
-                    'group_name' => $group->label(),
+                    'group_name' => $groupName,
                     'modidate' => now(),
                 ],
             );

@@ -68,6 +68,14 @@ class UserSeeder extends Seeder
             'change_password' => '0',
             'perawat_id' => 'pr_hawa',
         ],
+        [
+            'user_id' => 'pr_hawa2',
+            'group_id' => 'perawat',
+            'user_name' => 'pr_hawa2',
+            'lock_status' => '0',
+            'change_password' => '0',
+            'perawat_id' => 'pr_hawa2',
+        ],
     ];
 
     /**

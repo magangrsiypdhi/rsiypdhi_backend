@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\GroupName;
 use App\Models\GroupMenu;
 use App\Models\RsMenu;
 use App\Models\User;
@@ -43,10 +42,10 @@ class DashboardLayoutTest extends TestCase
         }
     }
 
-    private function userWithGroup(GroupName $group): User
+    private function userWithGroup(string $group): User
     {
         return User::factory()->create([
-            'group_id' => $group->value,
+            'group_id' => $group,
         ]);
     }
 
@@ -70,7 +69,7 @@ class DashboardLayoutTest extends TestCase
 
     public function test_admin_group_can_see_all_root_menus(): void
     {
-        $response = $this->actingAs($this->userWithGroup(GroupName::Admin))
+        $response = $this->actingAs($this->userWithGroup('admin'))
             ->getJson('/api/dashboard/layout/menu_items?formatter=tree')
             ->assertOk();
 
@@ -82,7 +81,7 @@ class DashboardLayoutTest extends TestCase
 
     public function test_dokter_group_receives_all_root_menus(): void
     {
-        $response = $this->actingAs($this->userWithGroup(GroupName::Dokter))
+        $response = $this->actingAs($this->userWithGroup('dokter'))
             ->getJson('/api/dashboard/layout/menu_items?formatter=tree')
             ->assertOk();
 
@@ -94,7 +93,7 @@ class DashboardLayoutTest extends TestCase
 
     public function test_perawat_group_receives_all_root_menus(): void
     {
-        $response = $this->actingAs($this->userWithGroup(GroupName::Perawat))
+        $response = $this->actingAs($this->userWithGroup('perawat'))
             ->getJson('/api/dashboard/layout/menu_items?formatter=tree')
             ->assertOk();
 
@@ -107,11 +106,11 @@ class DashboardLayoutTest extends TestCase
     public function test_menu_list_is_filtered_by_the_user_group(): void
     {
         GroupMenu::query()
-            ->where('group_id', GroupName::Dokter->value)
+            ->where('group_id', 'dokter')
             ->whereIn('menu_id', ['APO', 'APO01'])
             ->delete();
 
-        $response = $this->actingAs($this->userWithGroup(GroupName::Dokter))
+        $response = $this->actingAs($this->userWithGroup('dokter'))
             ->getJson('/api/dashboard/layout/menu_items?formatter=tree')
             ->assertOk();
 
@@ -123,7 +122,7 @@ class DashboardLayoutTest extends TestCase
 
     public function test_list_formatter_returns_mapped_menus_without_children(): void
     {
-        $response = $this->actingAs($this->userWithGroup(GroupName::Dokter))
+        $response = $this->actingAs($this->userWithGroup('dokter'))
             ->getJson('/api/dashboard/layout/menu_items?formatter=list')
             ->assertOk();
 

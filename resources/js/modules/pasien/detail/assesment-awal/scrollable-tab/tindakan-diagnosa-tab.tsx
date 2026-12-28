@@ -83,7 +83,7 @@ export function TindakanDiagnosaSection({
             }
 
             router.post(
-                `/dashboard/pasien/${pasienId}/asesmen_awal/keperawatan/diagnosa`,
+                `/dashboard/rawat_jalan/pasien/${pasienId}/asesmen_awal/keperawatan/diagnosa`,
                 {
                     medis_id: medisId,
                     diagnosa: item.name,
@@ -116,7 +116,7 @@ export function TindakanDiagnosaSection({
             if (!pasienId || !medisId) return
 
             router.post(
-                `/dashboard/pasien/${pasienId}/asesmen_awal/keperawatan/diagnosa/delete`,
+                `/dashboard/rawat_jalan/pasien/${pasienId}/asesmen_awal/keperawatan/diagnosa/delete`,
                 {
                     medis_id: medisId,
                     seq_no: seqNo,

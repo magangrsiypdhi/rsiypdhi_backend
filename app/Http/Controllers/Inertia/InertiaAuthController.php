@@ -50,7 +50,7 @@ class InertiaAuthController extends Controller
         Auth::guard('web')->login($user, $request->boolean('remember'));
         $request->session()->regenerate();
 
-        return redirect()->intended('/dashboard/pasien/list');
+        return redirect()->intended('/dashboard/rawat_jalan/pasien/list');
     }
 
     public function showChangePassword(): Response

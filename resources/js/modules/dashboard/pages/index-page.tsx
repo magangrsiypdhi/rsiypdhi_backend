@@ -263,7 +263,7 @@ function DashboardIndexPage() {
                     </Table>
                 </CardContent>
                 <CardFooter className="justify-end border-t">
-                    <Button variant="ghost" size="sm" render={<Link to="/dashboard/pasien/list" />}>
+                    <Button variant="ghost" size="sm" render={<Link to="/dashboard/rawat_jalan/pasien/list" />}>
                         Lihat semua pasien
                         <ChevronRightIcon />
                     </Button>

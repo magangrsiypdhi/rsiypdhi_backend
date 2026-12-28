@@ -5,7 +5,7 @@ function ListPasienIndexPage() {
     const navigate = useNavigate()
 
     useEffect(() => {
-        navigate('/dashboard/pasien/list')
+        navigate('/dashboard/rawat_jalan/pasien/list')
     }, [])
     return null
 }
