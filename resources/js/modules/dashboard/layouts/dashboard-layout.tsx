@@ -23,7 +23,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         .filter((path) => path !== "" && path !== "dashboard");
 
     return (
-        <SidebarProvider defaultOpen={!false} className="h-svh overflow-hidden">
+        <SidebarProvider defaultOpen={true} className="h-svh overflow-hidden">
             <AppSidebar variant="inset" />
 
             <SidebarInset className="min-h-0 overflow-hidden shadow-none! border">
@@ -32,16 +32,15 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                         <SidebarTrigger className="-ml-1" />
                         <Breadcrumb>
                             <BreadcrumbList>
-                                <BreadcrumbItem className="hidden md:block">
-                                    <BreadcrumbLink
-                                        className="text-[12.5px] tracking-tighter"
-                                        render={<Link to="/dashboard" />}
-                                    >
-                                        Dashboard
-                                    </BreadcrumbLink>
+                                {/* DASHBOARD BREAD */}
+                                <BreadcrumbItem className="hidden md:block text-[12.5px] tracking-tighter">
+                                    Dashboard
                                 </BreadcrumbItem>
 
                                 {segments.map((segment, index) => {
+                                    // Skip tampilkan index 0 di UI, tapi tetap ada di segments untuk URL Link
+                                    if (index === 0) return null;
+
                                     const isLast =
                                         index === segments.length - 1;
 

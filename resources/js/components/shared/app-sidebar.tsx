@@ -1,4 +1,4 @@
-import { usePage } from '@inertiajs/react'
+import { usePage } from "@inertiajs/react";
 import {
     ActivityIcon,
     ChartBarIcon,
@@ -15,11 +15,11 @@ import {
     StethoscopeIcon,
     SunIcon,
     type LucideIcon,
-} from 'lucide-react'
-import { useMemo } from 'react'
-import { Link, useLocation } from '~/lib/router'
-import { NavMain, type NavItem } from '~/components/shared/nav-main'
-import { NavUser } from '~/components/shared/nav-user'
+} from "lucide-react";
+import { useMemo } from "react";
+import { Link, useLocation } from "~/lib/router";
+import { NavMain, type NavItem } from "~/components/shared/nav-main";
+import { NavUser } from "~/components/shared/nav-user";
 import {
     Sidebar,
     SidebarContent,
@@ -29,9 +29,9 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
     SidebarRail,
-} from '~/components/ui/sidebar'
-import { useTheme } from '~/hooks/use-theme'
-import type { DashboardRsMenu, UserAuth } from '~/lib/types'
+} from "~/components/ui/sidebar";
+import { useTheme } from "~/hooks/use-theme";
+import type { DashboardRsMenu, UserAuth } from "~/lib/types";
 
 const iconByMenuPrefix: Record<string, LucideIcon> = {
     DASH: LayoutDashboardIcon,
@@ -41,7 +41,7 @@ const iconByMenuPrefix: Record<string, LucideIcon> = {
     PEN: FlaskConicalIcon,
     SYS: Settings2Icon,
     FRO: ChartBarIcon,
-}
+};
 
 const iconByMenuImage: Record<string, LucideIcon> = {
     dashboard: LayoutDashboardIcon,
@@ -53,30 +53,32 @@ const iconByMenuImage: Record<string, LucideIcon> = {
     assessment: ClipboardCheckIcon,
     vitals: ActivityIcon,
     surat: FileTextIcon,
-}
+};
 
 function getMenuIcon(menu: DashboardRsMenu): LucideIcon {
-    const prefix = Object.keys(iconByMenuPrefix).find((key) => menu.menu_id.startsWith(key))
+    const prefix = Object.keys(iconByMenuPrefix).find((key) =>
+        menu.menu_id.startsWith(key),
+    );
 
     if (prefix) {
-        return iconByMenuPrefix[prefix]
+        return iconByMenuPrefix[prefix];
     }
 
-    const image = String(menu.menu_image ?? '').toLowerCase()
+    const image = String(menu.menu_image ?? "").toLowerCase();
 
     if (iconByMenuImage[image]) {
-        return iconByMenuImage[image]
+        return iconByMenuImage[image];
     }
 
-    return menu.children.length > 0 ? FolderIcon : FileTextIcon
+    return menu.children.length > 0 ? FolderIcon : FileTextIcon;
 }
 
 function normalizeUrl(url: string | null | undefined): string | undefined {
-    if (!url || url === '#') {
-        return undefined
+    if (!url || url === "#") {
+        return undefined;
     }
 
-    return url
+    return url;
 }
 
 /**
@@ -84,20 +86,24 @@ function normalizeUrl(url: string | null | undefined): string | undefined {
  * Those are matched as patterns so the menu still highlights on the real page.
  */
 function matchesMenuUrl(url: string, pathname: string): boolean {
-    if (url === '/') {
-        return pathname === '/'
+    if (url === "/") {
+        return pathname === "/";
     }
 
-    if (url.includes(':')) {
+    if (url.includes(":")) {
         const pattern = url
-            .split('/')
-            .map((segment) => (segment.startsWith(':') ? '[^/]+' : segment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
-            .join('/')
+            .split("/")
+            .map((segment) =>
+                segment.startsWith(":")
+                    ? "[^/]+"
+                    : segment.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+            )
+            .join("/");
 
-        return new RegExp(`^${pattern}(/.*)?$`).test(pathname)
+        return new RegExp(`^${pattern}(/.*)?$`).test(pathname);
     }
 
-    return pathname === url || pathname.startsWith(`${url}/`)
+    return pathname === url || pathname.startsWith(`${url}/`);
 }
 
 /**
@@ -106,73 +112,89 @@ function matchesMenuUrl(url: string, pathname: string): boolean {
  * active background stacks up along the whole branch.
  */
 function isMenuActive(menu: DashboardRsMenu, pathname: string): boolean {
-    const url = normalizeUrl(menu.menu_url)
+    const url = normalizeUrl(menu.menu_url);
 
-    return !!url && matchesMenuUrl(url, pathname)
+    return !!url && matchesMenuUrl(url, pathname);
 }
 
 function mapMenuToNavItem(menu: DashboardRsMenu, pathname: string): NavItem {
-    const Icon = getMenuIcon(menu)
-    const url = normalizeUrl(menu.menu_url)
+    const Icon = getMenuIcon(menu);
+    const url = normalizeUrl(menu.menu_url);
 
     return {
         id: menu.menu_id,
         title: menu.menu_name,
         // A url with dynamic segments cannot be visited directly: render it as a
         // plain (non-link) button that still highlights for the current page.
-        url: url?.includes(':') ? undefined : url,
+        url: url?.includes(":") ? undefined : url,
         icon: <Icon className="size-4 text-sidebar-foreground" />,
         isActive: isMenuActive(menu, pathname),
-        items: menu.children.length > 0 ? menu.children.map((child) => mapMenuToNavItem(child, pathname)) : undefined,
-    }
+        items:
+            menu.children.length > 0
+                ? menu.children.map((child) =>
+                      mapMenuToNavItem(child, pathname),
+                  )
+                : undefined,
+    };
 }
 
 const secondaryItems = [
     {
-        title: 'Dashboard',
-        url: '/dashboard',
-        icon: <LayoutDashboardIcon className="size-4 text-sidebar-foreground" />,
+        title: "Dashboard",
+        url: "/dashboard",
+        icon: (
+            <LayoutDashboardIcon className="size-4 text-sidebar-foreground" />
+        ),
     },
     {
-        title: 'Ganti Password',
-        url: '/ganti_password',
+        title: "Ganti Password",
+        url: "/ganti_password",
         icon: <KeyRoundIcon className="size-4 text-sidebar-foreground" />,
     },
-]
+];
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-    const { pathname } = useLocation()
-    const { isDark, toggleTheme } = useTheme()
+    const { pathname } = useLocation();
+    const { isDark, toggleTheme } = useTheme();
     const { props: pageProps } = usePage<{
-        auth?: { user?: UserAuth | null }
-        menuItems?: DashboardRsMenu[]
-    }>()
+        auth?: { user?: UserAuth | null };
+        menuItems?: DashboardRsMenu[];
+    }>();
 
-    const menuListData = pageProps.menuItems
-    const currentUser = pageProps.auth?.user
+    const menuListData = pageProps.menuItems;
+    const currentUser = pageProps.auth?.user;
 
     const navItems = useMemo(() => {
-        if (!Array.isArray(menuListData)) return []
-        return menuListData.map((menu) => mapMenuToNavItem(menu, pathname))
-    }, [menuListData, pathname])
+        if (!Array.isArray(menuListData)) return [];
+        return menuListData.map((menu) => mapMenuToNavItem(menu, pathname));
+    }, [menuListData, pathname]);
 
     const navUser = {
-        name: currentUser?.user_name || currentUser?.username || 'Pengguna',
-        email: currentUser?.groups?.[0]?.name || '',
-        avatar: '',
-    }
+        name: currentUser?.user_name || currentUser?.username || "Pengguna",
+        email: currentUser?.groups?.[0]?.name || "",
+        avatar: "",
+    };
 
     return (
         <Sidebar variant="inset" {...props}>
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" render={<Link to="/dashboard" />}>
+                        <SidebarMenuButton
+                            size="lg"
+                            render={<Link to="/dashboard" />}
+                        >
                             <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-muted text-sidebar-primary-foreground">
-                                <img src="/rsiy-pdhi-logo-1.png" alt="Logo RSIY PDHI" className="size-6 object-contain" />
+                                <img
+                                    src="/rsiy-pdhi-logo-1.png"
+                                    alt="Logo RSIY PDHI"
+                                    className="size-6 object-contain"
+                                />
                             </div>
                             <div className="grid flex-1 text-left text-[12px] leading-tight text-sidebar-foreground">
-                                <span className="truncate font-medium">RSIY PDHI</span>
+                                <span className="truncate font-medium">
+                                    RSIY PDHI
+                                </span>
                                 <span className="truncate text-xs">SIMRS</span>
                             </div>
                         </SidebarMenuButton>
@@ -187,13 +209,18 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             <SidebarFooter>
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton onClick={toggleTheme} tooltip={isDark ? 'Mode Terang' : 'Mode Gelap'}>
+                        <SidebarMenuButton
+                            onClick={toggleTheme}
+                            tooltip={isDark ? "Mode Terang" : "Mode Gelap"}
+                        >
                             {isDark ? (
                                 <SunIcon className="size-4 text-sidebar-foreground" />
                             ) : (
                                 <MoonIcon className="size-4 text-sidebar-foreground" />
                             )}
-                            <span className="text-[13.5px] tracking-tighter text-sidebar-foreground">{isDark ? 'Mode Terang' : 'Mode Gelap'}</span>
+                            <span className="text-[13.5px] tracking-tighter text-sidebar-foreground">
+                                {isDark ? "Mode Terang" : "Mode Gelap"}
+                            </span>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>
@@ -201,5 +228,5 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             </SidebarFooter>
             <SidebarRail />
         </Sidebar>
-    )
+    );
 }
