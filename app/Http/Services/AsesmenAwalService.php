@@ -43,7 +43,6 @@ class AsesmenAwalService
     public function saveAssAwalHd(string $medisId, array $input, string $pasienId = ''): void
     {
         // dinonaktifkan sementara (menunggu hak akses rs.RS_ASS_RAWAT_JALAN_HD)
-        return;
 
         // $cleanMedisId = trim($medisId);
         // if ($cleanMedisId === '') {
@@ -79,6 +78,14 @@ class AsesmenAwalService
         $cleanMedisId = trim($medisId);
         if ($cleanMedisId === '') {
             return;
+        }
+
+        if ($cleanPasienId === '') {
+            $cleanPasienId = trim((string) (
+                DB::table(DB::raw('rs.RS_PASIEN_MEDIS WITH (NOLOCK)'))
+                    ->where('MEDIS_ID', $cleanMedisId)
+                    ->value('PASIEN_ID') ?? ''
+            ));
         }
 
         $toBit = static fn (mixed $value): int => filter_var($value, FILTER_VALIDATE_BOOLEAN) ? 1 : 0;
@@ -157,7 +164,21 @@ class AsesmenAwalService
         $kondisiKhususDb = $resikoTinggi ? 'kondisi khusus' : 'bukan kondisi khusus';
         $humptyDumpty = trim((string) ($jatuh['humpty_dumpty_score'] ?? ''));
         $langkahPencegahan = trim((string) ($asesmenLanjutan['tindakan_resiko_jatuh'] ?? $jatuh['tindakan'] ?? ''));
-        $alergi = trim((string) ($pengkajian['alergi'] ?? ''));
+        $langkahPencegahanSafe = mb_substr($langkahPencegahan, 0, 250);
+        $ketRisikoJatuhSafe = mb_substr(trim((string) ($jatuh['keterangan'] ?? $langkahPencegahan)), 0, 250);
+
+        $hasAlergiKey = array_key_exists('alergi', $pengkajian)
+            || array_key_exists('riwayat_alergi', $pengkajian)
+            || array_key_exists('alergi', $input)
+            || array_key_exists('riwayat_alergi', $input);
+
+        $alergi = trim((string) (
+            $pengkajian['alergi']
+            ?? $pengkajian['riwayat_alergi']
+            ?? $input['alergi']
+            ?? $input['riwayat_alergi']
+            ?? ''
+        ));
 
         $bimbingan = [];
         if ($toBit($psikologis['bimbingan_spiritual'] ?? false) || $toBit($spiritual['bimbingan_spiritual'] ?? false)) {
@@ -191,17 +212,24 @@ class AsesmenAwalService
             }
         }
 
-        $hasGangguanJiwa = $toBit($psikologis['riwayat_gangguan_jiwa'] ?? $psikologis['gangguan_jiwa'] ?? false) === 1;
+        $gangguanJiwaRawInput = $psikologis['riwayat_gangguan_jiwa']
+            ?? $psikologis['gangguan_jiwa']
+            ?? $input['riwayat_gangguan_jiwa']
+            ?? $input['gangguan_jiwa']
+            ?? false;
+        $hasGangguanJiwa = $this->toBool($gangguanJiwaRawInput);
         $gangguanJiwaKet = trim((string) (
             $psikologis['riwayat_gangguan_jiwa_keterangan']
             ?? $psikologis['gangguan_jiwa_keterangan']
+            ?? $input['riwayat_gangguan_jiwa_keterangan']
+            ?? $input['gangguan_jiwa_keterangan']
             ?? ''
         ));
         $gangguanJiwaDb = $hasGangguanJiwa
             ? ($gangguanJiwaKet !== '' ? "ada {$gangguanJiwaKet}" : 'ada')
             : 'tidak ada';
 
-        $hasRiwayatPengobatan = $toBit($psikologis['riwayat_pengobatan'] ?? $input['riwayat_pengobatan'] ?? false) === 1;
+        $hasRiwayatPengobatan = $this->toBool($psikologis['riwayat_pengobatan'] ?? $input['riwayat_pengobatan'] ?? false);
         $riwayatPengobatanDb = $hasRiwayatPengobatan ? '1' : '0';
         $obatDipakaiDb = $hasRiwayatPengobatan
             ? trim((string) ($psikologis['obat_dipakai'] ?? $input['obat_dipakai'] ?? ''))
@@ -217,8 +245,8 @@ class AsesmenAwalService
             'KET_KEB_EDUKASI' => trim((string) ($edukasi['keterangan'] ?? '')),
             'JENIS_RESIKO_JATUH' => trim((string) ($jatuh['jenis'] ?? '')),
             'NILAI_RESIKO_JATUH' => trim((string) ($jatuh['nilai'] ?? '')),
-            'KET_RESIKO_JATUH' => trim((string) ($jatuh['keterangan'] ?? $langkahPencegahan)),
-            'TINDAKAN_RESIKO_JATUH' => $langkahPencegahan,
+            'KET_RESIKO_JATUH' => $ketRisikoJatuhSafe,
+            'TINDAKAN_RESIKO_JATUH' => $langkahPencegahanSafe,
             'JENIS_SKRINING_GIZI' => $jenisGiziDb,
             'SKOR_GIZI' => $skorGizi,
             'KESIMPULAN' => $kesimpulanGizi,
@@ -262,11 +290,14 @@ class AsesmenAwalService
             'TINDAKAN_KEP_MANDIRI' => $tindakanKepMandiri,
         ]);
 
+        $rjd1 = $toBit($jatuh['pegang_penopang'] ?? false);
+        $rjd2 = $toBit($jatuh['berjalan_tidak_seimbang'] ?? false);
+
         $jatuhPayload = [
-            'RJD1' => $toBit($jatuh['pegang_penopang'] ?? false),
-            'RJD2' => $toBit($jatuh['berjalan_tidak_seimbang'] ?? false),
+            'RJD1' => $rjd1,
+            'RJD2' => $rjd2,
             'RJA1' => $humptyDumpty === '>=12' ? 1 : 0,
-            'HASIL' => $langkahPencegahan,
+            'HASIL' => $langkahPencegahanSafe,
         ];
 
         $giziPayload = array_merge($giziFields, [
@@ -279,6 +310,7 @@ class AsesmenAwalService
         DB::transaction(function () use (
             $cleanPasienId,
             $cleanMedisId,
+            $hasAlergiKey,
             $alergi,
             $periksaPayload,
             $rjPayload,
@@ -294,7 +326,7 @@ class AsesmenAwalService
             $this->upsertByTrxId('rs.RS_ASS_JATUH', $cleanMedisId, $jatuhPayload);
             $this->upsertByTrxId('rs.RS_ASS_GIZI', $cleanMedisId, $giziPayload);
 
-            if ($alergi !== '' && $cleanPasienId !== '') {
+            if ($hasAlergiKey && $cleanPasienId !== '') {
                 DB::table('rs.RS_PASIEN')
                     ->where('PASIEN_ID', $cleanPasienId)
                     ->update(['ALERGI' => $alergi]);
@@ -303,7 +335,7 @@ class AsesmenAwalService
 
         $this->forgetRawatJalanCache($cleanMedisId);
 
-        if ($alergi !== '' && $cleanPasienId !== '') {
+        if ($hasAlergiKey && $cleanPasienId !== '') {
             $this->forgetBannerCache($cleanPasienId, $cleanMedisId);
         }
     }
@@ -383,7 +415,7 @@ class AsesmenAwalService
 
     //     DB::statement($sql, $bindings);
     // }
-private function upsertByTrxId(
+    private function upsertByTrxId(
         string $table,
         string $trxId,
         array $updatePayload,
@@ -403,6 +435,7 @@ private function upsertByTrxId(
             ]));
         }
     }
+
     /**
      * @param  array<string, mixed>  $source
      * @param  array<string, mixed>  $vitalSign
@@ -411,9 +444,19 @@ private function upsertByTrxId(
     private function buildPeriksaPayload(array $source, array $vitalSign): array
     {
         $keluhan = trim((string) ($source['keluhan_utama'] ?? ''));
-        $rps = trim((string) ($source['riwayat_sekarang'] ?? ''));
-        $rpd = $this->formatListToString($source['rpd_list'] ?? []);
-        $rpk = $this->formatListToString($source['rpk_list'] ?? []);
+        $rps = trim((string) ($source['riwayat_sekarang'] ?? $source['rps'] ?? ''));
+
+        $rpdSource = $source['rpd']
+            ?? $source['riwayat_penyakit_dahulu']
+            ?? $source['rpd_list']
+            ?? '';
+        $rpkSource = $source['rpk']
+            ?? $source['riwayat_penyakit_keluarga']
+            ?? $source['rpk_list']
+            ?? '';
+
+        $rpd = is_string($rpdSource) ? trim($rpdSource) : $this->formatListToString($rpdSource);
+        $rpk = is_string($rpkSource) ? trim($rpkSource) : $this->formatListToString($rpkSource);
         $informasiLain = trim((string) ($source['informasi_lain'] ?? ''));
 
         $keluhanDb = $keluhan !== '' ? "Keluhan Utama: {$keluhan}" : 'Keluhan Utama: disangkal';
@@ -863,7 +906,7 @@ private function upsertByTrxId(
     {
         $cleanMedisId = trim($medisId);
         if ($cleanMedisId === '') {
-            return ['duplicate' => false, 'seq_no' => null];
+            return ['duplicate' => false, 'seq_no' => null, 'hd_intervensi_suggestions' => []];
         }
 
         $diagnosa = trim((string) ($input['diagnosa'] ?? ''));
@@ -916,7 +959,7 @@ private function upsertByTrxId(
             return [
                 'duplicate' => true,
                 'seq_no' => null,
-                // 'hd_intervensi_suggestions' => [],
+                'hd_intervensi_suggestions' => [],
             ];
         }
 
@@ -1394,7 +1437,11 @@ private function upsertByTrxId(
 
     private function toBool(mixed $value): bool
     {
-        return in_array(strtoupper(trim((string) $value)), ['1', 'Y', 'YA', 'TRUE'], true);
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        return in_array(strtoupper(trim((string) $value)), ['1', 'Y', 'YA', 'ADA', 'TRUE'], true);
     }
 
     // PENGKAJIAN KEPERAWATAN
@@ -1455,9 +1502,21 @@ private function upsertByTrxId(
         $keluhanUtama = $pick($keluhanPeriksa, $keluhanTriase);
 
         $rps = $this->stripPrefix((string) ($detail->rps ?? ''), 'Riwayat Penyakit Sekarang:');
-        $rpdRaw = $this->stripPrefix((string) ($detail->rpd ?? ''), 'Riwayat Penyakit Dahulu:');
-        $rpkRaw = $this->stripPrefix((string) ($detail->rpk ?? ''), 'Riwayat Penyakit Keluarga:');
+        $rpdText = $this->stripPrefix((string) ($detail->rpd ?? ''), 'Riwayat Penyakit Dahulu:');
+        $rpkText = $this->stripPrefix((string) ($detail->rpk ?? ''), 'Riwayat Penyakit Keluarga:');
         $informasiLain = $this->stripPrefix((string) ($detail->informasi_lain ?? ''), 'Informasi Lain:');
+
+        $drId = trim((string) ($detail->dr_id ?? ''));
+
+        if (($rpdText === '' || $rpkText === '') && $cleanId !== '' && $drId !== '') {
+            $latest = $this->getLatestRiwayat($cleanId, $drId, $cleanMedisId);
+            if ($rpdText === '') {
+                $rpdText = $latest['rpd'];
+            }
+            if ($rpkText === '') {
+                $rpkText = $latest['rpk'];
+            }
+        }
 
         $metodeRaw = $this->normalizeMetodeAnamnesa($this->rjVal($ass, 'METODE_ANAMNESA') ?? '');
         $metodeAnamnesa = $metodeRaw === 'allo anamnesa' ? 'Allo Anamnesa' : 'Auto Anamnesa';
@@ -1475,11 +1534,13 @@ private function upsertByTrxId(
         return [
             'pasien_id' => $cleanId,
             'medis_id' => $cleanMedisId,
-            'dr_id' => trim((string) ($detail->dr_id ?? '')),
+            'dr_id' => $drId,
             'keluhan_utama' => $keluhanUtama,
             'rps' => $rps,
-            'rpd_list' => $this->parseRiwayatToList($rpdRaw),
-            'rpk_list' => $this->parseRiwayatToList($rpkRaw),
+            'rpd' => $rpdText,
+            'rpk' => $rpkText,
+            'rpd_list' => $this->parseRiwayatToList($rpdText),
+            'rpk_list' => $this->parseRiwayatToList($rpkText),
             'alergi' => trim((string) ($detail->alergi ?? '')),
             'informasi_lain' => $informasiLain,
             'metode_anamnesa' => $metodeAnamnesa,
@@ -1542,21 +1603,25 @@ private function upsertByTrxId(
                 'medis_id' => null,
                 'keluhan_utama' => '',
                 'rps' => '',
+                'rpd' => '',
+                'rpk' => '',
                 'rpd_list' => [],
                 'rpk_list' => [],
                 'informasi_lain' => '',
             ];
         }
 
-        $rpdRaw = $this->stripPrefix((string) ($prev->rpd ?? ''), 'Riwayat Penyakit Dahulu:');
-        $rpkRaw = $this->stripPrefix((string) ($prev->rpk ?? ''), 'Riwayat Penyakit Keluarga:');
+        $rpdText = $this->stripPrefix((string) ($prev->rpd ?? ''), 'Riwayat Penyakit Dahulu:');
+        $rpkText = $this->stripPrefix((string) ($prev->rpk ?? ''), 'Riwayat Penyakit Keluarga:');
 
         return [
             'medis_id' => (string) $prev->medis_id,
             'keluhan_utama' => $this->stripPrefix((string) ($prev->keluhan_utama ?? ''), 'Keluhan Utama:'),
             'rps' => $this->stripPrefix((string) ($prev->rps ?? ''), 'Riwayat Penyakit Sekarang:'),
-            'rpd_list' => $this->parseRiwayatToList($rpdRaw),
-            'rpk_list' => $this->parseRiwayatToList($rpkRaw),
+            'rpd' => $rpdText,
+            'rpk' => $rpkText,
+            'rpd_list' => $this->parseRiwayatToList($rpdText),
+            'rpk_list' => $this->parseRiwayatToList($rpkText),
             'informasi_lain' => $this->stripPrefix((string) ($prev->informasi_lain ?? ''), 'Informasi Lain:'),
         ];
     }
@@ -1603,7 +1668,16 @@ private function upsertByTrxId(
             return;
         }
 
-        $alergiText = trim((string) ($input['alergi'] ?? ''));
+        if ($cleanId === '') {
+            $cleanId = trim((string) (
+                DB::table(DB::raw('rs.RS_PASIEN_MEDIS WITH (NOLOCK)'))
+                    ->where('MEDIS_ID', $cleanMedisId)
+                    ->value('PASIEN_ID') ?? ''
+            ));
+        }
+
+        $hasAlergiKey = array_key_exists('alergi', $input) || array_key_exists('riwayat_alergi', $input);
+        $alergiText = trim((string) ($input['alergi'] ?? $input['riwayat_alergi'] ?? ''));
         $userId = trim((string) ($input['user_id'] ?? ''));
 
         $vs = is_array($input['vital_sign'] ?? null) ? $input['vital_sign'] : [];
@@ -1628,6 +1702,7 @@ private function upsertByTrxId(
             $cleanId,
             $periksaPayload,
             $assPayload,
+            $hasAlergiKey,
             $alergiText
         ): void {
             $this->upsertByTrxId('rs.RS_PERIKSA', $cleanMedisId, $periksaPayload, [
@@ -1637,7 +1712,7 @@ private function upsertByTrxId(
                 'TGL_ASSESMEN' => DB::raw('GETDATE()'),
             ]);
 
-            if ($alergiText !== '' && $cleanId !== '') {
+            if ($hasAlergiKey && $cleanId !== '') {
                 DB::table('rs.RS_PASIEN')
                     ->where('PASIEN_ID', $cleanId)
                     ->update(['ALERGI' => $alergiText]);
@@ -1646,7 +1721,7 @@ private function upsertByTrxId(
 
         $this->forgetRawatJalanCache($cleanMedisId);
 
-        if ($alergiText !== '' && $cleanId !== '') {
+        if ($hasAlergiKey && $cleanId !== '') {
             $this->forgetBannerCache($cleanId, $cleanMedisId);
         }
     }
@@ -1707,12 +1782,24 @@ private function upsertByTrxId(
 
     private function formatListToString(mixed $list): string
     {
+        if (is_string($list)) {
+            return trim($list);
+        }
+
         if (! is_array($list) || $list === []) {
             return '';
         }
 
         $lines = [];
         foreach ($list as $item) {
+            if (is_string($item)) {
+                $trimmed = trim($item);
+                if ($trimmed !== '') {
+                    $lines[] = $trimmed;
+                }
+                continue;
+            }
+
             $penyakit = trim((string) ($item['penyakit'] ?? ''));
             $keterangan = trim((string) ($item['keterangan'] ?? ''));
             if ($penyakit === '') {
