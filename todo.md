@@ -36,9 +36,9 @@
 
 ## 2. Bug & Fitur Belum Berjalan (Asesmen Awal)
 
-- [ ] Riwayat penyakit dahulu (insert/update tidak bisa)
-- [ ] Riwayat alergi obat dan makanan (insert/update tidak bisa)
-- [ ] Riwayat penyakit keluarga (insert/update tidak bisa)
+- [ ] Riwayat penyakit dahulu
+- [ ] Riwayat alergi obat dan makanan
+- [ ] Riwayat penyakit keluarga
 - [ ] Risiko jatuh dewasa _(error jika checkbox dipilih lebih dari 1)_
 - [ ] Tindakan keperawatan mandiri _(input riwayat gangguan jiwa tidak bisa disimpan)_
 
