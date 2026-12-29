@@ -14,9 +14,9 @@ export type AlergiJenis = "Obat" | "Makanan" | "Lainnya";
 
 export type AlergiItem = {
     id: string;
-    jenis?: AlergiJenis;
-    alergiInfo: string;
+    jenisAlergi: AlergiJenis;
     pemicu: string;
+    reaksi: string;
     keterangan: string;
 };
 

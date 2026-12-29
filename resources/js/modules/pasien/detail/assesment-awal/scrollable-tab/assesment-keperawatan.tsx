@@ -102,7 +102,9 @@ function buildAlergiText(list: AlergiItem[]): string {
     return list
         .map((item) =>
             [
-                item.jenis ? `${item.jenis}: ${item.alergiInfo}` : item.alergiInfo,
+                item.jenisAlergi
+                    ? `${item.jenisAlergi}: ${item.jenisAlergi}`
+                    : item.jenisAlergi,
                 item.pemicu,
                 item.keterangan,
             ]
