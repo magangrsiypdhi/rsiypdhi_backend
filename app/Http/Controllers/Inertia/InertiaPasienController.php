@@ -181,7 +181,13 @@ class InertiaPasienController extends Controller
 
             'latestSubjektif' => Inertia::optional(fn () => $this->asesmenAwalService->getLatestRiwayat(
                 $pasien_id,
-                (string) ($request->query('latest_dr_id') ?? $request->user()?->dr_id ?? ''),
+                (string) (
+                    $request->query('dr_id')
+                    ?? $request->query('latest_dr_id')
+                    ?? data_get($banner, 'visit.dr_id')
+                    ?? $request->user()?->dr_id
+                    ?? ''
+                ),
                 (string) ($request->query('exclude_medis_id') ?? $medisId),
             )),
         ]);
