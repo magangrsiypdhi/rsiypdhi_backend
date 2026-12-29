@@ -194,7 +194,7 @@ function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
                 void form.handleSubmit();
             }}
         >
-            <div className="mr-4 flex justify-end">
+            <div className="flex justify-end">
                 <Button
                     type="submit"
                     disabled={isPending}
