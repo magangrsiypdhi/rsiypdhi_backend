@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Services;
 
 use App\Http\Helpers\EntryPemeriksaanHelper;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -74,6 +75,10 @@ class EntryPemeriksaanService
             throw new InvalidArgumentException('PASIEN_ID tidak boleh kosong.');
         }
 
+        $alergi = trim((string) DB::table('rs.RS_PASIEN')
+            ->where('PASIEN_ID', $pasienId)
+            ->value('ALERGI'));
+
         $periksa = DB::table('rs.RS_PERIKSA')
             ->select(['TRX_ID', 'SUBYEKTIF', 'KELUHAN_UTAMA', 'RPS', 'RPD', 'RPK',
                 'INFORMASI_LAIN', 'OBYEKTIF', 'PF_KEPALA', 'PF_LEHER', 'PF_THORAX',
@@ -103,6 +108,7 @@ class EntryPemeriksaanService
             return [
                 'source' => 'periksa',
                 'trx_id' => $periksa->trx_id ?? $periksa->TRX_ID ?? $trxId,
+                'alergi' => $alergi,
                 'keluhan_utama' => trim(explode(': ', $keluhanRaw, 2)[1] ?? $keluhanRaw),
                 'rps' => trim(explode(': ', $rpsRaw, 2)[1] ?? $rpsRaw),
                 'rpd' => trim(explode(': ', $rpdRaw, 2)[1] ?? $rpdRaw),
@@ -142,6 +148,7 @@ class EntryPemeriksaanService
         return [
             'source' => 'prefill',
             'trx_id' => $trxId,
+            'alergi' => $alergi,
             'keluhan_utama' => trim($keluhanTriase),
             'rps' => '',
             'rpd' => trim(explode(': ', $rpdRaw, 2)[1] ?? $rpdRaw),
@@ -160,7 +167,7 @@ class EntryPemeriksaanService
         ];
     }
 
-    public function saveAnamnesa(string $trxId, string $drId, array $payload): array
+    public function saveAnamnesa(string $trxId, string $drId, string $pasienId, array $payload): array
     {
         if (trim($trxId) === '') {
             throw new InvalidArgumentException('TRX_ID tidak boleh kosong.');
@@ -220,6 +227,14 @@ class EntryPemeriksaanService
             $action = 'inserted';
         }
 
+        if (array_key_exists('alergi', $payload) && trim($pasienId) !== '') {
+            DB::table('rs.RS_PASIEN')
+                ->where('PASIEN_ID', trim($pasienId))
+                ->update(['ALERGI' => trim((string) $payload['alergi'])]);
+
+            $this->forgetBannerCache(trim($pasienId), $trxId);
+        }
+
         $response = [];
 
         foreach ($anamnesa as $key => $value) {
@@ -227,6 +242,13 @@ class EntryPemeriksaanService
         }
 
         return ['action' => $action, 'trx_id' => $trxId, ...$response];
+    }
+
+    private function forgetBannerCache(string $pasienId, string $trxId): void
+    {
+        $cache = Cache::store('file');
+        $cache->forget("banner_pasien:{$pasienId}:");
+        $cache->forget("banner_pasien:{$pasienId}:{$trxId}");
     }
 
     public function deleteListRiwayatAnamnesa(string $trxId): array
