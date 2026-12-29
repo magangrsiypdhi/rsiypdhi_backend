@@ -35,6 +35,7 @@ class InertiaEntryPemeriksaanController extends Controller
             'rps' => ['nullable', 'string'],
             'rpd' => ['nullable', 'string'],
             'rpk' => ['nullable', 'string'],
+            'alergi' => ['nullable', 'string'],
             'informasi_lain' => ['nullable', 'string'],
             'kepala' => ['nullable', 'string'],
             'leher' => ['nullable', 'string'],
@@ -48,7 +49,12 @@ class InertiaEntryPemeriksaanController extends Controller
             'status_mental' => ['nullable', 'string'],
         ]);
 
-        $this->entryPemeriksaanService->saveAnamnesa($trxId, $this->resolveDoctorId($request), $validated);
+        $this->entryPemeriksaanService->saveAnamnesa(
+            $trxId,
+            $this->resolveDoctorId($request),
+            $pasien_id,
+            $validated,
+        );
 
         return back()->with('success', 'Berhasil menyimpan anamnesa.');
     }

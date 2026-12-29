@@ -53,6 +53,7 @@ class EntryPemeriksaanController
             'rps' => ['nullable', 'string'],
             'rpd' => ['nullable', 'string'],
             'rpk' => ['nullable', 'string'],
+            'alergi' => ['nullable', 'string'],
             'informasi_lain' => ['nullable', 'string'],
             'kepala' => ['nullable', 'string'],
             'leher' => ['nullable', 'string'],
@@ -75,26 +76,34 @@ class EntryPemeriksaanController
             ?? ''
         );
 
+        $payload = [
+            'keluhan_utama' => $validated['keluhan_utama'] ?? null,
+            'rps' => $validated['rps'] ?? null,
+            'rpd' => $validated['rpd'] ?? null,
+            'rpk' => $validated['rpk'] ?? null,
+            'informasi_lain' => $validated['informasi_lain'] ?? null,
+            'kepala' => $validated['kepala'] ?? null,
+            'leher' => $validated['leher'] ?? null,
+            'thorax' => $validated['thorax'] ?? null,
+            'cor' => $validated['cor'] ?? null,
+            'pulmo' => $validated['pulmo'] ?? null,
+            'abdomen' => $validated['abdomen'] ?? null,
+            'ekstremitas' => $validated['ekstremitas'] ?? null,
+            'status_lokalis' => $validated['status_lokalis'] ?? null,
+            'pemeriksaan_lain' => $validated['pemeriksaan_lain'] ?? null,
+            'status_mental' => $validated['status_mental'] ?? null,
+        ];
+
+        // Hanya ikut menimpa ALERGI jika kirim field alergi, agar data lama tidak hilang.
+        if (array_key_exists('alergi', $validated)) {
+            $payload['alergi'] = (string) $validated['alergi'];
+        }
+
         $data = $this->entryPemeriksaanService->saveAnamnesa(
             (string) $validatedQuery['trx_id'],
             $drId,
-            [
-                'keluhan_utama' => $validated['keluhan_utama'] ?? null,
-                'rps' => $validated['rps'] ?? null,
-                'rpd' => $validated['rpd'] ?? null,
-                'rpk' => $validated['rpk'] ?? null,
-                'informasi_lain' => $validated['informasi_lain'] ?? null,
-                'kepala' => $validated['kepala'] ?? null,
-                'leher' => $validated['leher'] ?? null,
-                'thorax' => $validated['thorax'] ?? null,
-                'cor' => $validated['cor'] ?? null,
-                'pulmo' => $validated['pulmo'] ?? null,
-                'abdomen' => $validated['abdomen'] ?? null,
-                'ekstremitas' => $validated['ekstremitas'] ?? null,
-                'status_lokalis' => $validated['status_lokalis'] ?? null,
-                'pemeriksaan_lain' => $validated['pemeriksaan_lain'] ?? null,
-                'status_mental' => $validated['status_mental'] ?? null,
-            ],
+            (string) $pasien_id,
+            $payload,
         );
 
         return SuccessResponse::make($data, 'save anamnesa successful');

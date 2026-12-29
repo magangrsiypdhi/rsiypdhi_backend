@@ -3,10 +3,13 @@ import { useForm } from "@tanstack/react-form";
 import {
     ClipboardList,
     Hand,
+    HeartPulse,
     Plus,
     Save,
     Sparkles,
     Stethoscope,
+    Trash2,
+    Users,
 } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "~/components/ui/badge";
@@ -52,10 +55,20 @@ import type {
     AlergiJenis,
     AnamnesaFormValues,
     GetAnamnesaResponse,
-    RiwayatAlergiItem,
 } from "./types";
 import { useParams, useSearchParams } from "~/lib/router";
 import { initialValues, mapAnamnesa, mapAnamnesaPayload } from "./utils";
+
+function generateId(): string {
+    if (
+        typeof crypto !== "undefined" &&
+        typeof crypto.randomUUID === "function"
+    ) {
+        return crypto.randomUUID();
+    }
+
+    return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 export default function Anamnesa() {
     const { pasien_id } = useParams();
@@ -89,9 +102,7 @@ type AnamnesaFormProps = {
 };
 
 function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
-    // Riwayat alergi sementara, belum terhubung ke backend.
     const [alergiOpen, setAlergiOpen] = useState(false);
-    const [daftarAlergi, setDaftarAlergi] = useState<RiwayatAlergiItem[]>([]);
     const [jenisAlergi, setJenisAlergi] = useState<AlergiJenis>("Obat");
     const [alergen, setAlergen] = useState("");
     const [reaksi, setReaksi] = useState("");
@@ -146,6 +157,8 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
         );
     };
 
+    const alergiList = form.state.values.subjektif.alergiList;
+
     const resetAlergiDraft = () => {
         setJenisAlergi("Obat");
         setAlergen("");
@@ -163,10 +176,10 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
             return;
         }
 
-        setDaftarAlergi((prev) => [
-            ...prev,
+        form.setFieldValue("subjektif.alergiList", [
+            ...alergiList,
             {
-                id: crypto.randomUUID(),
+                id: generateId(),
                 jenis: jenisAlergi,
                 alergen: alergen.trim(),
                 reaksi: reaksi.trim(),
@@ -176,6 +189,71 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
 
         resetAlergiDraft();
         setAlergiOpen(false);
+    };
+
+    const handleHapusAlergi = (id: string) => {
+        form.setFieldValue(
+            "subjektif.alergiList",
+            alergiList.filter((item) => item.id !== id),
+        );
+    };
+
+    const [isAddingRpd, setIsAddingRpd] = useState(false);
+    const [rpdPenyakit, setRpdPenyakit] = useState("");
+    const [rpdKeterangan, setRpdKeterangan] = useState("");
+    const [isAddingRpk, setIsAddingRpk] = useState(false);
+    const [rpkPenyakit, setRpkPenyakit] = useState("");
+    const [rpkKeterangan, setRpkKeterangan] = useState("");
+
+    const rpdList = form.state.values.subjektif.rpdList;
+    const rpkList = form.state.values.subjektif.rpkList;
+
+    const handleSimpanRpd = () => {
+        if (!rpdPenyakit.trim()) return;
+
+        form.setFieldValue("subjektif.rpdList", [
+            ...rpdList,
+            {
+                id: generateId(),
+                penyakit: rpdPenyakit.trim(),
+                keterangan: rpdKeterangan.trim(),
+            },
+        ]);
+
+        setRpdPenyakit("");
+        setRpdKeterangan("");
+        setIsAddingRpd(false);
+    };
+
+    const handleHapusRpd = (id: string) => {
+        form.setFieldValue(
+            "subjektif.rpdList",
+            rpdList.filter((item) => item.id !== id),
+        );
+    };
+
+    const handleSimpanRpk = () => {
+        if (!rpkPenyakit.trim()) return;
+
+        form.setFieldValue("subjektif.rpkList", [
+            ...rpkList,
+            {
+                id: generateId(),
+                penyakit: rpkPenyakit.trim(),
+                keterangan: rpkKeterangan.trim(),
+            },
+        ]);
+
+        setRpkPenyakit("");
+        setRpkKeterangan("");
+        setIsAddingRpk(false);
+    };
+
+    const handleHapusRpk = (id: string) => {
+        form.setFieldValue(
+            "subjektif.rpkList",
+            rpkList.filter((item) => item.id !== id),
+        );
     };
 
     const pemeriksaanFisikFields = [
@@ -212,125 +290,444 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
             </div>
 
             {/* SUBJEKTIF */}
-            <Card className="gap-3 p-3 shadow-none">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                    <CardTitle className="flex items-center gap-2 text-sm font-medium">
-                        <ClipboardList className="size-4 shrink-0 text-primary" />
-                        <span>Subyektif (Anamnesa)</span>
-                    </CardTitle>
+            <Card className="gap-0 py-0 shadow-none">
+                <CardHeader className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5">
+                    <div className="flex items-center gap-2">
+                        <ClipboardList className="size-4 shrink-0 text-muted-foreground" />
+                        <CardTitle className="text-sm font-medium">
+                            Subyektif (Anamnesa)
+                        </CardTitle>
+                    </div>
 
-                    <CardAction>
-                        <Badge
-                            variant="outline"
-                            className="font-mono text-[11px] text-primary"
-                        >
-                            SOAP · S
-                        </Badge>
-                    </CardAction>
+                    <Badge
+                        variant="outline"
+                        className="font-mono text-[11px] text-primary"
+                    >
+                        SOAP · S
+                    </Badge>
                 </CardHeader>
 
-                <Separator />
+                <CardContent className="space-y-4 p-3.5">
+                    {/* Baris 1: Keluhan utama & Riwayat penyakit sekarang */}
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <div className="space-y-2.5">
+                            <Label
+                                htmlFor="anamnesa-keluhan-utama"
+                                className="text-xs font-semibold text-foreground"
+                            >
+                                Keluhan utama{" "}
+                                <span className="text-destructive">*</span>
+                            </Label>
 
-                <CardContent className="space-y-3 p-0">
-                    <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                        <form.Field
-                            name="subjektif.keluhanUtama"
-                            children={(field) => (
-                                <div className="flex flex-col gap-1">
-                                    <Label htmlFor="anamnesa-keluhan-utama">
-                                        Keluhan Utama
-                                    </Label>
-
+                            <form.Field
+                                name="subjektif.keluhanUtama"
+                                children={(field) => (
                                     <Textarea
                                         id="anamnesa-keluhan-utama"
-                                        rows={3}
                                         value={field.state.value}
                                         onChange={(e) =>
                                             field.handleChange(e.target.value)
                                         }
-                                        placeholder="Tuliskan keluhan utama pasien..."
-                                        className="min-h-20 resize-y text-xs leading-relaxed"
+                                        placeholder="Keluhan utama pasien"
+                                        className="min-h-20 resize-y text-xs leading-relaxed shadow-none"
                                     />
-                                </div>
-                            )}
-                        />
+                                )}
+                            />
+                        </div>
 
-                        <form.Field
-                            name="subjektif.rps"
-                            children={(field) => (
-                                <div className="flex flex-col gap-1">
-                                    <Label htmlFor="anamnesa-rps">
-                                        Riwayat Penyakit Sekarang
-                                    </Label>
+                        <div className="space-y-2.5">
+                            <Label
+                                htmlFor="anamnesa-rps"
+                                className="text-xs font-semibold text-foreground"
+                            >
+                                Riwayat penyakit sekarang{" "}
+                                <span className="text-destructive">*</span>
+                            </Label>
 
+                            <form.Field
+                                name="subjektif.rps"
+                                children={(field) => (
                                     <Textarea
                                         id="anamnesa-rps"
-                                        rows={3}
                                         value={field.state.value}
                                         onChange={(e) =>
                                             field.handleChange(e.target.value)
                                         }
-                                        placeholder="Tuliskan kronologi riwayat penyakit sekarang..."
-                                        className="min-h-20 resize-y text-xs leading-relaxed"
+                                        placeholder="Kronologi keluhan saat ini"
+                                        className="min-h-20 resize-y text-xs leading-relaxed shadow-none"
                                     />
-                                </div>
-                            )}
-                        />
+                                )}
+                            />
+                        </div>
                     </div>
 
-                    <Separator />
+                    {/* Baris 2: Riwayat Penyakit Dahulu & Riwayat Penyakit Keluarga */}
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        {/* RIWAYAT PENYAKIT DAHULU */}
+                        <section className="space-y-2.5">
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-semibold text-foreground">
+                                    Riwayat Penyakit Dahulu
+                                </span>
 
-                    <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                        <form.Field
-                            name="subjektif.rpd"
-                            children={(field) => (
-                                <div className="flex flex-col gap-1">
-                                    <Label htmlFor="anamnesa-rpd">
-                                        Riwayat Penyakit Dahulu
-                                    </Label>
+                                <Dialog
+                                    open={isAddingRpd}
+                                    onOpenChange={(open) => {
+                                        setIsAddingRpd(open);
 
-                                    <Textarea
-                                        id="anamnesa-rpd"
-                                        rows={3}
-                                        value={field.state.value}
-                                        onChange={(e) =>
-                                            field.handleChange(e.target.value)
+                                        if (!open) {
+                                            setRpdPenyakit("");
+                                            setRpdKeterangan("");
                                         }
-                                        placeholder="Tuliskan riwayat penyakit dahulu..."
-                                        className="min-h-20 resize-y text-xs leading-relaxed"
-                                    />
-                                </div>
-                            )}
-                        />
-
-                        <form.Field
-                            name="subjektif.rpk"
-                            children={(field) => (
-                                <div className="flex flex-col gap-1">
-                                    <Label htmlFor="anamnesa-rpk">
-                                        Riwayat Penyakit Keluarga
-                                    </Label>
-
-                                    <Textarea
-                                        id="anamnesa-rpk"
-                                        rows={3}
-                                        value={field.state.value}
-                                        onChange={(e) =>
-                                            field.handleChange(e.target.value)
+                                    }}
+                                >
+                                    <DialogTrigger
+                                        render={
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="xs"
+                                                className="h-7 gap-1 px-2.5 text-xs font-medium text-primary"
+                                            />
                                         }
-                                        placeholder="Tuliskan riwayat penyakit keluarga..."
-                                        className="min-h-20 resize-y text-xs leading-relaxed"
-                                    />
-                                </div>
-                            )}
-                        />
+                                    >
+                                        <Plus className="size-3.5" />
+                                        <span>Tambah</span>
+                                    </DialogTrigger>
+
+                                    <DialogContent className="max-w-lg gap-0 overflow-hidden p-0 text-xs shadow-none">
+                                        <DialogHeader className="flex flex-row items-center gap-3 space-y-0 bg-primary px-4 py-3.5 text-left text-primary-foreground">
+                                            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-foreground/15 text-primary-foreground">
+                                                <HeartPulse className="size-4" />
+                                            </div>
+
+                                            <div className="space-y-0.5">
+                                                <DialogTitle className="text-sm font-semibold text-primary-foreground">
+                                                    Tambah Riwayat Penyakit
+                                                    Dahulu
+                                                </DialogTitle>
+
+                                                <DialogDescription className="text-[11px] text-primary-foreground/80">
+                                                    Pencatatan riwayat penyakit
+                                                    yang pernah diderita pasien
+                                                </DialogDescription>
+                                            </div>
+                                        </DialogHeader>
+
+                                        <div className="space-y-3 p-4">
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="rpd-penyakit">
+                                                    Nama Penyakit *
+                                                </Label>
+
+                                                <Input
+                                                    id="rpd-penyakit"
+                                                    value={rpdPenyakit}
+                                                    onChange={(e) =>
+                                                        setRpdPenyakit(
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                    placeholder="Masukkan nama penyakit..."
+                                                    className="h-8 text-xs"
+                                                />
+                                            </div>
+
+                                            <Separator />
+
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="rpd-keterangan">
+                                                    Keterangan
+                                                </Label>
+
+                                                <Textarea
+                                                    id="rpd-keterangan"
+                                                    rows={3}
+                                                    value={rpdKeterangan}
+                                                    onChange={(e) =>
+                                                        setRpdKeterangan(
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                    placeholder="Keterangan tambahan..."
+                                                    className="min-h-18 resize-y text-xs leading-relaxed"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <DialogFooter className="border-t px-4 py-3 sm:justify-end">
+                                            <DialogClose
+                                                render={
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="xs"
+                                                        className="h-8 px-3 text-xs"
+                                                    />
+                                                }
+                                            >
+                                                Batal
+                                            </DialogClose>
+
+                                            <Button
+                                                type="button"
+                                                size="xs"
+                                                disabled={!rpdPenyakit.trim()}
+                                                onClick={handleSimpanRpd}
+                                                className="h-8 gap-1.5 bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
+                                            >
+                                                <Save className="size-3.5" />
+                                                Simpan Riwayat
+                                            </Button>
+                                        </DialogFooter>
+                                    </DialogContent>
+                                </Dialog>
+                            </div>
+
+                            <div className="overflow-hidden rounded-md border">
+                                <Table>
+                                    <TableHeader className="bg-muted/40">
+                                        <TableRow className="hover:bg-transparent">
+                                            <TableHead className="h-9 px-3 text-xs font-semibold">
+                                                Penyakit
+                                            </TableHead>
+                                            <TableHead className="h-9 px-3 text-xs font-semibold">
+                                                Keterangan
+                                            </TableHead>
+                                            {rpdList.length > 0 && (
+                                                <TableHead className="h-9 w-10 px-2" />
+                                            )}
+                                        </TableRow>
+                                    </TableHeader>
+
+                                    <TableBody>
+                                        {rpdList.length === 0 ? (
+                                            <TableRow className="hover:bg-transparent">
+                                                <TableCell
+                                                    colSpan={2}
+                                                    className="h-16 px-3 text-center text-xs text-muted-foreground"
+                                                >
+                                                    Belum ada riwayat penyakit
+                                                    dahulu
+                                                </TableCell>
+                                            </TableRow>
+                                        ) : (
+                                            rpdList.map((item) => (
+                                                <TableRow key={item.id}>
+                                                    <TableCell className="px-3 py-2 text-xs font-medium">
+                                                        {item.penyakit}
+                                                    </TableCell>
+                                                    <TableCell className="px-3 py-2 text-xs text-muted-foreground">
+                                                        {item.keterangan || "-"}
+                                                    </TableCell>
+                                                    <TableCell className="px-2 py-2 text-right">
+                                                        <Button
+                                                            type="button"
+                                                            variant="ghost"
+                                                            size="icon-xs"
+                                                            onClick={() =>
+                                                                handleHapusRpd(
+                                                                    item.id,
+                                                                )
+                                                            }
+                                                            aria-label={`Hapus riwayat ${item.penyakit}`}
+                                                        >
+                                                            <Trash2 className="size-3.5 text-destructive" />
+                                                        </Button>
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))
+                                        )}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        </section>
+
+                        {/* RIWAYAT PENYAKIT KELUARGA */}
+                        <section className="space-y-2.5">
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-semibold text-foreground">
+                                    Riwayat Penyakit Keluarga
+                                </span>
+
+                                <Dialog
+                                    open={isAddingRpk}
+                                    onOpenChange={(open) => {
+                                        setIsAddingRpk(open);
+
+                                        if (!open) {
+                                            setRpkPenyakit("");
+                                            setRpkKeterangan("");
+                                        }
+                                    }}
+                                >
+                                    <DialogTrigger
+                                        render={
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="xs"
+                                                className="h-7 gap-1 px-2.5 text-xs font-medium text-primary"
+                                            />
+                                        }
+                                    >
+                                        <Plus className="size-3.5" />
+                                        <span>Tambah</span>
+                                    </DialogTrigger>
+
+                                    <DialogContent className="max-w-lg gap-0 overflow-hidden p-0 text-xs shadow-none">
+                                        <DialogHeader className="flex flex-row items-center gap-3 space-y-0 bg-primary px-4 py-3.5 text-left text-primary-foreground">
+                                            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-foreground/15 text-primary-foreground">
+                                                <Users className="size-4" />
+                                            </div>
+
+                                            <div className="space-y-0.5">
+                                                <DialogTitle className="text-sm font-semibold text-primary-foreground">
+                                                    Tambah Riwayat Penyakit
+                                                    Keluarga
+                                                </DialogTitle>
+
+                                                <DialogDescription className="text-[11px] text-primary-foreground/80">
+                                                    Pencatatan riwayat penyakit
+                                                    di dalam keluarga pasien
+                                                </DialogDescription>
+                                            </div>
+                                        </DialogHeader>
+
+                                        <div className="space-y-3 p-4">
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="rpk-penyakit">
+                                                    Nama Penyakit *
+                                                </Label>
+
+                                                <Input
+                                                    id="rpk-penyakit"
+                                                    value={rpkPenyakit}
+                                                    onChange={(e) =>
+                                                        setRpkPenyakit(
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                    placeholder="Masukkan nama penyakit..."
+                                                    className="h-8 text-xs"
+                                                />
+                                            </div>
+
+                                            <Separator />
+
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="rpk-keterangan">
+                                                    Keterangan
+                                                </Label>
+
+                                                <Textarea
+                                                    id="rpk-keterangan"
+                                                    rows={3}
+                                                    value={rpkKeterangan}
+                                                    onChange={(e) =>
+                                                        setRpkKeterangan(
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                    placeholder="Mis. Ayah / Ibu kandung, keterangan tambahan..."
+                                                    className="min-h-18 resize-y text-xs leading-relaxed"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <DialogFooter className="border-t px-4 py-3 sm:justify-end">
+                                            <DialogClose
+                                                render={
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="xs"
+                                                        className="h-8 px-3 text-xs"
+                                                    />
+                                                }
+                                            >
+                                                Batal
+                                            </DialogClose>
+
+                                            <Button
+                                                type="button"
+                                                size="xs"
+                                                disabled={!rpkPenyakit.trim()}
+                                                onClick={handleSimpanRpk}
+                                                className="h-8 gap-1.5 bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
+                                            >
+                                                <Save className="size-3.5" />
+                                                Simpan Riwayat
+                                            </Button>
+                                        </DialogFooter>
+                                    </DialogContent>
+                                </Dialog>
+                            </div>
+
+                            <div className="overflow-hidden rounded-md border">
+                                <Table>
+                                    <TableHeader className="bg-muted/40">
+                                        <TableRow className="hover:bg-transparent">
+                                            <TableHead className="h-9 px-3 text-xs font-semibold">
+                                                Penyakit
+                                            </TableHead>
+                                            <TableHead className="h-9 px-3 text-xs font-semibold">
+                                                Keterangan
+                                            </TableHead>
+                                            {rpkList.length > 0 && (
+                                                <TableHead className="h-9 w-10 px-2" />
+                                            )}
+                                        </TableRow>
+                                    </TableHeader>
+
+                                    <TableBody>
+                                        {rpkList.length === 0 ? (
+                                            <TableRow className="hover:bg-transparent">
+                                                <TableCell
+                                                    colSpan={2}
+                                                    className="h-16 px-3 text-center text-xs text-muted-foreground"
+                                                >
+                                                    Belum ada riwayat penyakit
+                                                    keluarga
+                                                </TableCell>
+                                            </TableRow>
+                                        ) : (
+                                            rpkList.map((item) => (
+                                                <TableRow key={item.id}>
+                                                    <TableCell className="px-3 py-2 text-xs font-medium">
+                                                        {item.penyakit}
+                                                    </TableCell>
+                                                    <TableCell className="px-3 py-2 text-xs text-muted-foreground">
+                                                        {item.keterangan || "-"}
+                                                    </TableCell>
+                                                    <TableCell className="px-2 py-2 text-right">
+                                                        <Button
+                                                            type="button"
+                                                            variant="ghost"
+                                                            size="icon-xs"
+                                                            onClick={() =>
+                                                                handleHapusRpk(
+                                                                    item.id,
+                                                                )
+                                                            }
+                                                            aria-label={`Hapus riwayat keluarga ${item.penyakit}`}
+                                                        >
+                                                            <Trash2 className="size-3.5 text-destructive" />
+                                                        </Button>
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))
+                                        )}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        </section>
                     </div>
 
-                    <Separator />
-
-                    <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                    {/* Baris 3: Riwayat Alergi Obat & Makanan & Informasi lain */}
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                         {/* RIWAYAT ALERGI */}
-                        <section className="space-y-2">
+                        <section className="space-y-2.5">
                             <div className="flex items-center justify-between gap-2">
                                 <span className="text-xs font-semibold text-foreground">
                                     Riwayat Alergi Obat &amp; Makanan
@@ -352,11 +749,11 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                                 type="button"
                                                 variant="outline"
                                                 size="xs"
-                                                className="h-6 gap-1 px-2 text-[11px] font-medium text-primary"
+                                                className="h-7 gap-1 px-2.5 text-xs font-medium text-primary"
                                             />
                                         }
                                     >
-                                        <Plus className="size-3" />
+                                        <Plus className="size-3.5" />
                                         <span>Tambah</span>
                                     </DialogTrigger>
 
@@ -379,7 +776,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                         </DialogHeader>
 
                                         <div className="space-y-3 p-4">
-                                            <div className="space-y-1">
+                                            <div className="space-y-1.5">
                                                 <Label htmlFor="alergi-jenis">
                                                     Jenis Alergi *
                                                 </Label>
@@ -420,7 +817,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                                 </Select>
                                             </div>
 
-                                            <div className="space-y-1">
+                                            <div className="space-y-1.5">
                                                 <Label htmlFor="alergi-pemicu">
                                                     {jenisAlergi === "Obat"
                                                         ? "Pilih Obat / Vaksin"
@@ -442,7 +839,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
 
                                             <Separator />
 
-                                            <div className="space-y-1">
+                                            <div className="space-y-1.5">
                                                 <Label htmlFor="alergi-reaksi">
                                                     Reaksi Alergi / Catatan Efek
                                                     Klinis *
@@ -462,7 +859,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                                 />
                                             </div>
 
-                                            <div className="space-y-1">
+                                            <div className="space-y-1.5">
                                                 <Label htmlFor="alergi-keterangan">
                                                     Keterangan Tambahan
                                                 </Label>
@@ -482,7 +879,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                             </div>
                                         </div>
 
-                                        <DialogFooter className="border-t px-4 py-2.5 sm:justify-end">
+                                        <DialogFooter className="border-t px-4 py-3 sm:justify-end">
                                             <DialogClose
                                                 render={
                                                     <Button
@@ -514,40 +911,58 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                 <Table>
                                     <TableHeader className="bg-muted/40">
                                         <TableRow className="hover:bg-transparent">
-                                            <TableHead className="h-8 w-24 px-2.5 text-xs font-semibold">
-                                                Jenis
+                                            <TableHead className="h-9 px-3 text-xs font-semibold">
+                                                Alergi
                                             </TableHead>
-                                            <TableHead className="h-8 px-2.5 text-xs font-semibold">
-                                                Alergen
+                                            <TableHead className="h-9 px-3 text-xs font-semibold">
+                                                Pemicu
                                             </TableHead>
-                                            <TableHead className="h-8 px-2.5 text-xs font-semibold">
-                                                Reaksi
+                                            <TableHead className="h-9 px-3 text-xs font-semibold">
+                                                Keterangan
                                             </TableHead>
+                                            {alergiList.length > 0 && (
+                                                <TableHead className="h-9 w-10 px-2" />
+                                            )}
                                         </TableRow>
                                     </TableHeader>
 
                                     <TableBody>
-                                        {daftarAlergi.length === 0 ? (
+                                        {alergiList.length === 0 ? (
                                             <TableRow className="hover:bg-transparent">
                                                 <TableCell
                                                     colSpan={3}
-                                                    className="h-16 text-center text-xs text-muted-foreground"
+                                                    className="h-16 px-3 text-center text-xs text-muted-foreground"
                                                 >
                                                     Tidak ada riwayat alergi
                                                     obat &amp; makanan
                                                 </TableCell>
                                             </TableRow>
                                         ) : (
-                                            daftarAlergi.map((item) => (
+                                            alergiList.map((item) => (
                                                 <TableRow key={item.id}>
-                                                    <TableCell className="px-2.5 py-1.5">
-                                                        {item.jenis}
-                                                    </TableCell>
-                                                    <TableCell className="px-2.5 py-1.5">
+                                                    <TableCell className="px-3 py-2 text-xs font-medium">
                                                         {item.alergen}
                                                     </TableCell>
-                                                    <TableCell className="px-2.5 py-1.5">
-                                                        {item.reaksi}
+                                                    <TableCell className="px-3 py-2 text-xs">
+                                                        {item.reaksi || "-"}
+                                                    </TableCell>
+                                                    <TableCell className="px-3 py-2 text-xs text-muted-foreground">
+                                                        {item.keterangan || "-"}
+                                                    </TableCell>
+                                                    <TableCell className="px-2 py-2 text-right">
+                                                        <Button
+                                                            type="button"
+                                                            variant="ghost"
+                                                            size="icon-xs"
+                                                            onClick={() =>
+                                                                handleHapusAlergi(
+                                                                    item.id,
+                                                                )
+                                                            }
+                                                            aria-label={`Hapus alergi ${item.alergen}`}
+                                                        >
+                                                            <Trash2 className="size-3.5 text-destructive" />
+                                                        </Button>
                                                     </TableCell>
                                                 </TableRow>
                                             ))
@@ -560,8 +975,11 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                         <form.Field
                             name="subjektif.informasiLain"
                             children={(field) => (
-                                <div className="flex flex-col gap-1">
-                                    <Label htmlFor="anamnesa-informasi-lain">
+                                <div className="space-y-2.5">
+                                    <Label
+                                        htmlFor="anamnesa-informasi-lain"
+                                        className="text-xs font-semibold text-foreground"
+                                    >
                                         Informasi Lain
                                     </Label>
 
@@ -573,7 +991,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                             field.handleChange(e.target.value)
                                         }
                                         placeholder="Tuliskan informasi lain..."
-                                        className="min-h-20 resize-y text-xs leading-relaxed"
+                                        className="min-h-20 resize-y text-xs leading-relaxed shadow-none"
                                     />
                                 </div>
                             )}
@@ -583,7 +1001,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
             </Card>
 
             {/* OBJEKTIF */}
-            <Card className="gap-3 p-3 shadow-none">
+            <Card className="gap-3 p-3.5 shadow-none">
                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
                     <CardTitle className="flex items-center gap-2 text-sm font-medium">
                         <Stethoscope className="size-4 shrink-0 text-primary" />
@@ -614,13 +1032,13 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                 <Separator />
 
                 <CardContent className="p-0">
-                    <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                         {pemeriksaanFisikFields.map(({ name, label }) => (
                             <form.Field
                                 key={name}
                                 name={`objektif.${name}`}
                                 children={(field) => (
-                                    <div className="flex flex-col gap-1">
+                                    <div className="space-y-1.5">
                                         <Label htmlFor={`pf-${name}`}>
                                             {label}
                                         </Label>
