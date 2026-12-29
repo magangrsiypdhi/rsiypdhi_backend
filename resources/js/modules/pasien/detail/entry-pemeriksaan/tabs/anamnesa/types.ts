@@ -77,8 +77,8 @@ export type AlergiJenis = 'Obat' | 'Makanan' | 'Lainnya'
 
 export type RiwayatAlergiItem = {
     id: string
-    jenis: AlergiJenis
-    alergen: string
+    jenisAlergi: AlergiJenis
+    pemicu: string
     reaksi: string
     keterangan: string
 }

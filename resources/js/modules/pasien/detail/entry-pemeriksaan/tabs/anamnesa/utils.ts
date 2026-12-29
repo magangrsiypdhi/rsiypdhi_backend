@@ -108,23 +108,23 @@ export function parseAlergiText(
         .map((part) => part.trim())
         .filter(Boolean)
         .map((part, idx) => {
-            const [alergen = '', reaksi = '', ...rest] = part
+            const [pemicu = '', reaksi = '', ...rest] = part
                 .split(' - ')
                 .map((s) => s.trim())
 
-            const jenisMatch = alergen.match(
+            const jenisMatch = pemicu.match(
                 /^(Obat|Makanan|Lainnya)\s*:\s*(.*)$/i,
             )
             const rawJenis = jenisMatch?.[1]
             const jenis: AlergiJenis = rawJenis
                 ? (rawJenis.charAt(0).toUpperCase() +
                       rawJenis.slice(1).toLowerCase()) as AlergiJenis
-                : 'Obat'
+                : 'Lainnya'
 
             return {
                 id: `${prefix}-${idx + 1}`,
-                jenis,
-                alergen: jenisMatch ? jenisMatch[2].trim() : alergen,
+                jenisAlergi: jenis,
+                pemicu: jenisMatch ? jenisMatch[2].trim() : pemicu,
                 reaksi,
                 keterangan: rest.join(' - '),
             }
@@ -139,7 +139,7 @@ export function serializeAlergiList(items: RiwayatAlergiItem[]): string {
     return items
         .map((item) =>
             [
-                item.jenis ? `${item.jenis}: ${item.alergen}` : item.alergen,
+                item.jenisAlergi ? `${item.jenisAlergi}: ${item.pemicu}` : item.pemicu,
                 item.reaksi,
                 item.keterangan,
             ]

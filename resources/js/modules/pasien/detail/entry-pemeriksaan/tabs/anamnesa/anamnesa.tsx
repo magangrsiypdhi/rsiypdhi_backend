@@ -167,21 +167,14 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
     };
 
     const handleSimpanAlergi = () => {
-        if (!alergen.trim() || !reaksi.trim()) {
-            toast.add({
-                type: "error",
-                description: "Nama pemicu alergi dan reaksi wajib diisi",
-            });
-
-            return;
-        }
+        if (!alergen.trim()) return;
 
         form.setFieldValue("subjektif.alergiList", [
             ...alergiList,
             {
                 id: generateId(),
-                jenis: jenisAlergi,
-                alergen: alergen.trim(),
+                jenisAlergi: jenisAlergi,
+                pemicu: alergen.trim(),
                 reaksi: reaksi.trim(),
                 keterangan: keterangan.trim(),
             },
@@ -896,6 +889,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                             <Button
                                                 type="button"
                                                 size="xs"
+                                                disabled={!alergen.trim()}
                                                 onClick={handleSimpanAlergi}
                                                 className="h-8 gap-1.5 bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
                                             >
@@ -930,7 +924,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                         {alergiList.length === 0 ? (
                                             <TableRow className="hover:bg-transparent">
                                                 <TableCell
-                                                    colSpan={3}
+                                                    colSpan={4}
                                                     className="h-16 px-3 text-center text-xs text-muted-foreground"
                                                 >
                                                     Tidak ada riwayat alergi
@@ -941,13 +935,17 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                             alergiList.map((item) => (
                                                 <TableRow key={item.id}>
                                                     <TableCell className="px-3 py-2 text-xs font-medium">
-                                                        {item.alergen}
+                                                        {item.jenisAlergi ||
+                                                            "-"}
                                                     </TableCell>
                                                     <TableCell className="px-3 py-2 text-xs">
-                                                        {item.reaksi || "-"}
+                                                        {item.pemicu || "-"}
                                                     </TableCell>
-                                                    <TableCell className="px-3 py-2 text-xs text-muted-foreground">
-                                                        {item.keterangan || "-"}
+                                                    <TableCell className="px-3 py-2 text-xs">
+                                                        {item.reaksi || "-"}:{" "}
+                                                        <span className="opacity-60">
+                                                            {item.keterangan}
+                                                        </span>
                                                     </TableCell>
                                                     <TableCell className="px-2 py-2 text-right">
                                                         <Button
@@ -959,7 +957,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                                                     item.id,
                                                                 )
                                                             }
-                                                            aria-label={`Hapus alergi ${item.alergen}`}
+                                                            aria-label={`Hapus alergi ${item.jenisAlergi}`}
                                                         >
                                                             <Trash2 className="size-3.5 text-destructive" />
                                                         </Button>

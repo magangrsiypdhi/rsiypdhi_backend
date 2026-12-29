@@ -16,10 +16,7 @@ import { Tabs, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { PatientBanner } from "../components/banner-pasien";
 
 type PemeriksaanTabId =
-    | "entry_pemeriksaan"
-    | "assesment_awal"
-    | "rekam_medis"
-    | "surat";
+    "entry_pemeriksaan" | "assesment_awal" | "rekam_medis" | "surat";
 
 const pemeriksaanTabs: {
     id: PemeriksaanTabId;
