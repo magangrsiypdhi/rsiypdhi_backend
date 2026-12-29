@@ -1,10 +1,16 @@
+export type RiwayatPenyakitItem = {
+    id: string
+    penyakit: string
+    keterangan: string
+}
+
 export type AnamnesaFormValues = {
     subjektif: {
         keluhanUtama: string
         rps: string
-        rpd: string
-        rpk: string
-        alergi: string
+        rpdList: RiwayatPenyakitItem[]
+        rpkList: RiwayatPenyakitItem[]
+        alergiList: RiwayatAlergiItem[]
         informasiLain: string
     }
     objektif: {
@@ -26,6 +32,7 @@ export type AnamnesaData = {
     rps?: string | null
     rpd?: string | null
     rpk?: string | null
+    alergi?: string | null
     informasi_lain?: string | null
 
     kepala?: string | null
@@ -51,6 +58,7 @@ export type SaveAnamnesaPayload = {
     rps: string
     rpd: string
     rpk: string
+    alergi: string
     informasi_lain: string
 
     kepala: string

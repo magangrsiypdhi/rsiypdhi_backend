@@ -44,15 +44,27 @@ class AuthService
         return ['data' => $query];
     }
 
-    /**
-     * Get doctors that have 2 distinct poli IDs (RS_USER.DEFAULT_POLI and RS_DOKTER.POLI_ID).
-     */
     public function getPoliDokter(array $params = []): array
     {
         $query = DB::table('rs.RS_USER AS A')
-            ->join('rs.RS_DOKTER AS B', DB::raw('LTRIM(RTRIM(B.DR_ID))'), '=', DB::raw('LTRIM(RTRIM(A.DR_ID))'))
-            ->leftJoin('rs.RS_POLIKLINIK AS C', DB::raw('LTRIM(RTRIM(C.POLI_ID))'), '=', DB::raw('LTRIM(RTRIM(A.DEFAULT_POLI))'))
-            ->leftJoin('rs.RS_POLIKLINIK AS D', DB::raw('LTRIM(RTRIM(D.POLI_ID))'), '=', DB::raw('LTRIM(RTRIM(B.POLI_ID))'))
+            ->join(
+                'rs.RS_DOKTER AS B',
+                DB::raw('LTRIM(RTRIM(B.DR_ID))'),
+                '=',
+                DB::raw('LTRIM(RTRIM(A.DR_ID))'),
+            )
+            ->leftJoin(
+                'rs.RS_POLIKLINIK AS C',
+                DB::raw('LTRIM(RTRIM(C.POLI_ID))'),
+                '=',
+                DB::raw('LTRIM(RTRIM(A.DEFAULT_POLI))'),
+            )
+            ->leftJoin(
+                'rs.RS_POLIKLINIK AS D',
+                DB::raw('LTRIM(RTRIM(D.POLI_ID))'),
+                '=',
+                DB::raw('LTRIM(RTRIM(B.POLI_ID))'),
+            )
             ->select([
                 'A.USER_ID as user_id',
                 'A.USER_NAME as user_name',
@@ -65,7 +77,9 @@ class AuthService
             ])
             ->whereRaw("NULLIF(LTRIM(RTRIM(A.DEFAULT_POLI)), '') IS NOT NULL")
             ->whereRaw("NULLIF(LTRIM(RTRIM(B.POLI_ID)), '') IS NOT NULL")
-            ->whereRaw('LTRIM(RTRIM(A.DEFAULT_POLI)) <> LTRIM(RTRIM(B.POLI_ID))');
+            ->whereRaw(
+                'LTRIM(RTRIM(A.DEFAULT_POLI)) <> LTRIM(RTRIM(B.POLI_ID))',
+            );
 
         if (! empty($params['userId'])) {
             $query->where('A.USER_ID', $params['userId']);
@@ -87,19 +101,27 @@ class AuthService
                     'user_name' => trim((string) $row->user_name),
                     'dr_id' => trim((string) $row->dr_id),
                     'default_poli' => $defaultPoli,
-                    'nama_default_poli' => $row->nama_default_poli !== null ? trim((string) $row->nama_default_poli) : null,
+                    'nama_default_poli' => $row->nama_default_poli !== null
+                            ? trim((string) $row->nama_default_poli)
+                            : null,
                     'dokter_poli_id' => $dokterPoli,
-                    'nama_dokter_poli' => $row->nama_dokter_poli !== null ? trim((string) $row->nama_dokter_poli) : null,
+                    'nama_dokter_poli' => $row->nama_dokter_poli !== null
+                            ? trim((string) $row->nama_dokter_poli)
+                            : null,
                     'aktif' => (int) $row->aktif,
                     'polis' => [
                         [
                             'poli_id' => $defaultPoli,
-                            'nama_poli' => $row->nama_default_poli !== null ? trim((string) $row->nama_default_poli) : null,
+                            'nama_poli' => $row->nama_default_poli !== null
+                                    ? trim((string) $row->nama_default_poli)
+                                    : null,
                             'source' => 'rs_user.default_poli',
                         ],
                         [
                             'poli_id' => $dokterPoli,
-                            'nama_poli' => $row->nama_dokter_poli !== null ? trim((string) $row->nama_dokter_poli) : null,
+                            'nama_poli' => $row->nama_dokter_poli !== null
+                                    ? trim((string) $row->nama_dokter_poli)
+                                    : null,
                             'source' => 'rs_dokter.poli_id',
                         ],
                     ],
@@ -111,11 +133,18 @@ class AuthService
         return ['data' => $results];
     }
 
-    public function register(array $data, ?string $ip = null, ?string $userAgent = null): User
-    {
+    public function register(
+        array $data,
+        ?string $ip = null,
+        ?string $userAgent = null,
+    ): User {
         $passwordHash = $this->passwordHasher->hash($data['password']);
 
-        return DB::transaction(function () use ($data, $ip, $passwordHash): User {
+        return DB::transaction(function () use (
+            $data,
+            $ip,
+            $passwordHash,
+        ): User {
             $user = User::create([
                 'user_id' => strtoupper(Str::random(20)),
                 'user_name' => $data['username'],
@@ -132,7 +161,10 @@ class AuthService
             RsLogLogin::create([
                 'username' => $user->user_id,
                 'jam_login' => now(),
-                'versi_simrs' => config('app.version', self::DEFAULT_SIMRS_VERSION),
+                'versi_simrs' => config(
+                    'app.version',
+                    self::DEFAULT_SIMRS_VERSION,
+                ),
                 'ip_address' => $ip,
             ]);
 
@@ -146,33 +178,54 @@ class AuthService
             $data = $user->attributesToArray();
             $data['id'] = $user->user_id;
             $data['username'] = $user->user_name;
-            $data['roles'] = $user->group ? [[
-                'id' => $user->group->group_id,
-                'name' => $user->group->group_name,
-                'slug' => $user->group->group_id,
-                'description' => $user->group->group_name,
-                'created_at' => null,
-                'updated_at' => null,
-            ]] : [];
+            $data['roles'] = $user->group
+                ? [
+                    [
+                        'id' => $user->group->group_id,
+                        'name' => $user->group->group_name,
+                        'slug' => $user->group->group_id,
+                        'description' => $user->group->group_name,
+                        'created_at' => null,
+                        'updated_at' => null,
+                    ],
+                ]
+                : [];
             $data['group'] = $user->group;
 
             return $user;
         });
     }
 
-    public function login(array $credentials, ?string $ip = null, ?string $userAgent = null): User
-    {
-        $user = User::query()->where('user_id', $credentials['user_id'])->first();
+    public function login(
+        array $credentials,
+        ?string $ip = null,
+        ?string $userAgent = null,
+    ): User {
+        $user = User::query()
+            ->where('user_id', $credentials['user_id'])
+            ->first();
 
-        if ($user && in_array(strtolower((string) $user->lock_status), ['1', 'true', 'locked', 'y'], true)) {
+        if (
+            $user &&
+            in_array(
+                strtolower((string) $user->lock_status),
+                ['1', 'true', 'locked', 'y'],
+                true,
+            )
+        ) {
             throw ServiceException::make(
                 message: 'Akun Anda terkunci karena terlalu banyak percobaan login.',
                 statusCode: 423,
-                errors: ['user_id' => ['Akun Anda terkunci karena terlalu banyak percobaan login.']],
+                errors: [
+                    'user_id' => [
+                        'Akun Anda terkunci karena terlalu banyak percobaan login.',
+                    ],
+                ],
             );
         }
 
-        $attemptKey = 'login-attempts:'.mb_strtolower($credentials['user_id']);
+        $attemptKey =
+            'login-attempts:'.mb_strtolower($credentials['user_id']);
 
         $stored = (string) $user?->password;
         $isBcrypt = preg_match('/^\$2[aby]\$/', $stored) === 1;
@@ -184,17 +237,30 @@ class AuthService
         } elseif ($isBcrypt) {
             $passwordMatches = Hash::check($credentials['password'], $stored);
         } elseif ($isSdmws) {
-            $passwordMatches = hash_equals($stored, $this->passwordHasher->hash($credentials['password']));
+            $passwordMatches = hash_equals(
+                $stored,
+                $this->passwordHasher->hash($credentials['password']),
+            );
         } else {
             $digest = md5($credentials['password']);
-            $passwordMatches = (filled($user->md5) && hash_equals(mb_strtoupper($user->md5), mb_strtoupper($digest)))
-                || (filled($stored) && hash_equals(mb_strtolower($stored), $digest));
+            $passwordMatches =
+                (filled($user->md5) &&
+                    hash_equals(
+                        mb_strtoupper($user->md5),
+                        mb_strtoupper($digest),
+                    )) ||
+                (filled($stored) &&
+                    hash_equals(mb_strtolower($stored), $digest));
         }
 
         if (! $passwordMatches) {
             if ($user) {
                 $attempts = ((int) Cache::get($attemptKey, 0)) + 1;
-                Cache::put($attemptKey, $attempts, now()->addMinutes(self::ATTEMPT_WINDOW_MINUTES));
+                Cache::put(
+                    $attemptKey,
+                    $attempts,
+                    now()->addMinutes(self::ATTEMPT_WINDOW_MINUTES),
+                );
 
                 if ($attempts >= self::MAX_ATTEMPTS) {
                     $user->forceFill(['lock_status' => '1'])->save();
@@ -203,7 +269,11 @@ class AuthService
                     throw ServiceException::make(
                         message: 'Akun Anda terkunci karena terlalu banyak percobaan login.',
                         statusCode: 423,
-                        errors: ['user_id' => ['Akun Anda terkunci karena terlalu banyak percobaan login.']],
+                        errors: [
+                            'user_id' => [
+                                'Akun Anda terkunci karena terlalu banyak percobaan login.',
+                            ],
+                        ],
                     );
                 }
             }
@@ -224,7 +294,9 @@ class AuthService
         // Upgrade md5 / bcrypt hashes to the SDMWS format
         if (! $isSdmws) {
             try {
-                $attributes['password'] = $this->passwordHasher->hash($credentials['password']);
+                $attributes['password'] = $this->passwordHasher->hash(
+                    $credentials['password'],
+                );
                 $attributes['md5'] = null;
             } catch (ServiceException $exception) {
                 Log::warning('Unable to upgrade legacy password hash.', [
@@ -247,14 +319,18 @@ class AuthService
         $data = $user->attributesToArray();
         $data['id'] = $user->user_id;
         $data['username'] = $user->user_name;
-        $data['roles'] = $user->group ? [[
-            'id' => $user->group->group_id,
-            'name' => $user->group->group_name,
-            'slug' => $user->group->group_id,
-            'description' => $user->group->group_name,
-            'created_at' => null,
-            'updated_at' => null,
-        ]] : [];
+        $data['roles'] = $user->group
+            ? [
+                [
+                    'id' => $user->group->group_id,
+                    'name' => $user->group->group_name,
+                    'slug' => $user->group->group_id,
+                    'description' => $user->group->group_name,
+                    'created_at' => null,
+                    'updated_at' => null,
+                ],
+            ]
+            : [];
         $data['group'] = $user->group;
 
         return $user;
@@ -262,9 +338,7 @@ class AuthService
 
     public function changeOwnPassword(array $data): User
     {
-        $user = User::query()
-            ->where('user_id', $data['user_id'])
-            ->first();
+        $user = User::query()->where('user_id', $data['user_id'])->first();
 
         if (! $user) {
             throw ServiceException::make(
@@ -289,13 +363,23 @@ class AuthService
             $usedBefore = Hash::check($plain, $stored);
         } else {
             $digest = md5($plain);
-            $usedBefore = (filled($user->md5) && hash_equals(mb_strtoupper($user->md5), mb_strtoupper($digest)))
-                || (filled($stored) && hash_equals(mb_strtolower($stored), $digest));
+            $usedBefore =
+                (filled($user->md5) &&
+                    hash_equals(
+                        mb_strtoupper($user->md5),
+                        mb_strtoupper($digest),
+                    )) ||
+                (filled($stored) &&
+                    hash_equals(mb_strtolower($stored), $digest));
         }
 
         // Compare with previous passwords
         if (! $usedBefore) {
-            foreach (RsHistoryPassword::query()->where('user_id', $user->user_id)->get() as $history) {
+            foreach (
+                RsHistoryPassword::query()
+                    ->where('user_id', $user->user_id)
+                    ->get() as $history
+            ) {
                 $old = (string) $history->password;
 
                 if (preg_match('/^\$2[aby]\$/', $old) === 1) {
@@ -316,18 +400,24 @@ class AuthService
             throw ServiceException::make(
                 message: 'Password baru tidak boleh sama dengan password sebelumnya.',
                 statusCode: 422,
-                errors: ['password' => ['Password baru tidak boleh sama dengan password sebelumnya.']],
+                errors: [
+                    'password' => [
+                        'Password baru tidak boleh sama dengan password sebelumnya.',
+                    ],
+                ],
             );
         }
 
         DB::transaction(function () use ($user, $passwordHash): void {
-            $user->forceFill([
-                'password' => $passwordHash,
-                'md5' => null,
-                'password_date' => now(),
-                'change_password' => '0',
-                'lock_status' => '0',
-            ])->save();
+            $user
+                ->forceFill([
+                    'password' => $passwordHash,
+                    'md5' => null,
+                    'password_date' => now(),
+                    'change_password' => '0',
+                    'lock_status' => '0',
+                ])
+                ->save();
 
             RsHistoryPassword::create([
                 'user_id' => $user->user_id,
@@ -358,7 +448,10 @@ class AuthService
         $user = $request->user();
 
         if (! $user) {
-            throw ServiceException::make(message: 'Unauthenticated.', statusCode: 401);
+            throw ServiceException::make(
+                message: 'Unauthenticated.',
+                statusCode: 401,
+            );
         }
 
         $user->loadMissing(['group', 'dokter.poliklinik']);
@@ -369,13 +462,17 @@ class AuthService
         $data->username = $user->user_name;
         $data->default_poli = $user->default_poli;
 
-        $data->groups = $user->group ? [[
-            'id' => $user->group->group_id,
-            'name' => $user->group->group_name,
-            'description' => $user->group->group_name,
-            'modiby' => $user->group->modiby,
-            'modidate' => $user->group->modidate,
-        ]] : [];
+        $data->groups = $user->group
+            ? [
+                [
+                    'id' => $user->group->group_id,
+                    'name' => $user->group->group_name,
+                    'description' => $user->group->group_name,
+                    'modiby' => $user->group->modiby,
+                    'modidate' => $user->group->modidate,
+                ],
+            ]
+            : [];
 
         $data->dokter = $user->dokter;
         $data->poliklinik = $user->dokter?->poliklinik;

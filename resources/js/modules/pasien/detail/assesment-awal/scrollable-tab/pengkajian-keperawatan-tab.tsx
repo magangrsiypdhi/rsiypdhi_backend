@@ -1,14 +1,50 @@
 import { router, usePage } from "@inertiajs/react";
-import { ClipboardCheck, Download, Plus, Trash2, X } from "lucide-react";
+import {
+    ClipboardCheck,
+    Download,
+    Hand,
+    HeartPulse,
+    Plus,
+    Save,
+    Trash2,
+    Users,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from "~/components/ui/dialog";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "~/components/ui/select";
+import { Separator } from "~/components/ui/separator";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "~/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { Textarea } from "~/components/ui/textarea";
 import { toast } from "~/components/ui/toast";
 import type {
+    AlergiJenis,
     PengkajianKeperawatanLatestResponse,
     PengkajianKeperawatanResponse,
     PengkajianKeperawatanState,
@@ -34,6 +70,7 @@ const INITIAL_PENGKAJIAN: PengkajianKeperawatanState = {
     rpkKeterangan: "",
     alergiList: [],
     isAddingAlergi: false,
+    alergiJenis: "Obat",
     alergiNama: "",
     alergiPemicu: "",
     alergiKet: "",
@@ -76,9 +113,19 @@ function parseAlergiText(
                 .split(" - ")
                 .map((s) => s.trim());
 
+            const jenisMatch = alergiInfo.match(
+                /^(Obat|Makanan|Lainnya)\s*:\s*(.*)$/i,
+            );
+            const rawJenis = jenisMatch?.[1];
+            const jenis = rawJenis
+                ? ((rawJenis.charAt(0).toUpperCase() +
+                      rawJenis.slice(1).toLowerCase()) as AlergiJenis)
+                : undefined;
+
             return {
                 id: `db-alergi-${idx + 1}`,
-                alergiInfo,
+                ...(jenis ? { jenis } : {}),
+                alergiInfo: jenisMatch ? jenisMatch[2].trim() : alergiInfo,
                 pemicu,
                 keterangan: rest.join(" - "),
             };
@@ -233,11 +280,13 @@ export function PengkajianKeperawatanSection({
                 ...prev.alergiList,
                 {
                     id: generateId(),
+                    jenis: prev.alergiJenis,
                     alergiInfo: prev.alergiNama.trim(),
                     pemicu: prev.alergiPemicu.trim(),
                     keterangan: prev.alergiKet.trim(),
                 },
             ],
+            alergiJenis: "Obat",
             alergiNama: "",
             alergiPemicu: "",
             alergiKet: "",
@@ -252,7 +301,7 @@ export function PengkajianKeperawatanSection({
 
     return (
         <Card className="gap-0 py-0 shadow-none">
-            <CardHeader className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
+            <CardHeader className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5">
                 <div className="flex items-center gap-2">
                     <ClipboardCheck className="size-4 shrink-0 text-muted-foreground" />
                     <CardTitle className="text-sm font-medium">
@@ -316,10 +365,10 @@ export function PengkajianKeperawatanSection({
                 </div>
             </CardHeader>
 
-            <CardContent className="divide-y p-0">
+            <CardContent className="space-y-4 p-3.5">
                 {/* Baris 1: Keluhan utama & Riwayat penyakit sekarang */}
-                <div className="grid grid-cols-1 divide-y md:grid-cols-2 md:divide-x md:divide-y-0">
-                    <div className="space-y-2 p-3.5">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div className="space-y-2.5">
                         <Label
                             htmlFor="keluhan-utama"
                             className="text-xs font-semibold text-foreground"
@@ -342,11 +391,11 @@ export function PengkajianKeperawatanSection({
                                     ? "Memuat keluhan utama..."
                                     : "Keluhan utama pasien"
                             }
-                            className="min-h-20 resize-y text-xs shadow-none"
+                            className="min-h-20 resize-y text-xs leading-relaxed shadow-none"
                         />
                     </div>
 
-                    <div className="space-y-2 p-3.5">
+                    <div className="space-y-2.5">
                         <Label
                             htmlFor="riwayat-penyakit-sekarang"
                             className="text-xs font-semibold text-foreground"
@@ -365,18 +414,20 @@ export function PengkajianKeperawatanSection({
                                 }))
                             }
                             placeholder="Kronologi keluhan saat ini"
-                            className="min-h-20 resize-y text-xs shadow-none"
+                            className="min-h-20 resize-y text-xs leading-relaxed shadow-none"
                         />
                     </div>
                 </div>
 
                 {/* Baris 2: Riwayat Penyakit Dahulu & Riwayat Penyakit Keluarga */}
-                <div className="grid grid-cols-1 divide-y md:grid-cols-2 md:divide-x md:divide-y-0">
-                    <div className="space-y-2.5 p-3.5">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    {/* RIWAYAT PENYAKIT DAHULU */}
+                    <section className="space-y-2.5">
                         <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-semibold text-foreground">
                                 Riwayat Penyakit Dahulu
                             </span>
+
                             <div className="flex items-center gap-3">
                                 <button
                                     type="button"
@@ -386,105 +437,177 @@ export function PengkajianKeperawatanSection({
                                     <Download className="size-3.5" />
                                     Tarik data
                                 </button>
-                                <button
-                                    type="button"
-                                    onClick={() =>
+
+                                <Dialog
+                                    open={pengkajian.isAddingRpd}
+                                    onOpenChange={(open) => {
                                         setPengkajian((prev) => ({
                                             ...prev,
-                                            isAddingRpd: true,
-                                        }))
-                                    }
-                                    className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                                            isAddingRpd: open,
+                                            ...(!open && {
+                                                rpdPenyakit: "",
+                                                rpdKeterangan: "",
+                                            }),
+                                        }));
+                                    }}
                                 >
-                                    <Plus className="size-3.5" />
-                                    Tambah
-                                </button>
+                                    <DialogTrigger
+                                        render={
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="xs"
+                                                className="h-7 gap-1 px-2.5 text-xs font-medium text-primary"
+                                            />
+                                        }
+                                    >
+                                        <Plus className="size-3.5" />
+                                        <span>Tambah</span>
+                                    </DialogTrigger>
+
+                                    <DialogContent className="max-w-lg gap-0 overflow-hidden p-0 text-xs shadow-none">
+                                        <DialogHeader className="flex flex-row items-center gap-3 space-y-0 bg-primary px-4 py-3.5 text-left text-primary-foreground">
+                                            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-foreground/15 text-primary-foreground">
+                                                <HeartPulse className="size-4" />
+                                            </div>
+
+                                            <div className="space-y-0.5">
+                                                <DialogTitle className="text-sm font-semibold text-primary-foreground">
+                                                    Tambah Riwayat Penyakit
+                                                    Dahulu
+                                                </DialogTitle>
+
+                                                <DialogDescription className="text-[11px] text-primary-foreground/80">
+                                                    Pencatatan riwayat penyakit
+                                                    yang pernah diderita pasien
+                                                </DialogDescription>
+                                            </div>
+                                        </DialogHeader>
+
+                                        <div className="space-y-3 p-4">
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="rpd-penyakit">
+                                                    Nama Penyakit *
+                                                </Label>
+
+                                                <Input
+                                                    id="rpd-penyakit"
+                                                    value={
+                                                        pengkajian.rpdPenyakit
+                                                    }
+                                                    onChange={(e) =>
+                                                        setPengkajian(
+                                                            (prev) => ({
+                                                                ...prev,
+                                                                rpdPenyakit:
+                                                                    e.target
+                                                                        .value,
+                                                            }),
+                                                        )
+                                                    }
+                                                    placeholder="Masukkan nama penyakit..."
+                                                    className="h-8 text-xs"
+                                                />
+                                            </div>
+
+                                            <Separator />
+
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="rpd-keterangan">
+                                                    Keterangan
+                                                </Label>
+
+                                                <Textarea
+                                                    id="rpd-keterangan"
+                                                    rows={3}
+                                                    value={
+                                                        pengkajian.rpdKeterangan
+                                                    }
+                                                    onChange={(e) =>
+                                                        setPengkajian(
+                                                            (prev) => ({
+                                                                ...prev,
+                                                                rpdKeterangan:
+                                                                    e.target
+                                                                        .value,
+                                                            }),
+                                                        )
+                                                    }
+                                                    placeholder="Keterangan tambahan..."
+                                                    className="min-h-18 resize-y text-xs leading-relaxed"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <DialogFooter className="border-t px-4 py-3 sm:justify-end">
+                                            <DialogClose
+                                                render={
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="xs"
+                                                        className="h-8 px-3 text-xs"
+                                                    />
+                                                }
+                                            >
+                                                Batal
+                                            </DialogClose>
+
+                                            <Button
+                                                type="button"
+                                                size="xs"
+                                                disabled={
+                                                    !pengkajian.rpdPenyakit.trim()
+                                                }
+                                                onClick={handleSimpanRpd}
+                                                className="h-8 gap-1.5 bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
+                                            >
+                                                <Save className="size-3.5" />
+                                                Simpan Riwayat
+                                            </Button>
+                                        </DialogFooter>
+                                    </DialogContent>
+                                </Dialog>
                             </div>
                         </div>
 
-                        {pengkajian.isAddingRpd && (
-                            <div className="grid grid-cols-1 gap-2 rounded-md border p-2.5 sm:grid-cols-[1fr_1fr_auto_auto]">
-                                <Input
-                                    aria-label="Nama penyakit dahulu"
-                                    value={pengkajian.rpdPenyakit}
-                                    onChange={(e) =>
-                                        setPengkajian((prev) => ({
-                                            ...prev,
-                                            rpdPenyakit: e.target.value,
-                                        }))
-                                    }
-                                    placeholder="Nama penyakit"
-                                    className="h-8 text-xs"
-                                />
-                                <Input
-                                    aria-label="Keterangan penyakit dahulu"
-                                    value={pengkajian.rpdKeterangan}
-                                    onChange={(e) =>
-                                        setPengkajian((prev) => ({
-                                            ...prev,
-                                            rpdKeterangan: e.target.value,
-                                        }))
-                                    }
-                                    placeholder="Keterangan"
-                                    className="h-8 text-xs"
-                                />
-                                <div className="flex items-center gap-1.5">
-                                    <Button
-                                        type="button"
-                                        size="xs"
-                                        onClick={handleSimpanRpd}
-                                        className="h-8 bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
-                                    >
-                                        Simpan
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="icon-xs"
-                                        onClick={() =>
-                                            setPengkajian((prev) => ({
-                                                ...prev,
-                                                isAddingRpd: false,
-                                            }))
-                                        }
-                                        aria-label="Tutup form RPD"
-                                        className="size-8 shrink-0"
-                                    >
-                                        <X className="size-3.5" />
-                                    </Button>
-                                </div>
-                            </div>
-                        )}
-
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left text-xs">
-                                <thead>
-                                    <tr className="border-b text-[11px] font-medium text-muted-foreground">
-                                        <th className="w-1/2 py-1.5 pr-3 font-medium">
+                        <div className="overflow-hidden rounded-md border">
+                            <Table>
+                                <TableHeader className="bg-muted/40">
+                                    <TableRow className="hover:bg-transparent">
+                                        <TableHead className="h-9 px-3 text-xs font-semibold">
                                             Penyakit
-                                        </th>
-                                        <th className="w-1/2 py-1.5 pl-3 font-medium">
+                                        </TableHead>
+                                        <TableHead className="h-9 px-3 text-xs font-semibold">
                                             Keterangan
-                                        </th>
+                                        </TableHead>
                                         {pengkajian.rpdList.length > 0 && (
-                                            <th className="w-8" />
+                                            <TableHead className="h-9 w-10 px-2" />
                                         )}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {pengkajian.rpdList.length > 0 ? (
-                                        pengkajian.rpdList.map((item) => (
-                                            <tr
-                                                key={item.id}
-                                                className="border-b last:border-b-0"
+                                    </TableRow>
+                                </TableHeader>
+
+                                <TableBody>
+                                    {pengkajian.rpdList.length === 0 ? (
+                                        <TableRow className="hover:bg-transparent">
+                                            <TableCell
+                                                colSpan={2}
+                                                className="h-16 px-3 text-center text-xs text-muted-foreground"
                                             >
-                                                <td className="py-1.5 pr-3 font-medium">
+                                                Belum ada riwayat penyakit
+                                                dahulu
+                                            </TableCell>
+                                        </TableRow>
+                                    ) : (
+                                        pengkajian.rpdList.map((item) => (
+                                            <TableRow key={item.id}>
+                                                <TableCell className="px-3 py-2 text-xs font-medium">
                                                     {item.penyakit}
-                                                </td>
-                                                <td className="py-1.5 pl-3 text-muted-foreground">
-                                                    {item.keterangan}
-                                                </td>
-                                                <td className="py-1.5 text-right">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2 text-xs text-muted-foreground">
+                                                    {item.keterangan || "-"}
+                                                </TableCell>
+                                                <TableCell className="px-2 py-2 text-right">
                                                     <Button
                                                         type="button"
                                                         variant="ghost"
@@ -508,30 +631,22 @@ export function PengkajianKeperawatanSection({
                                                     >
                                                         <Trash2 className="size-3.5 text-destructive" />
                                                     </Button>
-                                                </td>
-                                            </tr>
+                                                </TableCell>
+                                            </TableRow>
                                         ))
-                                    ) : (
-                                        <tr>
-                                            <td
-                                                colSpan={3}
-                                                className="py-5 text-center text-xs text-muted-foreground"
-                                            >
-                                                Belum ada riwayat penyakit
-                                                dahulu
-                                            </td>
-                                        </tr>
                                     )}
-                                </tbody>
-                            </table>
+                                </TableBody>
+                            </Table>
                         </div>
-                    </div>
+                    </section>
 
-                    <div className="space-y-2.5 p-3.5">
+                    {/* RIWAYAT PENYAKIT KELUARGA */}
+                    <section className="space-y-2.5">
                         <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-semibold text-foreground">
                                 Riwayat Penyakit Keluarga
                             </span>
+
                             <div className="flex items-center gap-3">
                                 <button
                                     type="button"
@@ -541,105 +656,177 @@ export function PengkajianKeperawatanSection({
                                     <Download className="size-3.5" />
                                     Tarik data
                                 </button>
-                                <button
-                                    type="button"
-                                    onClick={() =>
+
+                                <Dialog
+                                    open={pengkajian.isAddingRpk}
+                                    onOpenChange={(open) => {
                                         setPengkajian((prev) => ({
                                             ...prev,
-                                            isAddingRpk: true,
-                                        }))
-                                    }
-                                    className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                                            isAddingRpk: open,
+                                            ...(!open && {
+                                                rpkPenyakit: "",
+                                                rpkKeterangan: "",
+                                            }),
+                                        }));
+                                    }}
                                 >
-                                    <Plus className="size-3.5" />
-                                    Tambah
-                                </button>
+                                    <DialogTrigger
+                                        render={
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="xs"
+                                                className="h-7 gap-1 px-2.5 text-xs font-medium text-primary"
+                                            />
+                                        }
+                                    >
+                                        <Plus className="size-3.5" />
+                                        <span>Tambah</span>
+                                    </DialogTrigger>
+
+                                    <DialogContent className="max-w-lg gap-0 overflow-hidden p-0 text-xs shadow-none">
+                                        <DialogHeader className="flex flex-row items-center gap-3 space-y-0 bg-primary px-4 py-3.5 text-left text-primary-foreground">
+                                            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-foreground/15 text-primary-foreground">
+                                                <Users className="size-4" />
+                                            </div>
+
+                                            <div className="space-y-0.5">
+                                                <DialogTitle className="text-sm font-semibold text-primary-foreground">
+                                                    Tambah Riwayat Penyakit
+                                                    Keluarga
+                                                </DialogTitle>
+
+                                                <DialogDescription className="text-[11px] text-primary-foreground/80">
+                                                    Pencatatan riwayat penyakit
+                                                    di dalam keluarga pasien
+                                                </DialogDescription>
+                                            </div>
+                                        </DialogHeader>
+
+                                        <div className="space-y-3 p-4">
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="rpk-penyakit">
+                                                    Nama Penyakit *
+                                                </Label>
+
+                                                <Input
+                                                    id="rpk-penyakit"
+                                                    value={
+                                                        pengkajian.rpkPenyakit
+                                                    }
+                                                    onChange={(e) =>
+                                                        setPengkajian(
+                                                            (prev) => ({
+                                                                ...prev,
+                                                                rpkPenyakit:
+                                                                    e.target
+                                                                        .value,
+                                                            }),
+                                                        )
+                                                    }
+                                                    placeholder="Masukkan nama penyakit..."
+                                                    className="h-8 text-xs"
+                                                />
+                                            </div>
+
+                                            <Separator />
+
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="rpk-keterangan">
+                                                    Keterangan
+                                                </Label>
+
+                                                <Textarea
+                                                    id="rpk-keterangan"
+                                                    rows={3}
+                                                    value={
+                                                        pengkajian.rpkKeterangan
+                                                    }
+                                                    onChange={(e) =>
+                                                        setPengkajian(
+                                                            (prev) => ({
+                                                                ...prev,
+                                                                rpkKeterangan:
+                                                                    e.target
+                                                                        .value,
+                                                            }),
+                                                        )
+                                                    }
+                                                    placeholder="Mis. Ayah / Ibu kandung, keterangan tambahan..."
+                                                    className="min-h-18 resize-y text-xs leading-relaxed"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <DialogFooter className="border-t px-4 py-3 sm:justify-end">
+                                            <DialogClose
+                                                render={
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="xs"
+                                                        className="h-8 px-3 text-xs"
+                                                    />
+                                                }
+                                            >
+                                                Batal
+                                            </DialogClose>
+
+                                            <Button
+                                                type="button"
+                                                size="xs"
+                                                disabled={
+                                                    !pengkajian.rpkPenyakit.trim()
+                                                }
+                                                onClick={handleSimpanRpk}
+                                                className="h-8 gap-1.5 bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
+                                            >
+                                                <Save className="size-3.5" />
+                                                Simpan Riwayat
+                                            </Button>
+                                        </DialogFooter>
+                                    </DialogContent>
+                                </Dialog>
                             </div>
                         </div>
 
-                        {pengkajian.isAddingRpk && (
-                            <div className="grid grid-cols-1 gap-2 rounded-md border p-2.5 sm:grid-cols-[1fr_1fr_auto_auto]">
-                                <Input
-                                    aria-label="Nama penyakit keluarga"
-                                    value={pengkajian.rpkPenyakit}
-                                    onChange={(e) =>
-                                        setPengkajian((prev) => ({
-                                            ...prev,
-                                            rpkPenyakit: e.target.value,
-                                        }))
-                                    }
-                                    placeholder="Nama penyakit"
-                                    className="h-8 text-xs"
-                                />
-                                <Input
-                                    aria-label="Keterangan penyakit keluarga"
-                                    value={pengkajian.rpkKeterangan}
-                                    onChange={(e) =>
-                                        setPengkajian((prev) => ({
-                                            ...prev,
-                                            rpkKeterangan: e.target.value,
-                                        }))
-                                    }
-                                    placeholder="Keterangan"
-                                    className="h-8 text-xs"
-                                />
-                                <div className="flex items-center gap-1.5">
-                                    <Button
-                                        type="button"
-                                        size="xs"
-                                        onClick={handleSimpanRpk}
-                                        className="h-8 bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
-                                    >
-                                        Simpan
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="icon-xs"
-                                        onClick={() =>
-                                            setPengkajian((prev) => ({
-                                                ...prev,
-                                                isAddingRpk: false,
-                                            }))
-                                        }
-                                        aria-label="Tutup form RPK"
-                                        className="size-8 shrink-0"
-                                    >
-                                        <X className="size-3.5" />
-                                    </Button>
-                                </div>
-                            </div>
-                        )}
-
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left text-xs">
-                                <thead>
-                                    <tr className="border-b text-[11px] font-medium text-muted-foreground">
-                                        <th className="w-1/2 py-1.5 pr-3 font-medium">
+                        <div className="overflow-hidden rounded-md border">
+                            <Table>
+                                <TableHeader className="bg-muted/40">
+                                    <TableRow className="hover:bg-transparent">
+                                        <TableHead className="h-9 px-3 text-xs font-semibold">
                                             Penyakit
-                                        </th>
-                                        <th className="w-1/2 py-1.5 pl-3 font-medium">
+                                        </TableHead>
+                                        <TableHead className="h-9 px-3 text-xs font-semibold">
                                             Keterangan
-                                        </th>
+                                        </TableHead>
                                         {pengkajian.rpkList.length > 0 && (
-                                            <th className="w-8" />
+                                            <TableHead className="h-9 w-10 px-2" />
                                         )}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {pengkajian.rpkList.length > 0 ? (
-                                        pengkajian.rpkList.map((item) => (
-                                            <tr
-                                                key={item.id}
-                                                className="border-b last:border-b-0"
+                                    </TableRow>
+                                </TableHeader>
+
+                                <TableBody>
+                                    {pengkajian.rpkList.length === 0 ? (
+                                        <TableRow className="hover:bg-transparent">
+                                            <TableCell
+                                                colSpan={2}
+                                                className="h-16 px-3 text-center text-xs text-muted-foreground"
                                             >
-                                                <td className="py-1.5 pr-3 font-medium">
+                                                Belum ada riwayat penyakit
+                                                keluarga
+                                            </TableCell>
+                                        </TableRow>
+                                    ) : (
+                                        pengkajian.rpkList.map((item) => (
+                                            <TableRow key={item.id}>
+                                                <TableCell className="px-3 py-2 text-xs font-medium">
                                                     {item.penyakit}
-                                                </td>
-                                                <td className="py-1.5 pl-3 text-muted-foreground">
-                                                    {item.keterangan}
-                                                </td>
-                                                <td className="py-1.5 text-right">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2 text-xs text-muted-foreground">
+                                                    {item.keterangan || "-"}
+                                                </TableCell>
+                                                <TableCell className="px-2 py-2 text-right">
                                                     <Button
                                                         type="button"
                                                         variant="ghost"
@@ -659,37 +846,29 @@ export function PengkajianKeperawatanSection({
                                                                 }),
                                                             )
                                                         }
-                                                        aria-label="Hapus riwayat keluarga"
+                                                        aria-label={`Hapus riwayat keluarga ${item.penyakit}`}
                                                     >
                                                         <Trash2 className="size-3.5 text-destructive" />
                                                     </Button>
-                                                </td>
-                                            </tr>
+                                                </TableCell>
+                                            </TableRow>
                                         ))
-                                    ) : (
-                                        <tr>
-                                            <td
-                                                colSpan={3}
-                                                className="py-5 text-center text-xs text-muted-foreground"
-                                            >
-                                                Belum ada riwayat penyakit
-                                                keluarga
-                                            </td>
-                                        </tr>
                                     )}
-                                </tbody>
-                            </table>
+                                </TableBody>
+                            </Table>
                         </div>
-                    </div>
+                    </section>
                 </div>
 
                 {/* Baris 3: Riwayat Alergi Obat & Makanan & Informasi lain */}
-                <div className="grid grid-cols-1 divide-y md:grid-cols-2 md:divide-x md:divide-y-0">
-                    <div className="space-y-2.5 p-3.5">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    {/* RIWAYAT ALERGI */}
+                    <section className="space-y-2.5">
                         <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-semibold text-foreground">
                                 Riwayat Alergi Obat &amp; Makanan
                             </span>
+
                             <div className="flex items-center gap-3">
                                 <button
                                     type="button"
@@ -699,123 +878,260 @@ export function PengkajianKeperawatanSection({
                                     <Download className="size-3.5" />
                                     Tarik data
                                 </button>
-                                <button
-                                    type="button"
-                                    onClick={() =>
+
+                                <Dialog
+                                    open={pengkajian.isAddingAlergi}
+                                    onOpenChange={(open) => {
                                         setPengkajian((prev) => ({
                                             ...prev,
-                                            isAddingAlergi: true,
-                                        }))
-                                    }
-                                    className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                                            isAddingAlergi: open,
+                                            ...(!open && {
+                                                alergiJenis: "Obat",
+                                                alergiNama: "",
+                                                alergiPemicu: "",
+                                                alergiKet: "",
+                                            }),
+                                        }));
+                                    }}
                                 >
-                                    <Plus className="size-3.5" />
-                                    Tambah
-                                </button>
+                                    <DialogTrigger
+                                        render={
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="xs"
+                                                className="h-7 gap-1 px-2.5 text-xs font-medium text-primary"
+                                            />
+                                        }
+                                    >
+                                        <Plus className="size-3.5" />
+                                        <span>Tambah</span>
+                                    </DialogTrigger>
+
+                                    <DialogContent className="max-w-lg gap-0 overflow-hidden p-0 text-xs shadow-none">
+                                        <DialogHeader className="flex flex-row items-center gap-3 space-y-0 bg-primary px-4 py-3.5 text-left text-primary-foreground">
+                                            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-foreground/15 text-primary-foreground">
+                                                <Hand className="size-4" />
+                                            </div>
+
+                                            <div className="space-y-0.5">
+                                                <DialogTitle className="text-sm font-semibold text-primary-foreground">
+                                                    Tambah Alergi Pasien
+                                                </DialogTitle>
+
+                                                <DialogDescription className="text-[11px] text-primary-foreground/80">
+                                                    Pencatatan riwayat pemicu
+                                                    &amp; alergi obat/non-obat
+                                                </DialogDescription>
+                                            </div>
+                                        </DialogHeader>
+
+                                        <div className="space-y-3 p-4">
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="alergi-jenis">
+                                                    Jenis Alergi *
+                                                </Label>
+
+                                                <Select
+                                                    value={
+                                                        pengkajian.alergiJenis ??
+                                                        "Obat"
+                                                    }
+                                                    onValueChange={(value) => {
+                                                        if (
+                                                            value === "Obat" ||
+                                                            value ===
+                                                                "Makanan" ||
+                                                            value === "Lainnya"
+                                                        ) {
+                                                            setPengkajian(
+                                                                (prev) => ({
+                                                                    ...prev,
+                                                                    alergiJenis:
+                                                                        value,
+                                                                }),
+                                                            );
+                                                        }
+                                                    }}
+                                                >
+                                                    <SelectTrigger
+                                                        id="alergi-jenis"
+                                                        className="h-8 w-full text-xs"
+                                                    >
+                                                        <SelectValue placeholder="Pilih jenis alergi" />
+                                                    </SelectTrigger>
+
+                                                    <SelectContent>
+                                                        <SelectItem value="Obat">
+                                                            Obat
+                                                        </SelectItem>
+                                                        <SelectItem value="Makanan">
+                                                            Makanan
+                                                        </SelectItem>
+                                                        <SelectItem value="Lainnya">
+                                                            Lainnya
+                                                        </SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="alergi-pemicu">
+                                                    {(pengkajian.alergiJenis ??
+                                                        "Obat") === "Obat"
+                                                        ? "Pilih Obat / Vaksin"
+                                                        : `Nama Pemicu (${pengkajian.alergiJenis ?? "Obat"})`}
+                                                </Label>
+
+                                                <Input
+                                                    id="alergi-pemicu"
+                                                    value={
+                                                        pengkajian.alergiNama
+                                                    }
+                                                    onChange={(e) =>
+                                                        setPengkajian(
+                                                            (prev) => ({
+                                                                ...prev,
+                                                                alergiNama:
+                                                                    e.target
+                                                                        .value,
+                                                            }),
+                                                        )
+                                                    }
+                                                    placeholder="Masukkan nama pemicu alergi..."
+                                                    className="h-8 text-xs"
+                                                />
+                                            </div>
+
+                                            <Separator />
+
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="alergi-reaksi">
+                                                    Reaksi Alergi / Catatan Efek
+                                                    Klinis *
+                                                </Label>
+
+                                                <Textarea
+                                                    id="alergi-reaksi"
+                                                    rows={3}
+                                                    value={
+                                                        pengkajian.alergiPemicu
+                                                    }
+                                                    onChange={(e) =>
+                                                        setPengkajian(
+                                                            (prev) => ({
+                                                                ...prev,
+                                                                alergiPemicu:
+                                                                    e.target
+                                                                        .value,
+                                                            }),
+                                                        )
+                                                    }
+                                                    placeholder="Mis. Timbul ruam kemerahan dan gatal"
+                                                    className="min-h-18 resize-y text-xs leading-relaxed"
+                                                />
+                                            </div>
+
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="alergi-keterangan">
+                                                    Keterangan Tambahan
+                                                </Label>
+
+                                                <Textarea
+                                                    id="alergi-keterangan"
+                                                    rows={3}
+                                                    value={pengkajian.alergiKet}
+                                                    onChange={(e) =>
+                                                        setPengkajian(
+                                                            (prev) => ({
+                                                                ...prev,
+                                                                alergiKet:
+                                                                    e.target
+                                                                        .value,
+                                                            }),
+                                                        )
+                                                    }
+                                                    placeholder="Keterangan tambahan..."
+                                                    className="min-h-18 resize-y text-xs leading-relaxed"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <DialogFooter className="border-t px-4 py-3 sm:justify-end">
+                                            <DialogClose
+                                                render={
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="xs"
+                                                        className="h-8 px-3 text-xs"
+                                                    />
+                                                }
+                                            >
+                                                Batal
+                                            </DialogClose>
+
+                                            <Button
+                                                type="button"
+                                                size="xs"
+                                                disabled={
+                                                    !pengkajian.alergiNama.trim()
+                                                }
+                                                onClick={handleSimpanAlergi}
+                                                className="h-8 gap-1.5 bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
+                                            >
+                                                <Save className="size-3.5" />
+                                                Simpan Alergi
+                                            </Button>
+                                        </DialogFooter>
+                                    </DialogContent>
+                                </Dialog>
                             </div>
                         </div>
 
-                        {pengkajian.isAddingAlergi && (
-                            <div className="grid grid-cols-1 gap-2 rounded-md border p-2.5 sm:grid-cols-[1fr_1fr_1fr_auto_auto]">
-                                <Input
-                                    aria-label="Nama alergi"
-                                    value={pengkajian.alergiNama}
-                                    onChange={(e) =>
-                                        setPengkajian((prev) => ({
-                                            ...prev,
-                                            alergiNama: e.target.value,
-                                        }))
-                                    }
-                                    placeholder="Alergi / info"
-                                    className="h-8 text-xs"
-                                />
-                                <Input
-                                    aria-label="Pemicu alergi"
-                                    value={pengkajian.alergiPemicu}
-                                    onChange={(e) =>
-                                        setPengkajian((prev) => ({
-                                            ...prev,
-                                            alergiPemicu: e.target.value,
-                                        }))
-                                    }
-                                    placeholder="Pemicu / reaksi"
-                                    className="h-8 text-xs"
-                                />
-                                <Input
-                                    aria-label="Keterangan alergi"
-                                    value={pengkajian.alergiKet}
-                                    onChange={(e) =>
-                                        setPengkajian((prev) => ({
-                                            ...prev,
-                                            alergiKet: e.target.value,
-                                        }))
-                                    }
-                                    placeholder="Keterangan"
-                                    className="h-8 text-xs"
-                                />
-                                <div className="flex items-center gap-1.5">
-                                    <Button
-                                        type="button"
-                                        size="xs"
-                                        onClick={handleSimpanAlergi}
-                                        className="h-8 bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
-                                    >
-                                        Simpan
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="icon-xs"
-                                        onClick={() =>
-                                            setPengkajian((prev) => ({
-                                                ...prev,
-                                                isAddingAlergi: false,
-                                            }))
-                                        }
-                                        aria-label="Tutup form alergi"
-                                        className="size-8 shrink-0"
-                                    >
-                                        <X className="size-3.5" />
-                                    </Button>
-                                </div>
-                            </div>
-                        )}
-
-                        <div className="overflow-hidden rounded-md border border-primary/25">
-                            <table className="w-full text-left text-xs">
-                                <thead className="bg-primary/10">
-                                    <tr className="border-b border-primary/25 text-[11px] font-semibold text-primary">
-                                        <th className="w-1/3 px-3 py-2 font-semibold">
-                                            Alergi / Info
-                                        </th>
-                                        <th className="w-1/3 px-3 py-2 font-semibold">
-                                            Reaksi Alergi
-                                        </th>
-                                        <th className="w-1/3 px-3 py-2 font-semibold">
+                        <div className="overflow-hidden rounded-md border">
+                            <Table>
+                                <TableHeader className="bg-muted/40">
+                                    <TableRow className="hover:bg-transparent">
+                                        <TableHead className="h-9 px-3 text-xs font-semibold">
+                                            Alergi
+                                        </TableHead>
+                                        <TableHead className="h-9 px-3 text-xs font-semibold">
+                                            Pemicu
+                                        </TableHead>
+                                        <TableHead className="h-9 px-3 text-xs font-semibold">
                                             Keterangan
-                                        </th>
+                                        </TableHead>
                                         {pengkajian.alergiList.length > 0 && (
-                                            <th className="w-8" />
+                                            <TableHead className="h-9 w-10 px-2" />
                                         )}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {pengkajian.alergiList.length > 0 ? (
-                                        pengkajian.alergiList.map((item) => (
-                                            <tr
-                                                key={item.id}
-                                                className="border-b border-primary/25 last:border-b-0"
+                                    </TableRow>
+                                </TableHeader>
+
+                                <TableBody>
+                                    {pengkajian.alergiList.length === 0 ? (
+                                        <TableRow className="hover:bg-transparent">
+                                            <TableCell
+                                                colSpan={3}
+                                                className="h-16 px-3 text-center text-xs text-muted-foreground"
                                             >
-                                                <td className="px-3 py-2 font-medium">
+                                                Tidak ada riwayat alergi obat
+                                                &amp; makanan
+                                            </TableCell>
+                                        </TableRow>
+                                    ) : (
+                                        pengkajian.alergiList.map((item) => (
+                                            <TableRow key={item.id}>
+                                                <TableCell className="px-3 py-2 text-xs font-medium">
                                                     {item.alergiInfo}
-                                                </td>
-                                                <td className="px-3 py-2 text-muted-foreground">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2 text-xs">
                                                     {item.pemicu || "-"}
-                                                </td>
-                                                <td className="px-3 py-2 text-muted-foreground">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2 text-xs text-muted-foreground">
                                                     {item.keterangan || "-"}
-                                                </td>
-                                                <td className="py-1.5 text-right">
+                                                </TableCell>
+                                                <TableCell className="px-2 py-2 text-right">
                                                     <Button
                                                         type="button"
                                                         variant="ghost"
@@ -839,35 +1155,27 @@ export function PengkajianKeperawatanSection({
                                                     >
                                                         <Trash2 className="size-3.5 text-destructive" />
                                                     </Button>
-                                                </td>
-                                            </tr>
+                                                </TableCell>
+                                            </TableRow>
                                         ))
-                                    ) : (
-                                        <tr>
-                                            <td
-                                                colSpan={4}
-                                                className="px-3 py-6 text-center text-xs text-muted-foreground"
-                                            >
-                                                Belum ada catatan alergi atau
-                                                informasi lain
-                                            </td>
-                                        </tr>
                                     )}
-                                </tbody>
-                            </table>
+                                </TableBody>
+                            </Table>
                         </div>
-                    </div>
+                    </section>
 
-                    <div className="flex flex-col space-y-2 p-3.5">
+                    <div className="space-y-2.5">
                         <Label
                             htmlFor="informasi-lain"
                             className="text-xs font-semibold text-foreground"
                         >
-                            Informasi lain
+                            Informasi Lain
                         </Label>
+
                         <Textarea
                             id="informasi-lain"
                             name="informasi_lain"
+                            rows={3}
                             value={pengkajian.informasiLain}
                             onChange={(e) =>
                                 setPengkajian((prev) => ({
@@ -875,19 +1183,19 @@ export function PengkajianKeperawatanSection({
                                     informasiLain: e.target.value,
                                 }))
                             }
-                            placeholder="Informasi tambahan"
-                            className="min-h-28 flex-1 resize-y text-xs shadow-none"
+                            placeholder="Tuliskan informasi lain..."
+                            className="min-h-20 resize-y text-xs leading-relaxed shadow-none"
                         />
                     </div>
                 </div>
 
                 {/* Baris 4: Alat bantu & Cacat tubuh dan status fungsional (ADL) */}
-                <div className="grid grid-cols-1 divide-y md:grid-cols-2 md:divide-x md:divide-y-0">
-                    <div className="space-y-2 p-3.5">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div className="space-y-2.5">
                         <span className="block text-xs font-semibold text-foreground">
                             Alat bantu
                         </span>
-                        <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
                             {(["Tidak", "Tongkat", "Kursi Roda"] as const).map(
                                 (item) => (
                                     <label
@@ -918,12 +1226,12 @@ export function PengkajianKeperawatanSection({
                         </div>
                     </div>
 
-                    <div className="flex flex-wrap items-start justify-between gap-2 p-3.5">
-                        <div className="min-w-0 flex-1 space-y-2">
+                    <div className="flex flex-wrap items-start justify-between gap-2.5">
+                        <div className="min-w-0 flex-1 space-y-2.5">
                             <span className="block text-xs font-semibold text-foreground">
                                 Cacat tubuh dan status fungsional (ADL)
                             </span>
-                            <div className="flex flex-wrap items-center gap-1.5">
+                            <div className="flex flex-wrap items-center gap-2">
                                 {(["Tidak", "Ada"] as const).map((status) => (
                                     <label
                                         key={status}
@@ -944,7 +1252,7 @@ export function PengkajianKeperawatanSection({
                                             }
                                             className="peer sr-only"
                                         />
-                                        <span className="inline-block rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted/50 peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground">
+                                        <span className="inline-block rounded-md border border-border bg-background px-3 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted/50 peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground">
                                             {status}
                                         </span>
                                     </label>

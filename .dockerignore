@@ -18,4 +18,7 @@ storage/framework/sessions/*
 storage/framework/views/*
 
 Dockerfile
+docker-compose.yml
 .dockerignore
+public/build
+public/hot

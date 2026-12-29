@@ -1,12 +1,19 @@
-import type { AnamnesaData, AnamnesaFormValues, SaveAnamnesaPayload } from './types'
+import type {
+    AlergiJenis,
+    AnamnesaData,
+    AnamnesaFormValues,
+    RiwayatAlergiItem,
+    RiwayatPenyakitItem,
+    SaveAnamnesaPayload,
+} from './types'
 
 export const initialValues: AnamnesaFormValues = {
     subjektif: {
         keluhanUtama: '',
         rps: '',
-        rpd: '',
-        rpk: '',
-        alergi: '',
+        rpdList: [],
+        rpkList: [],
+        alergiList: [],
         informasiLain: '',
     },
     objektif: {
@@ -23,6 +30,126 @@ export const initialValues: AnamnesaFormValues = {
     },
 }
 
+/**
+ * Parse teks riwayat (format backend: "Penyakit (Keterangan); Penyakit2")
+ * menjadi daftar baris untuk tabel.
+ */
+export function parseRiwayatText(
+    raw: string | null | undefined,
+    prefix = 'rw',
+): RiwayatPenyakitItem[] {
+    const trimmed = (raw ?? '').trim()
+
+    if (!trimmed || trimmed === '-' || trimmed.toLowerCase() === 'disangkal') {
+        return []
+    }
+
+    return trimmed
+        .split(/\r\n|\r|\n|;/)
+        .map((part, idx) => {
+            const line = part.trim()
+
+            if (!line) {
+                return null
+            }
+
+            const match = line.match(/^(.+?)\s*\((.+)\)$/)
+
+            return match
+                ? {
+                      id: `${prefix}-${idx + 1}`,
+                      penyakit: match[1].trim(),
+                      keterangan: match[2].trim(),
+                  }
+                : { id: `${prefix}-${idx + 1}`, penyakit: line, keterangan: '' }
+        })
+        .filter((item): item is RiwayatPenyakitItem => item !== null)
+}
+
+/**
+ * Serialisasi daftar baris kembali ke teks yang disimpan backend.
+ * Format per baris: "Penyakit (Keterangan)", dipisah "; ".
+ */
+export function serializeRiwayatList(items: RiwayatPenyakitItem[]): string {
+    return items
+        .map((item) => {
+            const penyakit = item.penyakit.trim()
+            const keterangan = item.keterangan.trim()
+
+            if (!penyakit) {
+                return ''
+            }
+
+            return keterangan && keterangan !== '-'
+                ? `${penyakit} (${keterangan})`
+                : penyakit
+        })
+        .filter(Boolean)
+        .join('; ')
+}
+
+/**
+ * Parse teks riwayat alergi dari backend.
+ * Format: "Obat: alergen - reaksi - keterangan; Makanan: alergen - reaksi",
+ * prefix jenis bersifat opsional (data lama tanpa prefix).
+ */
+export function parseAlergiText(
+    raw: string | null | undefined,
+    prefix = 'alergi',
+): RiwayatAlergiItem[] {
+    const trimmed = (raw ?? '').trim()
+
+    if (!trimmed || trimmed === '-' || trimmed.toLowerCase() === 'disangkal') {
+        return []
+    }
+
+    return trimmed
+        .split(';')
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .map((part, idx) => {
+            const [alergen = '', reaksi = '', ...rest] = part
+                .split(' - ')
+                .map((s) => s.trim())
+
+            const jenisMatch = alergen.match(
+                /^(Obat|Makanan|Lainnya)\s*:\s*(.*)$/i,
+            )
+            const rawJenis = jenisMatch?.[1]
+            const jenis: AlergiJenis = rawJenis
+                ? (rawJenis.charAt(0).toUpperCase() +
+                      rawJenis.slice(1).toLowerCase()) as AlergiJenis
+                : 'Obat'
+
+            return {
+                id: `${prefix}-${idx + 1}`,
+                jenis,
+                alergen: jenisMatch ? jenisMatch[2].trim() : alergen,
+                reaksi,
+                keterangan: rest.join(' - '),
+            }
+        })
+}
+
+/**
+ * Serialisasi daftar alergi ke teks yang disimpan backend
+ * (rs.RS_PASIEN.ALGERGI). Format identik dengan AsesmenAwalService.
+ */
+export function serializeAlergiList(items: RiwayatAlergiItem[]): string {
+    return items
+        .map((item) =>
+            [
+                item.jenis ? `${item.jenis}: ${item.alergen}` : item.alergen,
+                item.reaksi,
+                item.keterangan,
+            ]
+                .filter(Boolean)
+                .join(' - '),
+        )
+        .filter(Boolean)
+        .join('; ')
+}
+
 export function mapAnamnesa(data: AnamnesaData | null): AnamnesaFormValues {
     if (!data) {
         return initialValues
@@ -32,9 +159,9 @@ export function mapAnamnesa(data: AnamnesaData | null): AnamnesaFormValues {
         subjektif: {
             keluhanUtama: data.keluhan_utama ?? '',
             rps: data.rps ?? '',
-            rpd: data.rpd ?? '',
-            rpk: data.rpk ?? '',
-            alergi: '',
+            rpdList: parseRiwayatText(data.rpd, 'rpd'),
+            rpkList: parseRiwayatText(data.rpk, 'rpk'),
+            alergiList: parseAlergiText(data.alergi),
             informasiLain: data.informasi_lain ?? '',
         },
         objektif: {
@@ -58,8 +185,9 @@ export function mapAnamnesaPayload(values: AnamnesaFormValues): SaveAnamnesaPayl
     return {
         keluhan_utama: subjektif.keluhanUtama,
         rps: subjektif.rps,
-        rpd: subjektif.rpd,
-        rpk: subjektif.rpk,
+        rpd: serializeRiwayatList(subjektif.rpdList),
+        rpk: serializeRiwayatList(subjektif.rpkList),
+        alergi: serializeAlergiList(subjektif.alergiList),
         informasi_lain: subjektif.informasiLain,
 
         kepala: objektif.kepala,
