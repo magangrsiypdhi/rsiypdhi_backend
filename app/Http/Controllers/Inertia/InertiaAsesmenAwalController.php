@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Inertia;
 
 use App\Http\Services\AsesmenAwalService;
@@ -20,11 +22,18 @@ class InertiaAsesmenAwalController extends Controller
 
     private function resolveMedisId(Request $request): string
     {
-        $validated = $request->validate([
-            'medis_id' => ['required', 'string'],
-        ]);
+        $input = $request->all();
+        $input['medis_id'] = trim((string) (
+            $request->input('medis_id')
+            ?? $request->input('medisId')
+            ?? ''
+        ));
 
-        return trim((string) $validated['medis_id']);
+        $validated = validator($input, [
+            'medis_id' => ['required', 'string'],
+        ])->validate();
+
+        return (string) $validated['medis_id'];
     }
 
     public function saveAll(Request $request, string $pasien_id): RedirectResponse
@@ -98,14 +107,14 @@ class InertiaAsesmenAwalController extends Controller
 
     public function deleteRekonsiliasiObat(Request $request, string $pasien_id): RedirectResponse
     {
+        $medisId = $this->resolveMedisId($request);
         $validated = $request->validate([
-            'medis_id' => ['required', 'string'],
             'id_obat' => ['required', 'integer'],
         ]);
 
         $deleted = $this->asesmenAwalService->deleteRekonsiliasiObat(
             $pasien_id,
-            (string) $validated['medis_id'],
+            $medisId,
             (int) $validated['id_obat'],
             $this->resolveUserId($request),
         );
@@ -139,14 +148,14 @@ class InertiaAsesmenAwalController extends Controller
 
     public function deleteDiagnosa(Request $request, string $pasien_id): RedirectResponse
     {
+        $medisId = $this->resolveMedisId($request);
         $validated = $request->validate([
-            'medis_id' => ['required', 'string'],
             'seq_no' => ['required', 'integer'],
         ]);
 
         $deleted = $this->asesmenAwalService->deleteDiagnosa(
             $pasien_id,
-            (string) $validated['medis_id'],
+            $medisId,
             (int) $validated['seq_no'],
         );
 
