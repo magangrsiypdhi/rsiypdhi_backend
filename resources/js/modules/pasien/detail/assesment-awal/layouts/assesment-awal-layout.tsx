@@ -15,7 +15,10 @@ function RekamMedisLayout() {
     const { searchParams, setSearchParams } = useReduceQueryParams();
     const { pasien_id: pasienId = "" } = useParams<{ pasien_id: string }>();
     const [pageSearchParams] = useSearchParams();
-    const trxId = pageSearchParams.get("trx_id") ?? pageSearchParams.get("medis_id") ?? "";
+    const trxId =
+        pageSearchParams.get("trx_id") ??
+        pageSearchParams.get("medis_id") ??
+        "";
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     const [scrollRoot, setScrollRoot] = useState<Element | null>(null);
     const [activeSection, setActiveSection] = useState<AsesmenAwalSectionId>(
@@ -61,7 +64,9 @@ function RekamMedisLayout() {
 
         setIsOpeningLaboratorium(true);
         try {
-            await api.post<ApiSuccessResponse<{ copied_diagnosa_count: number }>>(
+            await api.post<
+                ApiSuccessResponse<{ copied_diagnosa_count: number }>
+            >(
                 `/api/rawat_jalan/pasien/${encodeURIComponent(pasienId)}/asesmen_awal/laboratorium/copy-diagnosa`,
                 { trx_id: trxId },
             );

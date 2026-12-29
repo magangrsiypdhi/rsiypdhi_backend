@@ -101,7 +101,11 @@ function getRegisteredState<T>(getter: (() => T) | null, label: string): T {
 function buildAlergiText(list: AlergiItem[]): string {
     return list
         .map((item) =>
-            [item.alergiInfo, item.pemicu, item.keterangan]
+            [
+                item.jenis ? `${item.jenis}: ${item.alergiInfo}` : item.alergiInfo,
+                item.pemicu,
+                item.keterangan,
+            ]
                 .filter(Boolean)
                 .join(" - "),
         )
