@@ -5,30 +5,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "~/components/ui/avatar";
 import { Badge } from "~/components/ui/badge";
 import { ButtonGroup, ButtonGroupText } from "~/components/ui/button-group";
 import { Card, CardContent } from "~/components/ui/card";
-import { Avatar, AvatarFallback, AvatarImage } from "~/components/ui/avatar";
-import { Badge } from "~/components/ui/badge";
-import { ButtonGroup, ButtonGroupText } from "~/components/ui/button-group";
-import { Card, CardContent } from "~/components/ui/card";
 
 type BannerPatient = {
-    pasien_id: string;
-    name: string;
-    rm_number: string;
-    address: string;
-    religion: string;
-    weight_kg: number;
-    height_cm: number;
-    insurance: string;
-    birth_date: string;
-    age: string;
-    age_years: number | null;
-    gender: string;
-    allergies: string[];
-    avatar_url: string;
-    occupation: string;
-    card_no: string;
-    status: string;
-};
     pasien_id: string;
     name: string;
     rm_number: string;
@@ -63,20 +41,6 @@ type BannerVisit = {
     jenis_gizi: string;
     jenis_risiko_jatuh: string;
 };
-    type: string;
-    category: string;
-    unit: string;
-    poli_id: string;
-    poli_name: string;
-    dr_id: string;
-    transaction_no: string;
-    no_sep: string;
-    date: string;
-    doctor: string;
-    is_hd: boolean;
-    jenis_gizi: string;
-    jenis_risiko_jatuh: string;
-};
 
 type BannerResponse = {
     patient: BannerPatient;
@@ -95,25 +59,13 @@ const SummaryField = memo(function SummaryField({
     label: string;
     value: string;
 }) {
-const SummaryField = memo(function SummaryField({
-    label,
-    value,
-}: {
-    label: string;
-    value: string;
-}) {
     return (
         <div className="flex items-center justify-between gap-4 whitespace-nowrap">
             <span className="shrink-0 text-xs font-normal text-muted-foreground">
                 {label}
             </span>
-            <span className="shrink-0 text-xs font-normal text-muted-foreground">
-                {label}
-            </span>
             <span className="text-right text-xs font-medium">{value}</span>
         </div>
-    );
-});
     );
 });
 
@@ -129,7 +81,6 @@ export const PatientBanner = memo(function PatientBanner() {
                     Data identitas pasien tidak ditemukan.
                 </CardContent>
             </Card>
-        );
         );
     }
 
@@ -149,12 +100,9 @@ export const PatientBanner = memo(function PatientBanner() {
 
     const initials = patient.name
         .split(" ")
-        .split(" ")
         .filter(Boolean)
         .slice(0, 2)
         .map((n) => n[0])
-        .join("")
-        .toUpperCase();
         .join("")
         .toUpperCase();
 
@@ -165,13 +113,6 @@ export const PatientBanner = memo(function PatientBanner() {
                 <div className="flex shrink-0 flex-col items-center gap-1">
                     <div className="relative">
                         <Avatar className="size-12">
-                            <AvatarImage
-                                src={patient.avatar_url}
-                                alt={patient.name}
-                            />
-                            <AvatarFallback className="text-xs">
-                                {initials || "PS"}
-                            </AvatarFallback>
                             <AvatarImage
                                 src={patient.avatar_url}
                                 alt={patient.name}
@@ -191,12 +132,6 @@ export const PatientBanner = memo(function PatientBanner() {
                         <ButtonGroupText className="h-5 px-1.5 text-[10px]">
                             {patient.height_cm}cm
                         </ButtonGroupText>
-                        <ButtonGroupText className="h-5 px-1.5 text-[10px]">
-                            {patient.weight_kg}kg
-                        </ButtonGroupText>
-                        <ButtonGroupText className="h-5 px-1.5 text-[10px]">
-                            {patient.height_cm}cm
-                        </ButtonGroupText>
                     </ButtonGroup>
                 </div>
 
@@ -204,12 +139,6 @@ export const PatientBanner = memo(function PatientBanner() {
                 <div className="flex min-w-0 flex-[1.5] flex-col gap-1.5 xl:max-w-180">
                     {/* Baris 1: Nama, RM, Alergi */}
                     <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium text-foreground capitalize">
-                            {patient.name}{" "}
-                        </span>
-                        <span className="font-mono font-normal text-muted-foreground">
-                            ({patient.rm_number})
-                        </span>
                         <span className="font-medium text-foreground capitalize">
                             {patient.name}{" "}
                         </span>
@@ -226,7 +155,7 @@ export const PatientBanner = memo(function PatientBanner() {
                                         ? "Klik 2 kali untuk detail alergi"
                                         : undefined
                                 }
-                                onClick={() => {
+                                onDoubleClick={() => {
                                     if (isTruncated) {
                                         setShowAllergyModal((prev) => !prev);
                                     }
@@ -239,7 +168,7 @@ export const PatientBanner = memo(function PatientBanner() {
                                 <div className="absolute left-full top-0 z-50 ml-2 w-64 rounded-md border bg-popover p-2.5 text-popover-foreground shadow-md">
                                     <div className="mb-1 flex items-center justify-between gap-2">
                                         <span className="text-[11px] font-semibold text-destructive">
-                                          Alergi
+                                            Detail Pemicu Alergi
                                         </span>
                                         <button
                                             type="button"
@@ -264,9 +193,6 @@ export const PatientBanner = memo(function PatientBanner() {
                         <span className="font-medium text-foreground">
                             {patient.gender}
                         </span>
-                        <span className="font-medium text-foreground">
-                            {patient.gender}
-                        </span>
                         <span>•</span>
                         <span>
                             {patient.birth_date} ({patient.age})
@@ -278,9 +204,6 @@ export const PatientBanner = memo(function PatientBanner() {
                         <span className="font-semibold text-foreground capitalize">
                             {patient.address}
                         </span>
-                        <span className="font-semibold text-foreground capitalize">
-                            {patient.address}
-                        </span>
                     </div>
                 </div>
 
@@ -288,9 +211,6 @@ export const PatientBanner = memo(function PatientBanner() {
                 <div className="flex shrink-0 flex-col gap-1.5">
                     <span className="font-mono font-medium text-foreground">
                         {patient.insurance} {patient.card_no}
-                    </span>
-                    <span className="font-mono font-medium text-foreground">
-                        SEP: {visit.no_sep}
                     </span>
                     <span className="font-mono font-medium text-foreground">
                         SEP: {visit.no_sep}

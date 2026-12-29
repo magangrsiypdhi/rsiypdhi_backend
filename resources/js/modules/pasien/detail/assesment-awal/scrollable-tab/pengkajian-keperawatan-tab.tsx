@@ -144,11 +144,17 @@ export function PengkajianKeperawatanSection({
 }: PengkajianKeperawatanSectionProps) {
     const { props } = usePage<{
         pengkajianKeperawatan?: PengkajianKeperawatanResponse | null;
+        banner?: { visit?: { dr_id?: string } } | null;
     }>();
+
     const data = props.pengkajianKeperawatan;
+    const effectiveDrId = (drId || props.banner?.visit?.dr_id || "").trim();
     const [isFetching, setIsFetching] = useState(false);
+    const [isPullingLatest, setIsPullingLatest] = useState(false);
     const [pengkajian, setPengkajian] =
         useState<PengkajianKeperawatanState>(INITIAL_PENGKAJIAN);
+
+console.log({ drId, bannerDrId: props.banner?.visit?.dr_id, effectiveDrId });
 
     useEffect(() => {
         registerGetter?.(() => pengkajian);
@@ -157,8 +163,14 @@ export function PengkajianKeperawatanSection({
     const refetch = () => {
         router.reload({
             only: ["pengkajianKeperawatan"],
-            onStart: () => setIsFetching(true),
-            onFinish: () => setIsFetching(false),
+            onStart: () => {
+                setIsFetching(true);
+                setIsPullingLatest(true);
+            },
+            onFinish: () => {
+                setIsFetching(false);
+                setIsPullingLatest(false);
+            },
         });
     };
 
@@ -180,11 +192,10 @@ export function PengkajianKeperawatanSection({
             cacatAdlKeterangan: data.cacat_adl_keterangan ?? "",
         }));
     }, [data]);
-
-    function handleTarikSubjektifTerakhir() {
+function handleTarikSubjektifTerakhir() {
         if (!pasienId || !medisId) return;
 
-        if (!drId.trim()) {
+        if (!effectiveDrId) {
             toast.add({
                 type: "error",
                 description:
@@ -196,19 +207,27 @@ export function PengkajianKeperawatanSection({
 
         router.reload({
             data: {
-                latest_dr_id: drId,
+                dr_id: effectiveDrId,
                 exclude_medis_id: medisId,
             },
             only: ["latestSubjektif"],
-            onStart: () => setIsFetching(true),
-            onFinish: () => setIsFetching(false),
+            onStart: () => setIsPullingLatest(true),
+            onFinish: () => setIsPullingLatest(false),
             onSuccess: (page) => {
                 const latest = (
                     page.props as {
                         latestSubjektif?: PengkajianKeperawatanLatestResponse | null;
                     }
                 ).latestSubjektif;
-                if (!latest) return;
+
+                if (!latest?.medis_id) {
+                    toast.add({
+                        type: "warning",
+                        description:
+                            "Riwayat subjektif terakhir tidak ditemukan.",
+                    });
+                    return;
+                }
 
                 setPengkajian((prev) => ({
                     ...prev,
@@ -356,15 +375,15 @@ export function PengkajianKeperawatanSection({
                             className="h-7 w-36 text-xs"
                         />
                     )}
-                    <Button
+                   <Button
                         type="button"
                         variant="outline"
                         size="xs"
-                        disabled={isFetching || !drId.trim()}
-                        onClick={() => void handleTarikSubjektifTerakhir()}
+                        disabled={isFetching || isPullingLatest || !effectiveDrId}
+                        onClick={handleTarikSubjektifTerakhir}
                         className="h-7 shrink-0 border-primary px-2.5 text-xs font-medium text-primary"
                     >
-                        {isFetching ? "Memuat..." : "Subjektif terakhir"}
+                        {isPullingLatest ? "Menarik..." : "Subjektif terakhir"}
                     </Button>
                 </div>
             </CardHeader>
@@ -1199,25 +1218,35 @@ export function PengkajianKeperawatanSection({
                 {/* Baris 4: Alat bantu & Cacat tubuh dan status fungsional (ADL) */}
                 <div className="grid grid-cols-1 divide-y md:grid-cols-2 md:divide-x md:divide-y-0">
                     <div className="space-y-2 p-3.5">
-                        <span className="block text-xs font-semibold text-foreground">Alat bantu</span>
+                        <span className="block text-xs font-semibold text-foreground">
+                            Alat bantu
+                        </span>
                         <div className="flex flex-wrap items-center gap-1.5">
-                            {(['Tidak', 'Tongkat', 'Kursi Roda'] as const).map((item) => {
-                                const isActive = pengkajian.alatBantu === item
-                                return (
-                                    <button
-                                        key={item}
-                                        type="button"
-                                        onClick={() => setPengkajian((prev) => ({ ...prev, alatBantu: item }))}
-                                        className={`cursor-pointer rounded-md border px-3 py-1 text-xs font-medium transition-colors ${
-                                            isActive
-                                                ? 'border-emerald-700 bg-emerald-700 text-white'
-                                                : 'border-border bg-background text-foreground hover:bg-muted/50'
-                                        }`}
-                                    >
-                                        {item}
-                                    </button>
-                                )
-                            })}
+                            {(["Tidak", "Tongkat", "Kursi Roda"] as const).map(
+                                (item) => {
+                                    const isActive =
+                                        pengkajian.alatBantu === item;
+                                    return (
+                                        <button
+                                            key={item}
+                                            type="button"
+                                            onClick={() =>
+                                                setPengkajian((prev) => ({
+                                                    ...prev,
+                                                    alatBantu: item,
+                                                }))
+                                            }
+                                            className={`cursor-pointer rounded-md border px-3 py-1 text-xs font-medium transition-colors ${
+                                                isActive
+                                                    ? "border-emerald-700 bg-emerald-700 text-white"
+                                                    : "border-border bg-background text-foreground hover:bg-muted/50"
+                                            }`}
+                                        >
+                                            {item}
+                                        </button>
+                                    );
+                                },
+                            )}
                         </div>
                     </div>
 
@@ -1227,29 +1256,39 @@ export function PengkajianKeperawatanSection({
                                 Cacat tubuh dan status fungsional (ADL)
                             </span>
                             <div className="flex flex-wrap items-center gap-1.5">
-                                {(['Tidak', 'Ada'] as const).map((status) => {
-                                    const isActive = pengkajian.cacatAdl === status
+                                {(["Tidak", "Ada"] as const).map((status) => {
+                                    const isActive =
+                                        pengkajian.cacatAdl === status;
                                     return (
                                         <button
                                             key={status}
                                             type="button"
-                                            onClick={() => setPengkajian((prev) => ({ ...prev, cacatAdl: status }))}
+                                            onClick={() =>
+                                                setPengkajian((prev) => ({
+                                                    ...prev,
+                                                    cacatAdl: status,
+                                                }))
+                                            }
                                             className={`cursor-pointer rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
                                                 isActive
-                                                    ? 'border-emerald-700 bg-emerald-700 text-white'
-                                                    : 'border-border bg-background text-foreground hover:bg-muted/50'
+                                                    ? "border-emerald-700 bg-emerald-700 text-white"
+                                                    : "border-border bg-background text-foreground hover:bg-muted/50"
                                             }`}
                                         >
                                             {status}
                                         </button>
-                                    )
+                                    );
                                 })}
-                                {pengkajian.cacatAdl === 'Ada' && (
+                                {pengkajian.cacatAdl === "Ada" && (
                                     <Input
                                         aria-label="Keterangan kondisi atau ADL"
                                         value={pengkajian.cacatAdlKeterangan}
                                         onChange={(e) =>
-                                            setPengkajian((prev) => ({ ...prev, cacatAdlKeterangan: e.target.value }))
+                                            setPengkajian((prev) => ({
+                                                ...prev,
+                                                cacatAdlKeterangan:
+                                                    e.target.value,
+                                            }))
                                         }
                                         placeholder="Keterangan kondisi atau ADL"
                                         className="h-7 min-w-44 flex-1 text-xs shadow-none"
