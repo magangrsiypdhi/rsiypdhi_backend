@@ -1190,83 +1190,59 @@ export function PengkajianKeperawatanSection({
                 </div>
 
                 {/* Baris 4: Alat bantu & Cacat tubuh dan status fungsional (ADL) */}
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <div className="space-y-2.5">
-                        <span className="block text-xs font-semibold text-foreground">
-                            Alat bantu
-                        </span>
-                        <div className="flex flex-wrap items-center gap-2">
-                            {(["Tidak", "Tongkat", "Kursi Roda"] as const).map(
-                                (item) => (
-                                    <label
+                <div className="grid grid-cols-1 divide-y md:grid-cols-2 md:divide-x md:divide-y-0">
+                    <div className="space-y-2 p-3.5">
+                        <span className="block text-xs font-semibold text-foreground">Alat bantu</span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            {(['Tidak', 'Tongkat', 'Kursi Roda'] as const).map((item) => {
+                                const isActive = pengkajian.alatBantu === item
+                                return (
+                                    <button
                                         key={item}
-                                        className="cursor-pointer"
+                                        type="button"
+                                        onClick={() => setPengkajian((prev) => ({ ...prev, alatBantu: item }))}
+                                        className={`cursor-pointer rounded-md border px-3 py-1 text-xs font-medium transition-colors ${
+                                            isActive
+                                                ? 'border-emerald-700 bg-emerald-700 text-white'
+                                                : 'border-border bg-background text-foreground hover:bg-muted/50'
+                                        }`}
                                     >
-                                        <input
-                                            type="radio"
-                                            name="alat_bantu"
-                                            value={item}
-                                            checked={
-                                                pengkajian.alatBantu === item
-                                            }
-                                            onChange={() =>
-                                                setPengkajian((prev) => ({
-                                                    ...prev,
-                                                    alatBantu: item,
-                                                }))
-                                            }
-                                            className="peer sr-only"
-                                        />
-                                        <span className="inline-block rounded-md border border-border bg-background px-3 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted/50 peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground">
-                                            {item}
-                                        </span>
-                                    </label>
-                                ),
-                            )}
+                                        {item}
+                                    </button>
+                                )
+                            })}
                         </div>
                     </div>
 
-                    <div className="flex flex-wrap items-start justify-between gap-2.5">
-                        <div className="min-w-0 flex-1 space-y-2.5">
+                    <div className="flex flex-wrap items-start justify-between gap-2 p-3.5">
+                        <div className="min-w-0 flex-1 space-y-2">
                             <span className="block text-xs font-semibold text-foreground">
                                 Cacat tubuh dan status fungsional (ADL)
                             </span>
-                            <div className="flex flex-wrap items-center gap-2">
-                                {(["Tidak", "Ada"] as const).map((status) => (
-                                    <label
-                                        key={status}
-                                        className="cursor-pointer"
-                                    >
-                                        <input
-                                            type="radio"
-                                            name="status_adl"
-                                            value={status}
-                                            checked={
-                                                pengkajian.cacatAdl === status
-                                            }
-                                            onChange={() =>
-                                                setPengkajian((prev) => ({
-                                                    ...prev,
-                                                    cacatAdl: status,
-                                                }))
-                                            }
-                                            className="peer sr-only"
-                                        />
-                                        <span className="inline-block rounded-md border border-border bg-background px-3 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted/50 peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                                {(['Tidak', 'Ada'] as const).map((status) => {
+                                    const isActive = pengkajian.cacatAdl === status
+                                    return (
+                                        <button
+                                            key={status}
+                                            type="button"
+                                            onClick={() => setPengkajian((prev) => ({ ...prev, cacatAdl: status }))}
+                                            className={`cursor-pointer rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+                                                isActive
+                                                    ? 'border-emerald-700 bg-emerald-700 text-white'
+                                                    : 'border-border bg-background text-foreground hover:bg-muted/50'
+                                            }`}
+                                        >
                                             {status}
-                                        </span>
-                                    </label>
-                                ))}
-                                {pengkajian.cacatAdl === "Ada" && (
+                                        </button>
+                                    )
+                                })}
+                                {pengkajian.cacatAdl === 'Ada' && (
                                     <Input
                                         aria-label="Keterangan kondisi atau ADL"
                                         value={pengkajian.cacatAdlKeterangan}
                                         onChange={(e) =>
-                                            setPengkajian((prev) => ({
-                                                ...prev,
-                                                cacatAdlKeterangan:
-                                                    e.target.value,
-                                            }))
+                                            setPengkajian((prev) => ({ ...prev, cacatAdlKeterangan: e.target.value }))
                                         }
                                         placeholder="Keterangan kondisi atau ADL"
                                         className="h-7 min-w-44 flex-1 text-xs shadow-none"
@@ -1279,7 +1255,7 @@ export function PengkajianKeperawatanSection({
                             type="button"
                             variant="outline"
                             size="sm"
-                            className="h-7 shrink-0 border-primary px-3 text-xs font-medium text-primary hover:bg-primary/10"
+                            className="h-7 shrink-0 border-emerald-600 px-3 text-xs font-medium text-emerald-700 hover:bg-emerald-50"
                         >
                             Isi ADL
                         </Button>
