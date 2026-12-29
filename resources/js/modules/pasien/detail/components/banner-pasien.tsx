@@ -1,5 +1,5 @@
 import { usePage } from "@inertiajs/react";
-import { memo } from "react";
+import { memo, useState } from "react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "~/components/ui/avatar";
 import { Badge } from "~/components/ui/badge";
@@ -47,6 +47,11 @@ type BannerResponse = {
     visit: BannerVisit;
 };
 
+const getAllergyTrigger = (item: string) => {
+    const afterColon = item.includes(":") ? item.split(":")[1] : item;
+    return afterColon.split("-")[0].trim();
+};
+
 const SummaryField = memo(function SummaryField({
     label,
     value,
@@ -66,6 +71,7 @@ const SummaryField = memo(function SummaryField({
 
 export const PatientBanner = memo(function PatientBanner() {
     const { props } = usePage<{ banner?: BannerResponse | null }>();
+    const [showAllergyModal, setShowAllergyModal] = useState(false);
     const data = props.banner;
 
     if (!data?.patient) {
@@ -79,6 +85,18 @@ export const PatientBanner = memo(function PatientBanner() {
     }
 
     const { patient, visit } = data;
+
+    const triggers = patient.allergies
+        .flatMap((entry) => entry.split(";"))
+        .map(getAllergyTrigger)
+        .filter(Boolean);
+
+    const fullAllergyText =
+        triggers.length > 0 ? triggers.join(", ") : "Tidak ada data alergi";
+    const isTruncated = fullAllergyText.length > 50;
+    const displayAllergyText = isTruncated
+        ? `${fullAllergyText.slice(0, 50)}...`
+        : fullAllergyText;
 
     const initials = patient.name
         .split(" ")
@@ -128,15 +146,46 @@ export const PatientBanner = memo(function PatientBanner() {
                             ({patient.rm_number})
                         </span>
 
-                        <Badge
-                            variant="destructive"
-                            className="h-5 px-1.5 text-[10px]"
-                        >
-                            Alergi:{" "}
-                            {patient.allergies.length > 0
-                                ? patient.allergies.join(", ")
-                                : "Tidak ada data alergi"}
-                        </Badge>
+                        <div className="relative inline-flex items-center">
+                            <Badge
+                                variant="destructive"
+                                className="h-5 cursor-pointer select-none px-1.5 text-[10px]"
+                                title={
+                                    isTruncated
+                                        ? "Klik 2 kali untuk detail alergi"
+                                        : undefined
+                                }
+                                onDoubleClick={() => {
+                                    if (isTruncated) {
+                                        setShowAllergyModal((prev) => !prev);
+                                    }
+                                }}
+                            >
+                                Alergi: {displayAllergyText}
+                            </Badge>
+
+                            {showAllergyModal && isTruncated && (
+                                <div className="absolute left-full top-0 z-50 ml-2 w-64 rounded-md border bg-popover p-2.5 text-popover-foreground shadow-md">
+                                    <div className="mb-1 flex items-center justify-between gap-2">
+                                        <span className="text-[11px] font-semibold text-destructive">
+                                            Detail Pemicu Alergi
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setShowAllergyModal(false)
+                                            }
+                                            className="text-xs leading-none text-muted-foreground hover:text-foreground"
+                                        >
+                                            ×
+                                        </button>
+                                    </div>
+                                    <p className="whitespace-normal break-words text-[11px] leading-relaxed">
+                                        {fullAllergyText}
+                                    </p>
+                                </div>
+                            )}
+                        </div>
                     </div>
 
                     {/* Baris 2: Demografi */}
