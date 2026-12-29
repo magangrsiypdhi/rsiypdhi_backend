@@ -33,7 +33,7 @@ export default function LayananKfr() {
             className="space-y-3 p-px text-xs"
             onSubmit={(e) => e.preventDefault()}
         >
-            <div className="mr-4 flex justify-end">
+            <div className="flex justify-end">
                 <Button
                     type="submit"
                     className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"

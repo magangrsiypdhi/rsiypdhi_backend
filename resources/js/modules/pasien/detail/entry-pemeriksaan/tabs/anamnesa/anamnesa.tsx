@@ -278,7 +278,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                 void form.handleSubmit();
             }}
         >
-            <div className="mr-4 flex justify-end">
+            <div className="flex justify-end">
                 <Button
                     type="submit"
                     disabled={isPending}

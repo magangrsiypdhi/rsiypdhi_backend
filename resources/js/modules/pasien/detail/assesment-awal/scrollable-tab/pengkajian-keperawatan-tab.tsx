@@ -101,7 +101,7 @@ function generateId(): string {
 function parseAlergiText(
     raw?: string | null,
 ): PengkajianKeperawatanState["alergiList"] {
-    const trimmed = (raw ?? "").trim();
+    const trimmed = (raw ?? "").trim().replace(/^Alergi\s*:\s*/i, "");
     if (!trimmed) return [];
 
     return trimmed
@@ -109,25 +109,29 @@ function parseAlergiText(
         .map((part) => part.trim())
         .filter(Boolean)
         .map((part, idx) => {
-            const [alergiInfo = "", pemicu = "", ...rest] = part
+            const [firstPart = "", reaksi = "", ...rest] = part
                 .split(" - ")
                 .map((s) => s.trim());
 
-            const jenisMatch = alergiInfo.match(
+            const jenisMatch = firstPart.match(
                 /^(Obat|Makanan|Lainnya)\s*:\s*(.*)$/i,
             );
             const rawJenis = jenisMatch?.[1];
-            const jenis = rawJenis
+            const jenis: AlergiJenis | undefined = rawJenis
                 ? ((rawJenis.charAt(0).toUpperCase() +
                       rawJenis.slice(1).toLowerCase()) as AlergiJenis)
                 : undefined;
 
+            const namaPemicu = jenisMatch ? jenisMatch[2].trim() : firstPart;
+
+            const keteranganTambahan = rest.join(" - ").trim();
+
             return {
                 id: `db-alergi-${idx + 1}`,
-                ...(jenis ? { jenis } : {}),
-                alergiInfo: jenisMatch ? jenisMatch[2].trim() : alergiInfo,
-                pemicu,
-                keterangan: rest.join(" - "),
+                jenisAlergi: jenis ?? "Lainnya",
+                pemicu: namaPemicu, // Nama pemicu alergi (mis. "Pemicu Sample")
+                reaksi: reaksi, // Reaksi alergi (mis. "Reaksi Sample")
+                keterangan: keteranganTambahan, // Keterangan tambahan (mis. "Tambahan Sample")
             };
         });
 }
@@ -280,9 +284,9 @@ export function PengkajianKeperawatanSection({
                 ...prev.alergiList,
                 {
                     id: generateId(),
-                    jenis: prev.alergiJenis,
-                    alergiInfo: prev.alergiNama.trim(),
-                    pemicu: prev.alergiPemicu.trim(),
+                    jenisAlergi: prev.alergiJenis,
+                    pemicu: prev.alergiNama.trim(),
+                    reaksi: prev.alergiPemicu.trim(),
                     keterangan: prev.alergiKet.trim(),
                 },
             ],
@@ -429,14 +433,14 @@ export function PengkajianKeperawatanSection({
                             </span>
 
                             <div className="flex items-center gap-3">
-                                <button
+                                {/* <button
                                     type="button"
                                     onClick={() => void refetch()}
                                     className="inline-flex items-center gap-1 text-xs font-medium text-warning hover:underline"
                                 >
                                     <Download className="size-3.5" />
                                     Tarik data
-                                </button>
+                                </button> */}
 
                                 <Dialog
                                     open={pengkajian.isAddingRpd}
@@ -648,14 +652,14 @@ export function PengkajianKeperawatanSection({
                             </span>
 
                             <div className="flex items-center gap-3">
-                                <button
+                                {/* <button
                                     type="button"
                                     onClick={() => void refetch()}
                                     className="inline-flex items-center gap-1 text-xs font-medium text-warning hover:underline"
                                 >
                                     <Download className="size-3.5" />
                                     Tarik data
-                                </button>
+                                </button> */}
 
                                 <Dialog
                                     open={pengkajian.isAddingRpk}
@@ -870,14 +874,14 @@ export function PengkajianKeperawatanSection({
                             </span>
 
                             <div className="flex items-center gap-3">
-                                <button
+                                {/* <button
                                     type="button"
                                     onClick={() => void refetch()}
                                     className="inline-flex items-center gap-1 text-xs font-medium text-warning hover:underline"
                                 >
                                     <Download className="size-3.5" />
                                     Tarik data
-                                </button>
+                                </button> */}
 
                                 <Dialog
                                     open={pengkajian.isAddingAlergi}
@@ -1112,7 +1116,7 @@ export function PengkajianKeperawatanSection({
                                     {pengkajian.alergiList.length === 0 ? (
                                         <TableRow className="hover:bg-transparent">
                                             <TableCell
-                                                colSpan={3}
+                                                colSpan={4}
                                                 className="h-16 px-3 text-center text-xs text-muted-foreground"
                                             >
                                                 Tidak ada riwayat alergi obat
@@ -1123,13 +1127,16 @@ export function PengkajianKeperawatanSection({
                                         pengkajian.alergiList.map((item) => (
                                             <TableRow key={item.id}>
                                                 <TableCell className="px-3 py-2 text-xs font-medium">
-                                                    {item.alergiInfo}
+                                                    {item.jenisAlergi || "-"}
                                                 </TableCell>
                                                 <TableCell className="px-3 py-2 text-xs">
                                                     {item.pemicu || "-"}
                                                 </TableCell>
-                                                <TableCell className="px-3 py-2 text-xs text-muted-foreground">
-                                                    {item.keterangan || "-"}
+                                                <TableCell className="px-3 py-2 text-xs">
+                                                    {item.reaksi || "-"}:{" "}
+                                                    <span className="opacity-60">
+                                                        {item.keterangan}
+                                                    </span>
                                                 </TableCell>
                                                 <TableCell className="px-2 py-2 text-right">
                                                     <Button
@@ -1151,7 +1158,7 @@ export function PengkajianKeperawatanSection({
                                                                 }),
                                                             )
                                                         }
-                                                        aria-label={`Hapus alergi ${item.alergiInfo}`}
+                                                        aria-label={`Hapus alergi ${item.jenisAlergi}`}
                                                     >
                                                         <Trash2 className="size-3.5 text-destructive" />
                                                     </Button>
