@@ -33,11 +33,11 @@ export function PengkajianSpiritualSection({
     onChange,
 }: PengkajianSpiritualSectionProps) {
     return (
-        <Card className="gap-0 py-0 shadow-none">
-            <CardHeader className="flex flex-row items-center justify-between gap-2 px-3 py-2.5">
+        <Card size="sm" className="gap-0 py-0">
+            <CardHeader className="flex flex-row items-center justify-between gap-2 border-b py-2.5">
                 <div className="flex flex-wrap items-center gap-2">
                     <HeartHandshake className="size-4 shrink-0 text-muted-foreground" />
-                    <CardTitle className="text-sm font-medium">
+                    <CardTitle>
                         Pengkajian spiritual
                     </CardTitle>
                     <span className="text-2xs text-muted-foreground">

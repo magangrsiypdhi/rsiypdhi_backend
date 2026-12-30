@@ -48,9 +48,9 @@ export default function CatatanPentingStatus() {
     return (
         <div className="space-y-3 p-px text-xs">
             {/* CARD 1: CATATAN PENTING PASIEN - 1 LAPISAN */}
-            <Card className="gap-3 p-3 shadow-none">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                    <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Card size="sm">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+                    <CardTitle className="flex items-center gap-2">
                         <FileWarning className="size-4 shrink-0 text-primary" />
                         <span>Catatan Penting Pasien</span>
                     </CardTitle>
@@ -66,7 +66,7 @@ export default function CatatanPentingStatus() {
 
                 <Separator />
 
-                <CardContent className="p-0">
+                <CardContent>
                     <div className="flex flex-col gap-1">
                         <Label
                             htmlFor="cp-catatan-penting"
@@ -86,9 +86,9 @@ export default function CatatanPentingStatus() {
             </Card>
 
             {/* CARD 2: STATUS PENYAKIT & KEWASPADAAN TRANSMISI - 1 LAPISAN */}
-            <Card className="gap-3 p-3 shadow-none">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                    <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Card size="sm">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+                    <CardTitle className="flex items-center gap-2">
                         <ShieldAlert className="size-4 shrink-0 text-primary" />
                         <span>Status Penyakit &amp; Kewaspadaan Transmisi</span>
                     </CardTitle>
@@ -104,7 +104,7 @@ export default function CatatanPentingStatus() {
 
                 <Separator />
 
-                <CardContent className="space-y-3 p-0">
+                <CardContent className="space-y-3">
                     <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
                         <div className="flex flex-col gap-1">
                             <Label

@@ -215,11 +215,11 @@ export function PengkajianKeperawatanSection({
         )?.[0] ?? "Autoanamnesis";
 
     return (
-        <Card className="gap-0 py-0 shadow-none">
-            <CardHeader className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5">
+        <Card size="sm" className="gap-0 py-0">
+            <CardHeader className="flex flex-wrap items-center justify-between gap-2 border-b py-2.5">
                 <div className="flex items-center gap-2">
                     <ClipboardCheck className="size-4 shrink-0 text-muted-foreground" />
-                    <CardTitle className="text-sm font-medium">
+                    <CardTitle>
                         Pengkajian Keperawatan &amp; Riwayat Alergi
                     </CardTitle>
                 </div>
@@ -302,7 +302,7 @@ export function PengkajianKeperawatanSection({
                                 }))
                             }
                             placeholder="Keluhan utama pasien"
-                            className="min-h-20 resize-y text-xs leading-relaxed shadow-none"
+                            className="min-h-20 resize-y text-xs leading-relaxed"
                         />
                     </div>
 
@@ -325,7 +325,7 @@ export function PengkajianKeperawatanSection({
                                 }))
                             }
                             placeholder="Kronologi keluhan saat ini"
-                            className="min-h-20 resize-y text-xs leading-relaxed shadow-none"
+                            className="min-h-20 resize-y text-xs leading-relaxed"
                         />
                     </div>
                 </div>
@@ -929,7 +929,7 @@ export function PengkajianKeperawatanSection({
                                 }))
                             }
                             placeholder="Tuliskan informasi lain..."
-                            className="min-h-20 resize-y text-xs leading-relaxed shadow-none"
+                            className="min-h-20 resize-y text-xs leading-relaxed"
                         />
                     </div>
                 </div>
@@ -1010,7 +1010,7 @@ export function PengkajianKeperawatanSection({
                                             }))
                                         }
                                         placeholder="Keterangan kondisi atau ADL"
-                                        className="h-7 min-w-44 flex-1 text-xs shadow-none"
+                                        className="h-7 min-w-44 flex-1 text-xs"
                                     />
                                 )}
                             </div>

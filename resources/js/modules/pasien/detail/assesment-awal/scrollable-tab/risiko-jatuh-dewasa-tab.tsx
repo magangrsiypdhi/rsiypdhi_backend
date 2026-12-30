@@ -486,11 +486,11 @@ export function RisikoJatuhDewasaSection({
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             {/* KIRI: RISIKO JATUH / ASESMEN HD */}
             {poliId === "hd" ? (
-                <Card className="flex min-w-0 flex-col gap-0 py-0 shadow-none">
-                    <CardHeader className="flex flex-row items-center justify-between gap-2 px-3 py-2.5">
+                <Card size="sm" className="flex min-w-0 flex-col gap-0 py-0">
+                    <CardHeader className="flex flex-row items-center justify-between gap-2 border-b py-2.5">
                         <div className="flex items-center gap-2">
                             <Activity className="size-4 shrink-0 text-muted-foreground" />
-                            <CardTitle className="text-sm font-medium">
+                            <CardTitle>
                                 Asesmen Hemodialisis
                             </CardTitle>
                         </div>
@@ -534,11 +534,11 @@ export function RisikoJatuhDewasaSection({
                     </CardContent>
                 </Card>
             ) : umur === "anak" ? (
-                <Card className="flex min-w-0 flex-col gap-0 py-0 shadow-none">
-                    <CardHeader className="flex flex-row items-center justify-between gap-2 px-3 py-2.5">
+                <Card size="sm" className="flex min-w-0 flex-col gap-0 py-0">
+                    <CardHeader className="flex flex-row items-center justify-between gap-2 border-b py-2.5">
                         <div className="flex items-center gap-2">
                             <ShieldAlert className="size-4 shrink-0 text-muted-foreground" />
-                            <CardTitle className="text-sm font-medium">
+                            <CardTitle>
                                 Risiko Jatuh Anak · Humpty Dumpty
                             </CardTitle>
                         </div>
@@ -634,11 +634,11 @@ export function RisikoJatuhDewasaSection({
                     </CardContent>
                 </Card>
             ) : (
-                <Card className="flex min-w-0 flex-col gap-0 py-0 shadow-none">
-                    <CardHeader className="flex flex-row items-center justify-between gap-2 px-3 py-2.5">
+                <Card size="sm" className="flex min-w-0 flex-col gap-0 py-0">
+                    <CardHeader className="flex flex-row items-center justify-between gap-2 border-b py-2.5">
                         <div className="flex items-center gap-2">
                             <ShieldAlert className="size-4 shrink-0 text-muted-foreground" />
-                            <CardTitle className="text-sm font-medium">
+                            <CardTitle>
                                 Risiko Jatuh Dewasa
                             </CardTitle>
                         </div>
@@ -711,11 +711,11 @@ export function RisikoJatuhDewasaSection({
             )}
 
             {/* KANAN: SKRINING GIZI */}
-            <Card className="flex min-w-0 flex-col gap-0 py-0 shadow-none">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 px-3 py-2.5">
+            <Card size="sm" className="flex min-w-0 flex-col gap-0 py-0">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 border-b py-2.5">
                     <div className="flex items-center gap-2">
                         <Stethoscope className="size-4 shrink-0 text-muted-foreground" />
-                        <CardTitle className="text-sm font-medium">
+                        <CardTitle>
                             {isGiziDewasa
                                 ? "Skrining Gizi pada Dewasa"
                                 : "Skrining Gizi Anak"}

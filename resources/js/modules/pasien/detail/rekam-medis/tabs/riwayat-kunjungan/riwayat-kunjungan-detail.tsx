@@ -64,14 +64,14 @@ function Section({
     return (
         <Card
             className={cn(
-                "gap-2 rounded-md p-3 leading-relaxed shadow-none",
+                "gap-2 rounded-md p-3 leading-relaxed",
                 danger
                     ? "border-destructive/25 bg-background"
                     : "bg-background",
                 className,
             )}
         >
-            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
+            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
                 <CardTitle
                     className={cn("text-sm", danger && "text-destructive")}
                 >
@@ -87,7 +87,7 @@ function Section({
                 )}
             </CardHeader>
             <Separator className={cn(danger && "bg-destructive/20")} />
-            <CardContent className="space-y-1.5 p-0 text-foreground">
+            <CardContent className="space-y-1.5 text-foreground">
                 {children}
             </CardContent>
         </Card>
@@ -184,7 +184,7 @@ export default function RenderRiwayatPasienDetail(
 
     if (isError || !detail) {
         return (
-            <Card className="flex flex-col items-start gap-2 rounded-md border-destructive/25 p-3 shadow-none">
+            <Card className="flex flex-col items-start gap-2 rounded-md border-destructive/25 p-3">
                 <p className="text-destructive text-sm">
                     Gagal memuat detail kunjungan.
                 </p>

@@ -629,7 +629,7 @@ export default function AssesmentKeperawatan({
     return (
         <div className="space-y-3 text-xs">
             {/* 0. HEADER AKSI CEPAT */}
-            <Card className="gap-0 py-0 shadow-none">
+            <Card size="sm" className="gap-0 py-0">
                 <CardContent className="flex flex-wrap items-center justify-end gap-3 p-3">
                     <div className="flex items-center gap-1.5">
                         <Checkbox

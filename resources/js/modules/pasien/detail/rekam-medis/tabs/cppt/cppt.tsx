@@ -10,8 +10,8 @@ export default function Cppt() {
     return (
         <ScrollArea className="min-h-0 flex-1">
             <div className="p-px">
-                <Card className="gap-3 p-3 text-xs shadow-none">
-                    <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0 pb-1">
+                <Card size="sm">
+                    <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-1">
                         <CardTitle className="flex items-center gap-2 text-sm">
                             <span>Catatan Perkembangan Pasien Terintegrasi (CPPT)</span>
                         </CardTitle>
@@ -22,13 +22,13 @@ export default function Cppt() {
                         </CardAction>
                     </CardHeader>
 
-                    <CardContent className="space-y-3 p-0">
+                    <CardContent className="space-y-3">
                         {cpptData.map((item) => (
                             <Card
                                 key={item.id}
-                                className="gap-2 rounded-md bg-muted/50 p-3 leading-relaxed shadow-none"
+                                className="gap-2 rounded-md bg-muted/50 p-3 leading-relaxed"
                             >
-                                <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 p-0">
+                                <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
                                     <CardTitle className="flex min-w-0 items-center gap-2 text-xs font-semibold">
                                         <Badge
                                             variant="outline"
@@ -48,7 +48,7 @@ export default function Cppt() {
 
                                 <Separator />
 
-                                <CardContent className="space-y-1 p-0 text-foreground">
+                                <CardContent className="space-y-1 text-foreground">
                                     <p>
                                         <span className="font-semibold text-muted-foreground">S:</span> {item.soap.s}
                                     </p>

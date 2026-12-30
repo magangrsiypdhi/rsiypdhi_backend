@@ -67,9 +67,9 @@ export default function ResepObat() {
     return (
         <div className="space-y-3 p-px text-xs">
             {/* CARD 1: INPUT & DAFTAR RESEP OBAT - 1 LAPISAN */}
-            <Card className="gap-3 p-3 shadow-none">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                    <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Card size="sm">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+                    <CardTitle className="flex items-center gap-2">
                         <Pill className="size-4 shrink-0 text-primary" />
                         <span>E-Resep &amp; Terapi Obat</span>
                     </CardTitle>
@@ -103,7 +103,7 @@ export default function ResepObat() {
 
                 <Separator />
 
-                <CardContent className="space-y-3 p-0">
+                <CardContent className="space-y-3">
                     {/* Toolbar Aksi Resep */}
                     <div className="flex flex-wrap items-center gap-1.5">
                         <Popover>
@@ -391,9 +391,9 @@ export default function ResepObat() {
             </Card>
 
             {/* CARD 2: PREVIEW LEMBAR RESEP - 1 LAPISAN */}
-            <Card className="gap-3 p-3 shadow-none">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                    <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Card size="sm">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+                    <CardTitle className="flex items-center gap-2">
                         <FileText className="size-4 shrink-0 text-primary" />
                         <span>Preview Lembar Resep</span>
                     </CardTitle>
@@ -411,7 +411,7 @@ export default function ResepObat() {
 
                 <Separator />
 
-                <CardContent className="p-0">
+                <CardContent>
                     <Textarea
                         readOnly
                         defaultValue={previewResepText || "R/ ..."}

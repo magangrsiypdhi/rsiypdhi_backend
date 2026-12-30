@@ -76,7 +76,7 @@ export const PatientBanner = memo(function PatientBanner() {
 
     if (!data?.patient) {
         return (
-            <Card className="gap-0 border-destructive/40 bg-destructive/5 py-3 shadow-none">
+            <Card className="gap-0 border-destructive/40 bg-destructive/5 py-3">
                 <CardContent className="px-3 text-xs text-destructive">
                     Data identitas pasien tidak ditemukan.
                 </CardContent>
@@ -107,7 +107,7 @@ export const PatientBanner = memo(function PatientBanner() {
         .toUpperCase();
 
     return (
-        <Card className="gap-0 py-2 shadow-none">
+        <Card className="gap-0 py-2">
             <CardContent className="flex flex-col justify-between gap-3 px-3 text-xs lg:flex-row lg:items-center">
                 {/* Avatar + BB/TB */}
                 <div className="flex shrink-0 flex-col items-center gap-1">

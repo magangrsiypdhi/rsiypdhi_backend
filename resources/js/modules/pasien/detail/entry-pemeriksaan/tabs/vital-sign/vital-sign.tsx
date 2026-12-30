@@ -242,9 +242,9 @@ function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
             }
 
             {/* CARD 1: TANDA-TANDA VITAL - 1 LAPISAN */}
-            <Card className="gap-3 p-3 shadow-none">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                    <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Card size="sm">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+                    <CardTitle className="flex items-center gap-2">
                         <Activity className="size-4 shrink-0 text-primary" />
                         <span>Tanda-Tanda Vital</span>
                     </CardTitle>
@@ -260,7 +260,7 @@ function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
 
                 <Separator />
 
-                <CardContent className="p-0">
+                <CardContent>
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-4">
                         <div className="flex flex-col gap-1">
                             <Label
@@ -419,9 +419,9 @@ function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
             </Card>
 
             {/* CARD 2: ANTROPOMETRI & SKALA NYERI - 1 LAPISAN */}
-            <Card className="gap-3 p-3 shadow-none">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                    <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Card size="sm">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+                    <CardTitle className="flex items-center gap-2">
                         <Ruler className="size-4 shrink-0 text-primary" />
                         <span>Antropometri &amp; Skala Nyeri</span>
                     </CardTitle>
@@ -437,7 +437,7 @@ function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
 
                 <Separator />
 
-                <CardContent className="p-0">
+                <CardContent>
                     <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                         {antropometriFields.map(
                             ({

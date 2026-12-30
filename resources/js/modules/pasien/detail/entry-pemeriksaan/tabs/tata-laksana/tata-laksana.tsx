@@ -77,9 +77,9 @@ export default function TataLaksana() {
         <div className="space-y-3 p-px text-xs">
             {/* CARD 1: PROGRAM REHABILITASI MEDIK (KFR) - OPSIONAL POLI REHAB */}
             {isPoliRehab && (
-                <Card className="gap-3 p-3 shadow-none">
-                    <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                        <CardTitle className="flex items-center gap-2 text-sm font-medium">
+                <Card size="sm">
+                    <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+                        <CardTitle className="flex items-center gap-2">
                             <Activity className="size-4 shrink-0 text-primary" />
                             <span>Program Rehabilitasi Medik (KFR)</span>
                         </CardTitle>
@@ -128,7 +128,7 @@ export default function TataLaksana() {
 
                     <Separator />
 
-                    <CardContent className="p-0">
+                    <CardContent>
                         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
                             <div className="flex flex-col gap-1">
                                 <Label
@@ -189,9 +189,9 @@ export default function TataLaksana() {
             )}
 
             {/* CARD 2: RENCANA TATA LAKSANA & PENUNJANG - 1 LAPISAN */}
-            <Card className="gap-3 p-3 shadow-none">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                    <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Card size="sm">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+                    <CardTitle className="flex items-center gap-2">
                         <ClipboardList className="size-4 shrink-0 text-primary" />
                         <span>Rencana Tata Laksana &amp; Penunjang</span>
                     </CardTitle>
@@ -207,7 +207,7 @@ export default function TataLaksana() {
 
                 <Separator />
 
-                <CardContent className="p-0">
+                <CardContent>
                     <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
                         {rencanaTataLaksanaFields.map(
                             ({ id, label, placeholder, defaultValue }) => (
@@ -248,9 +248,9 @@ export default function TataLaksana() {
             </Card>
 
             {/* CARD 3: EDUKASI, SPIRITUAL & TINDAK LANJUT PULANG - 1 LAPISAN */}
-            <Card className="gap-3 p-3 shadow-none">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                    <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Card size="sm">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+                    <CardTitle className="flex items-center gap-2">
                         <HeartHandshake className="size-4 shrink-0 text-primary" />
                         <span>Edukasi, Spiritual &amp; Tindak Lanjut</span>
                     </CardTitle>
@@ -266,7 +266,7 @@ export default function TataLaksana() {
 
                 <Separator />
 
-                <CardContent className="p-0">
+                <CardContent>
                     <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
                         <div className="flex flex-col gap-1">
                             <Label

@@ -101,9 +101,9 @@ export function RiwayatKunjungan({
     const canNext = lastPage ? page < lastPage : items.length === perPage;
 
     return (
-        <Card className="flex h-full flex-col gap-0 overflow-hidden py-0 shadow-none">
+        <Card className="flex h-full flex-col gap-0 overflow-hidden py-0">
             <CardHeader className="flex shrink-0 flex-row items-center justify-between gap-2 px-3 py-2">
-                <CardTitle className="text-sm font-medium">
+                <CardTitle>
                     Riwayat Kunjungan
                 </CardTitle>
 

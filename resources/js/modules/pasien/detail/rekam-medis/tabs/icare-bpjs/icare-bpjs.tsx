@@ -9,8 +9,8 @@ export default function ICareBpjs() {
     return (
         <ScrollArea className="min-h-0 flex-1">
             <div className="p-px">
-                <Card className="gap-3 p-3 text-xs shadow-none">
-                    <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 p-0 pb-1">
+                <Card size="sm">
+                    <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-1">
                         <CardTitle className="flex items-center gap-2 text-sm">
                             <span>Riwayat Pelayanan BPJS Kesehatan (iCare JKN)</span>
                         </CardTitle>
@@ -21,9 +21,9 @@ export default function ICareBpjs() {
                         </CardAction>
                     </CardHeader>
 
-                    <CardContent className="p-0">
-                        <Card className="gap-2 rounded-md bg-muted/50 p-3 leading-relaxed shadow-none">
-                            <CardHeader className="p-0">
+                    <CardContent>
+                        <Card className="gap-2 rounded-md bg-muted/50 p-3 leading-relaxed">
+                            <CardHeader>
                                 <CardTitle className="text-xs font-semibold text-primary">
                                     Penjamin: {iCareBpjsData.penjamin}
                                 </CardTitle>
@@ -31,7 +31,7 @@ export default function ICareBpjs() {
 
                             <Separator />
 
-                            <CardContent className="grid grid-cols-1 gap-2 p-0 sm:grid-cols-2">
+                            <CardContent className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                 <p className="text-muted-foreground">
                                     No. Kartu JKN:{' '}
                                     <span className="font-mono font-medium text-foreground">

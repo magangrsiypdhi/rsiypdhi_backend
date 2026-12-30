@@ -118,9 +118,9 @@ export default function PermasalahanMedis() {
     return (
         <div className="space-y-3 p-px text-xs">
             {/* CARD 1: DAFTAR PERMASALAHAN MEDIS & SASARAN - 1 LAPISAN */}
-            <Card className="gap-3 p-3 shadow-none">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                    <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Card size="sm">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+                    <CardTitle className="flex items-center gap-2">
                         <ClipboardCheck className="size-4 shrink-0 text-primary" />
                         <span>Permasalahan Medis &amp; Sasaran</span>
                     </CardTitle>
@@ -136,7 +136,7 @@ export default function PermasalahanMedis() {
 
                 <Separator />
 
-                <CardContent className="space-y-3 p-0">
+                <CardContent className="space-y-3">
                     <div className="grid grid-cols-1 gap-2.5 md:grid-cols-12">
                         <div className="flex flex-col gap-1 md:col-span-5">
                             <Label
@@ -252,9 +252,9 @@ export default function PermasalahanMedis() {
             </Card>
 
             {/* CARD 2: TOLAK UKUR / SASARAN KESELURUHAN - 1 LAPISAN */}
-            <Card className="gap-3 p-3 shadow-none">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                    <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Card size="sm">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+                    <CardTitle className="flex items-center gap-2">
                         <Target className="size-4 shrink-0 text-primary" />
                         <span>Tolak Ukur / Sasaran Keseluruhan</span>
                     </CardTitle>
@@ -270,7 +270,7 @@ export default function PermasalahanMedis() {
 
                 <Separator />
 
-                <CardContent className="p-0">
+                <CardContent>
                     <div className="flex flex-col gap-1">
                         <Label
                             htmlFor="pm-tolak-ukur"

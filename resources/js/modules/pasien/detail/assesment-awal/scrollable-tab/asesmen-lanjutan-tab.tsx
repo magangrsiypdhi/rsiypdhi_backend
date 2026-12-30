@@ -35,7 +35,7 @@ export function AsesmenLanjutanSection({
     isSubAsesmenEnabled,
 }: AsesmenLanjutanSectionProps) {
     return (
-        <Card className="gap-0 py-0 shadow-none">
+        <Card size="sm" className="gap-0 py-0">
             <CardContent className="space-y-3 p-3">
                 <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2">

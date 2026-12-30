@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, getErrorOnCatch, type ApiSuccessResponse } from "~/lib/axios";
-import { Card } from "~/components/ui/card";
 import { ScrollArea } from "~/components/ui/scroll-area";
 import { useReduceQueryParams } from "~/lib/use-reduce-query-params";
 import { useParams, useSearchParams } from "~/lib/router";
@@ -86,7 +85,7 @@ function RekamMedisLayout() {
     };
 
     return (
-        <div className="grid h-full min-h-0 grid-cols-[280px_minmax(0,1fr)] gap-x-3">
+        <div className="grid h-full min-h-0 grid-cols-[260px_minmax(0,1fr)] gap-x-3">
             {/* Sidebar */}
             <AssesmentAwalLeftside
                 searchParams={searchParams}
@@ -100,9 +99,9 @@ function RekamMedisLayout() {
             />
 
             {/* Main Content */}
-            <Card
+            <div
                 ref={scrollContainerRef}
-                className="min-h-0 overflow-hidden py-0 shadow-none ring-0 bg-transparent"
+                className="min-h-0 overflow-hidden"
             >
                 <ScrollArea className="h-full">
                     <div className="p-px">
@@ -114,7 +113,7 @@ function RekamMedisLayout() {
                         />
                     </div>
                 </ScrollArea>
-            </Card>
+            </div>
             <LaboratoriumTab
                 open={isLaboratoriumOpen}
                 onOpenChange={setIsLaboratoriumOpen}

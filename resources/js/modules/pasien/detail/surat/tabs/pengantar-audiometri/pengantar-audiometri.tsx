@@ -88,9 +88,9 @@ export default function PengantarAudiometri() {
         <ScrollArea className="min-h-0 flex-1">
             <div className="grid grid-cols-1 gap-3 text-xs lg:grid-cols-12 p-px">
                 {/* KOLOM KIRI: CARD FORMULIR (1 LAPISAN) */}
-                <Card className="gap-3  p-3 shadow-none lg:col-span-6">
-                    <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                        <CardTitle className="flex items-center gap-2 text-sm font-medium">
+                <Card size="sm" className="lg:col-span-6">
+                    <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+                        <CardTitle className="flex items-center gap-2">
                             <CalendarClock className="size-4 shrink-0 text-primary" />
                             <span>Jadwal Kontrol</span>
                         </CardTitle>
@@ -103,7 +103,7 @@ export default function PengantarAudiometri() {
 
                     <Separator />
 
-                    <CardContent className="space-y-2.5 p-0">
+                    <CardContent className="space-y-2.5">
                         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                             <div className="flex flex-col gap-1">
                                 <Label htmlFor="audiometri-kontrol-poliklinik" className="text-xs font-medium">
@@ -216,12 +216,12 @@ export default function PengantarAudiometri() {
 
                 {/* KOLOM KANAN: CARD PRATINJAU (1 LAPISAN) & TOMBOL AKSI */}
                 <div className="flex flex-col justify-between gap-3 lg:col-span-6">
-                    <Card className="flex-1 gap-3  p-3 shadow-none">
-                        <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 p-0">
+                    <Card size="sm" className="flex-1">
+                        <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
                             <div className="flex items-start gap-2">
                                 <FileText className="mt-0.5 size-4 shrink-0 text-primary" />
                                 <div className="space-y-0.5">
-                                    <CardTitle className="text-sm font-medium">
+                                    <CardTitle>
                                         Pratinjau Pengantar Audiometri
                                     </CardTitle>
                                     <CardDescription className="text-2xs">
@@ -239,7 +239,7 @@ export default function PengantarAudiometri() {
 
                         <Separator />
 
-                        <CardContent className="space-y-3 p-0 leading-relaxed">
+                        <CardContent className="space-y-3 leading-relaxed">
                             {/* Section Kontrol & Dokter */}
                             <div className="space-y-1.5">
                                 <div className="flex items-center gap-1.5 font-semibold text-foreground">

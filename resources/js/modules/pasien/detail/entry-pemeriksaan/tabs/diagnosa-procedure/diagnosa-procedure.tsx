@@ -265,9 +265,9 @@ export default function DiagnosaProsedur() {
     return (
         <div className="space-y-3 p-px text-xs">
             {/* CARD 1: ASSESMENT / DIAGNOSA (ICD-10) - 1 LAPISAN */}
-            <Card className="gap-3 p-3 shadow-none">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                    <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Card size="sm">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+                    <CardTitle className="flex items-center gap-2">
                         <Stethoscope className="size-4 shrink-0 text-primary" />
                         <span>Assesment / Diagnosa (ICD-10)</span>
                     </CardTitle>
@@ -289,7 +289,7 @@ export default function DiagnosaProsedur() {
 
                 <Separator />
 
-                <CardContent className="space-y-3 p-0">
+                <CardContent className="space-y-3">
                     <div className="grid grid-cols-1 gap-2.5 md:grid-cols-12">
                         <div className="flex flex-col gap-1 md:col-span-2">
                             <Label
@@ -524,9 +524,9 @@ export default function DiagnosaProsedur() {
             </Card>
 
             {/* CARD 2: PROSEDUR MEDIS / TATA LAKSANA KFR (ICD-9 CM) - 1 LAPISAN */}
-            <Card className="gap-3 p-3 shadow-none">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                    <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Card size="sm">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+                    <CardTitle className="flex items-center gap-2">
                         <FileCheck2 className="size-4 shrink-0 text-primary" />
                         <span>
                             {isPoliRehab
@@ -546,7 +546,7 @@ export default function DiagnosaProsedur() {
 
                 <Separator />
 
-                <CardContent className="space-y-3 p-0">
+                <CardContent className="space-y-3">
                     <div className="grid grid-cols-1 gap-2.5 md:grid-cols-12">
                         <div className="flex flex-col gap-1 md:col-span-2">
                             <Label
