@@ -20,10 +20,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { flaccGroups, nipsGroups, wongBakerOptions } from "./consts";
 import {
     buildAutoLangkahPencegahan,
-    getCalculatedNyeriScore,
-    getHumptyDumptyEducation,
+    calcNyeriScore,
+    calcSkriningGiziScore,
+    getHumptyDumptyLangkah,
     getNutritionAssessment,
-    getSkriningGiziScore,
 } from "./mappers";
 import { PengkajianNutrisiResikoJatuhHdModal } from "./pengkajian-nutrisi-resiko-jatuh-hd";
 import { PeresepanHdModal } from "./peresepan-hd";
@@ -70,11 +70,11 @@ function NyeriDanEdukasiFields({
     const [modalNyeriOpen, setModalNyeriOpen] = useState(false);
 
     const computedNyeri = useMemo(
-        () => getCalculatedNyeriScore(nyeriEdukasi),
+        () => calcNyeriScore(nyeriEdukasi),
         [nyeriEdukasi],
     );
 
-    function handleKeluhanChange(value: string) {
+    function selectKeluhanNyeri(value: string) {
         const nextValue = value === "Ada Nyeri" ? "Ada Nyeri" : "Tidak Nyeri";
         onChange((prev) => ({
             ...prev,
@@ -84,9 +84,9 @@ function NyeriDanEdukasiFields({
         setModalNyeriOpen(nextValue === "Ada Nyeri");
     }
 
-    function handleTerapkanSkor() {
+    function applySkorNyeri() {
         onChange((prev) => {
-            const nextComputed = getCalculatedNyeriScore(prev);
+            const nextComputed = calcNyeriScore(prev);
             return {
                 ...prev,
                 skorNyeri: nextComputed.score,
@@ -118,7 +118,7 @@ function NyeriDanEdukasiFields({
                 <Dialog open={modalNyeriOpen} onOpenChange={setModalNyeriOpen}>
                     <Tabs
                         value={nyeriEdukasi.keluhanNyeri}
-                        onValueChange={handleKeluhanChange}
+                        onValueChange={selectKeluhanNyeri}
                         className="shrink-0"
                     >
                         <TabsList>
@@ -235,9 +235,9 @@ function NyeriDanEdukasiFields({
                                                 {group.title}
                                             </p>
                                             <div className="space-y-1.5">
-                                                {group.options.map((opt) => (
+                                                {group.options.map((option) => (
                                                     <button
-                                                        key={opt.value}
+                                                        key={option.value}
                                                         type="button"
                                                         onClick={() =>
                                                             onChange(
@@ -246,7 +246,7 @@ function NyeriDanEdukasiFields({
                                                                     flacc: {
                                                                         ...prev.flacc,
                                                                         [group.key]:
-                                                                            opt.value,
+                                                                            option.value,
                                                                     },
                                                                 }),
                                                             )
@@ -254,12 +254,12 @@ function NyeriDanEdukasiFields({
                                                         className={`w-full cursor-pointer rounded-md border px-2.5 py-1.5 text-left text-xs transition-colors ${
                                                             nyeriEdukasi.flacc[
                                                                 group.key
-                                                            ] === opt.value
+                                                            ] === option.value
                                                                 ? "border-primary bg-primary text-primary-foreground"
                                                                 : "text-foreground hover:bg-muted/50"
                                                         }`}
                                                     >
-                                                        {opt.label}
+                                                        {option.label}
                                                     </button>
                                                 ))}
                                             </div>
@@ -280,9 +280,9 @@ function NyeriDanEdukasiFields({
                                                 {group.title}
                                             </p>
                                             <div className="flex flex-wrap gap-1.5">
-                                                {group.options.map((opt) => (
+                                                {group.options.map((option) => (
                                                     <button
-                                                        key={opt.value}
+                                                        key={option.value}
                                                         type="button"
                                                         onClick={() =>
                                                             onChange(
@@ -291,7 +291,7 @@ function NyeriDanEdukasiFields({
                                                                     nips: {
                                                                         ...prev.nips,
                                                                         [group.key]:
-                                                                            opt.value,
+                                                                            option.value,
                                                                     },
                                                                 }),
                                                             )
@@ -299,12 +299,12 @@ function NyeriDanEdukasiFields({
                                                         className={`cursor-pointer rounded-md border px-2.5 py-1.5 text-left text-xs transition-colors ${
                                                             nyeriEdukasi.nips[
                                                                 group.key
-                                                            ] === opt.value
+                                                            ] === option.value
                                                                 ? "border-primary bg-primary text-primary-foreground"
                                                                 : "text-foreground hover:bg-muted/50"
                                                         }`}
                                                     >
-                                                        {opt.label}
+                                                        {option.label}
                                                     </button>
                                                 ))}
                                             </div>
@@ -324,7 +324,7 @@ function NyeriDanEdukasiFields({
                             </Button>
                             <Button
                                 type="button"
-                                onClick={handleTerapkanSkor}
+                                onClick={applySkorNyeri}
                             >
                                 Terapkan Skor
                             </Button>
@@ -401,13 +401,13 @@ export function RisikoJatuhDewasaSection({
     canSimpanResikoTinggi,
 }: RisikoJatuhDewasaSectionProps) {
     const isGiziDewasa = umur === "dewasa";
-    const skorGizi = getSkriningGiziScore(skriningGizi, isGiziDewasa);
+    const skorGizi = calcSkriningGiziScore(skriningGizi, isGiziDewasa);
     const hasilSkriningGizi = getNutritionAssessment(isGiziDewasa, skorGizi);
 
     const isBerisikoJatuh =
         risikoJatuh.pegangPenopang || risikoJatuh.berjalanTidakSeimbang;
 
-    function handleToggleRisikoJatuh(
+    function toggleRisikoJatuh(
         field: "pegangPenopang" | "berjalanTidakSeimbang",
         checked: boolean,
     ) {
@@ -421,7 +421,7 @@ export function RisikoJatuhDewasaSection({
         });
     }
 
-    function handleHumptyDumptyScoreChange(score: ">=12" | "<12") {
+    function selectHumptyDumptyScore(score: ">=12" | "<12") {
         onRisikoJatuhChange((prev) => {
             const next = { ...prev, humptyDumptyScore: score };
             return {
@@ -572,9 +572,7 @@ export function RisikoJatuhDewasaSection({
                                         type="button"
                                         variant="outline"
                                         onClick={() =>
-                                            handleHumptyDumptyScoreChange(
-                                                ">=12",
-                                            )
+                                            selectHumptyDumptyScore(">=12")
                                         }
                                         className={`h-8 justify-start rounded-lg px-3 text-xs font-medium ${
                                             risikoJatuh.humptyDumptyScore ===
@@ -589,7 +587,7 @@ export function RisikoJatuhDewasaSection({
                                         type="button"
                                         variant="outline"
                                         onClick={() =>
-                                            handleHumptyDumptyScoreChange("<12")
+                                            selectHumptyDumptyScore("<12")
                                         }
                                         className={`h-8 justify-start rounded-lg px-3 text-xs font-medium ${
                                             risikoJatuh.humptyDumptyScore ===
@@ -618,7 +616,7 @@ export function RisikoJatuhDewasaSection({
                                     </p>
                                 ) : (
                                     <p className="whitespace-pre-line text-2xs leading-relaxed text-muted-foreground">
-                                        {getHumptyDumptyEducation(
+                                        {getHumptyDumptyLangkah(
                                             risikoJatuh.humptyDumptyScore ===
                                                 ">=12",
                                         )}
@@ -661,10 +659,10 @@ export function RisikoJatuhDewasaSection({
                                 <Checkbox
                                     id="rj-penopang"
                                     checked={risikoJatuh.pegangPenopang}
-                                    onCheckedChange={(v) =>
-                                        handleToggleRisikoJatuh(
+                                    onCheckedChange={(checked) =>
+                                        toggleRisikoJatuh(
                                             "pegangPenopang",
-                                            v === true,
+                                            checked === true,
                                         )
                                     }
                                     className="mt-0.5 cursor-pointer"
@@ -683,10 +681,10 @@ export function RisikoJatuhDewasaSection({
                                 <Checkbox
                                     id="rj-seimbang"
                                     checked={risikoJatuh.berjalanTidakSeimbang}
-                                    onCheckedChange={(v) =>
-                                        handleToggleRisikoJatuh(
+                                    onCheckedChange={(checked) =>
+                                        toggleRisikoJatuh(
                                             "berjalanTidakSeimbang",
-                                            v === true,
+                                            checked === true,
                                         )
                                     }
                                     className="mt-0.5 cursor-pointer"

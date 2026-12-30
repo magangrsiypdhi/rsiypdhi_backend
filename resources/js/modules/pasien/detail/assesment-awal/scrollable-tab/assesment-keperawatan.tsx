@@ -32,7 +32,7 @@ import {
     type AsesmenHydrationSources,
     buildInitialAsesmenForm,
     buildSaveAsesmenPayload,
-    cekUmurPasienEnums,
+    getUmurCategory,
     mapLanjutanTindakanFromApi,
     mapNyeriEdukasiFromApi,
     mapPengkajianFromApi,
@@ -40,6 +40,7 @@ import {
     mapRisikoJatuhFromApi,
     mapSkriningGiziFromApi,
     mapSpiritualFromApi,
+    SEARCH_DEBOUNCE_MS,
 } from "./mappers";
 import { PengkajianKeperawatanSection } from "./pengkajian-keperawatan-tab";
 import { PengkajianSpiritualSection } from "./pengkajian-spiritual-tab";
@@ -120,26 +121,26 @@ export default function AssesmentKeperawatan({
     const { pasien_id: paramPasienId = "" } = useParams<{
         pasien_id: string;
     }>();
-    const [sp] = useSearchParams();
+    const [searchParams] = useSearchParams();
     const { props } = usePage<AsesmenPageProps>();
 
     const pasienId = props.pasien_id ?? paramPasienId;
     const medisId =
-        sp.get("trx_id") ??
-        sp.get("medisId") ??
-        sp.get("medis_id") ??
+        searchParams.get("trx_id") ??
+        searchParams.get("medisId") ??
+        searchParams.get("medis_id") ??
         props.medis_id ??
         "";
     const effectiveDrId = (
-        sp.get("dr_id") ??
+        searchParams.get("dr_id") ??
         props.auth.user.dr_id ??
         props.banner?.visit?.dr_id ??
         ""
     ).trim();
-    const poliId = (sp.get("poli-id") ??
+    const poliId = (searchParams.get("poli-id") ??
         (props.banner?.visit?.is_hd ? "hd" : "non-hd")) as PoliId;
     const isHd = poliId === "hd";
-    const umur = cekUmurPasienEnums(sp.get("umur"));
+    const umur = getUmurCategory(searchParams.get("umur"));
 
     /* ---------------------------------------------------------------------- */
     /*                          LIFTED FORM STATE                             */
@@ -414,7 +415,7 @@ export default function AssesmentKeperawatan({
     /* ---------------------------------------------------------------------- */
     /*                        OBAT REKONSILIASI SEARCH                        */
     /* ---------------------------------------------------------------------- */
-    function handleObatInputChange(value: string) {
+    function searchObat(value: string) {
         setNamaObat(value);
         setKeywordObat(value);
 
@@ -432,22 +433,22 @@ export default function AssesmentKeperawatan({
                 onStart: () => setIsFetchingObat(true),
                 onFinish: () => setIsFetchingObat(false),
             });
-        }, 300);
+        }, SEARCH_DEBOUNCE_MS);
     }
 
-    const masterObatList =
+    const obatOptions =
         keywordObat.trim().length > 0 ? (props.masterObat ?? []) : [];
-    const rekonsiliasiList = Array.isArray(props.keperawatan?.rekonsiliasi_list)
+    const rekonsiliasiObat = Array.isArray(props.keperawatan?.rekonsiliasi_list)
         ? props.keperawatan.rekonsiliasi_list
         : [];
-    const diagnosaList = Array.isArray(props.keperawatan?.diagnosa_list)
+    const diagnosa = Array.isArray(props.keperawatan?.diagnosa_list)
         ? props.keperawatan.diagnosa_list
         : [];
 
     /* ---------------------------------------------------------------------- */
     /*                              MUTATIONS                                 */
     /* ---------------------------------------------------------------------- */
-    const handleToggleResikoTinggi = useCallback(
+    const toggleResikoTinggi = useCallback(
         (checked: boolean) => {
             setForm((prev) => ({
                 ...prev,
@@ -478,7 +479,7 @@ export default function AssesmentKeperawatan({
         [pasienId, medisId],
     );
 
-    function handleAddRekonsiliasi() {
+    function addRekonsiliasi() {
         if (!pasienId || !medisId || !namaObat.trim()) {
             toast.add({
                 type: "error",
@@ -521,7 +522,7 @@ export default function AssesmentKeperawatan({
         );
     }
 
-    function handleDeleteRekonsiliasi(idObat: number) {
+    function deleteRekonsiliasi(idObat: number) {
         if (!pasienId || !medisId) return;
 
         router.post(
@@ -552,7 +553,7 @@ export default function AssesmentKeperawatan({
         );
     }
 
-    const handleSaveAll = useCallback(() => {
+    const saveAsesmen = useCallback(() => {
         if (!pasienId || !medisId) {
             toast.add({
                 type: "error",
@@ -616,12 +617,12 @@ export default function AssesmentKeperawatan({
         onSavingChange,
     ]);
 
-    const saveAllRef = useRef(handleSaveAll);
-    saveAllRef.current = handleSaveAll;
+    const saveAsesmenRef = useRef(saveAsesmen);
+    saveAsesmenRef.current = saveAsesmen;
 
     useEffect(() => {
         onRegisterSave?.(() => {
-            saveAllRef.current();
+            saveAsesmenRef.current();
             return Promise.resolve();
         });
     }, [onRegisterSave]);
@@ -637,7 +638,7 @@ export default function AssesmentKeperawatan({
                             checked={form.resikoTinggi}
                             disabled={!medisId || isSavingResikoTinggi}
                             onCheckedChange={(checked) =>
-                                handleToggleResikoTinggi(checked === true)
+                                toggleResikoTinggi(checked === true)
                             }
                             className="cursor-pointer"
                         />
@@ -684,7 +685,7 @@ export default function AssesmentKeperawatan({
                                     : "size-3.5 text-primary"
                             }
                         />
-                        Rekonsiliasi Obat ({rekonsiliasiList.length})
+                        Rekonsiliasi Obat ({rekonsiliasiObat.length})
                     </Button>
                 </CardContent>
 
@@ -710,7 +711,7 @@ export default function AssesmentKeperawatan({
                                 <Input
                                     value={namaObat}
                                     onChange={(e) =>
-                                        handleObatInputChange(e.target.value)
+                                        searchObat(e.target.value)
                                     }
                                     placeholder="Cari nama obat..."
                                     className="h-8 text-xs"
@@ -721,12 +722,12 @@ export default function AssesmentKeperawatan({
                                             <p className="p-2 text-center text-2xs text-muted-foreground">
                                                 Mencari obat...
                                             </p>
-                                        ) : masterObatList.length === 0 ? (
+                                        ) : obatOptions.length === 0 ? (
                                             <p className="p-2 text-center text-2xs text-muted-foreground">
                                                 Obat tidak ditemukan
                                             </p>
                                         ) : (
-                                            masterObatList.map((item) => (
+                                            obatOptions.map((item) => (
                                                 <button
                                                     key={item.itemCode}
                                                     type="button"
@@ -770,7 +771,7 @@ export default function AssesmentKeperawatan({
                                     !namaObat.trim() ||
                                     isAddingRekonsiliasi
                                 }
-                                onClick={handleAddRekonsiliasi}
+                                onClick={addRekonsiliasi}
                                 className="h-8 gap-1.5 text-xs"
                             >
                                 <Plus className="size-3.5" />
@@ -796,8 +797,8 @@ export default function AssesmentKeperawatan({
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {rekonsiliasiList.length > 0 ? (
-                                    rekonsiliasiList.map((item) => (
+                                {rekonsiliasiObat.length > 0 ? (
+                                    rekonsiliasiObat.map((item) => (
                                         <TableRow key={item.id_obat}>
                                             <TableCell className="px-2 py-2 text-xs">
                                                 {item.nama_obat}
@@ -817,7 +818,7 @@ export default function AssesmentKeperawatan({
                                                         isDeletingRekonsiliasi
                                                     }
                                                     onClick={() =>
-                                                        handleDeleteRekonsiliasi(
+                                                        deleteRekonsiliasi(
                                                             item.id_obat,
                                                         )
                                                     }
@@ -875,7 +876,7 @@ export default function AssesmentKeperawatan({
                     nyeriEdukasi={form.nyeriEdukasi}
                     onNyeriEdukasiChange={updateNyeriEdukasi}
                     resikoTinggi={form.resikoTinggi}
-                    onToggleResikoTinggi={handleToggleResikoTinggi}
+                    onToggleResikoTinggi={toggleResikoTinggi}
                     isSavingResikoTinggi={isSavingResikoTinggi}
                     canSimpanResikoTinggi={Boolean(pasienId && medisId)}
                 />
@@ -893,8 +894,8 @@ export default function AssesmentKeperawatan({
                     isHd={isHd}
                     tindakan={form.tindakan}
                     onChange={updateTindakan}
-                    diagnosaList={diagnosaList}
-                    masterDiagnosaList={props.masterDiagnosa ?? []}
+                    diagnosa={diagnosa}
+                    diagnosaOptions={props.masterDiagnosa ?? []}
                 />
             </SectionObserver>
 

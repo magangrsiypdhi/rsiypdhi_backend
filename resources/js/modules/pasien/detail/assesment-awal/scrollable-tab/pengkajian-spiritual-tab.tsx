@@ -161,11 +161,11 @@ export function PengkajianSpiritualSection({
                             Diagnosis spiritual
                         </span>
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                            {DIAGNOSIS_OPTIONS.map((diag) => (
+                            {DIAGNOSIS_OPTIONS.map((diagnosis) => (
                                 <div
-                                    key={diag}
+                                    key={diagnosis}
                                     className={`flex items-center gap-2 ${
-                                        diag === "Lainnya" &&
+                                        diagnosis === "Lainnya" &&
                                         spiritual.diagnosisSpiritual ===
                                             "Lainnya"
                                             ? "sm:col-span-2"
@@ -173,27 +173,27 @@ export function PengkajianSpiritualSection({
                                     }`}
                                 >
                                     <Checkbox
-                                        id={`diag-spr-${diag.toLowerCase().replaceAll(" ", "-")}`}
+                                        id={`diagnosis-spiritual-${diagnosis.toLowerCase().replaceAll(" ", "-")}`}
                                         checked={
                                             spiritual.diagnosisSpiritual ===
-                                            diag
+                                            diagnosis
                                         }
                                         onCheckedChange={(checked) =>
                                             checked === true &&
                                             onChange((prev) => ({
                                                 ...prev,
-                                                diagnosisSpiritual: diag,
+                                                diagnosisSpiritual: diagnosis,
                                             }))
                                         }
                                         className="cursor-pointer"
                                     />
                                     <Label
-                                        htmlFor={`diag-spr-${diag.toLowerCase().replaceAll(" ", "-")}`}
+                                        htmlFor={`diagnosis-spiritual-${diagnosis.toLowerCase().replaceAll(" ", "-")}`}
                                         className="cursor-pointer text-xs font-normal"
                                     >
-                                        {diag}
+                                        {diagnosis}
                                     </Label>
-                                    {diag === "Lainnya" &&
+                                    {diagnosis === "Lainnya" &&
                                         spiritual.diagnosisSpiritual ===
                                             "Lainnya" && (
                                             <Input
