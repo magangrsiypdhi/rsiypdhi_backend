@@ -1,14 +1,10 @@
 import { useForm, usePage } from "@inertiajs/react";
 import {
     ClipboardList,
-    Hand,
-    HeartPulse,
     Plus,
-    Save,
     Sparkles,
     Stethoscope,
     Trash2,
-    Users,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Badge } from "~/components/ui/badge";
@@ -30,6 +26,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "~/components/ui/dialog";
+import { Field, FieldGroup } from "~/components/ui/field";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import {
@@ -427,31 +424,22 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                         <span>Tambah</span>
                                     </DialogTrigger>
 
-                                    <DialogContent className="max-w-lg gap-0 overflow-hidden p-0 text-xs shadow-none">
-                                        <DialogHeader className="flex flex-row items-center gap-3 space-y-0 bg-primary px-4 py-3.5 text-left text-primary-foreground">
-                                            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-foreground/15 text-primary-foreground">
-                                                <HeartPulse className="size-4" />
-                                            </div>
-
-                                            <div className="space-y-0.5">
-                                                <DialogTitle className="text-sm font-semibold text-primary-foreground">
-                                                    Tambah Riwayat Penyakit
-                                                    Dahulu
-                                                </DialogTitle>
-
-                                                <DialogDescription className="text-[11px] text-primary-foreground/80">
-                                                    Pencatatan riwayat penyakit
-                                                    yang pernah diderita pasien
-                                                </DialogDescription>
-                                            </div>
+                                    <DialogContent className="sm:max-w-sm">
+                                        <DialogHeader>
+                                            <DialogTitle>
+                                                Tambah Riwayat Penyakit Dahulu
+                                            </DialogTitle>
+                                            <DialogDescription>
+                                                Pencatatan riwayat penyakit yang
+                                                pernah diderita pasien
+                                            </DialogDescription>
                                         </DialogHeader>
 
-                                        <div className="space-y-3 p-4">
-                                            <div className="space-y-1.5">
+                                        <FieldGroup>
+                                            <Field>
                                                 <Label htmlFor="rpd-penyakit">
                                                     Nama Penyakit *
                                                 </Label>
-
                                                 <Input
                                                     id="rpd-penyakit"
                                                     value={rpdPenyakit}
@@ -461,17 +449,13 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                                         )
                                                     }
                                                     placeholder="Masukkan nama penyakit..."
-                                                    className="h-8 text-xs"
                                                 />
-                                            </div>
+                                            </Field>
 
-                                            <Separator />
-
-                                            <div className="space-y-1.5">
+                                            <Field>
                                                 <Label htmlFor="rpd-keterangan">
                                                     Keterangan
                                                 </Label>
-
                                                 <Textarea
                                                     id="rpd-keterangan"
                                                     rows={3}
@@ -482,33 +466,26 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                                         )
                                                     }
                                                     placeholder="Keterangan tambahan..."
-                                                    className="min-h-18 resize-y text-xs leading-relaxed"
                                                 />
-                                            </div>
-                                        </div>
+                                            </Field>
+                                        </FieldGroup>
 
-                                        <DialogFooter className="border-t px-4 py-3 sm:justify-end">
+                                        <DialogFooter>
                                             <DialogClose
                                                 render={
                                                     <Button
                                                         type="button"
                                                         variant="outline"
-                                                        size="xs"
-                                                        className="h-8 px-3 text-xs"
-                                                    />
+                                                    >
+                                                        Batal
+                                                    </Button>
                                                 }
-                                            >
-                                                Batal
-                                            </DialogClose>
-
+                                            />
                                             <Button
                                                 type="button"
-                                                size="xs"
                                                 disabled={!rpdPenyakit.trim()}
                                                 onClick={handleSimpanRpd}
-                                                className="h-8 gap-1.5 bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
                                             >
-                                                <Save className="size-3.5" />
                                                 Simpan Riwayat
                                             </Button>
                                         </DialogFooter>
@@ -607,31 +584,22 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                         <span>Tambah</span>
                                     </DialogTrigger>
 
-                                    <DialogContent className="max-w-lg gap-0 overflow-hidden p-0 text-xs shadow-none">
-                                        <DialogHeader className="flex flex-row items-center gap-3 space-y-0 bg-primary px-4 py-3.5 text-left text-primary-foreground">
-                                            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-foreground/15 text-primary-foreground">
-                                                <Users className="size-4" />
-                                            </div>
-
-                                            <div className="space-y-0.5">
-                                                <DialogTitle className="text-sm font-semibold text-primary-foreground">
-                                                    Tambah Riwayat Penyakit
-                                                    Keluarga
-                                                </DialogTitle>
-
-                                                <DialogDescription className="text-[11px] text-primary-foreground/80">
-                                                    Pencatatan riwayat penyakit
-                                                    di dalam keluarga pasien
-                                                </DialogDescription>
-                                            </div>
+                                    <DialogContent className="sm:max-w-sm">
+                                        <DialogHeader>
+                                            <DialogTitle>
+                                                Tambah Riwayat Penyakit Keluarga
+                                            </DialogTitle>
+                                            <DialogDescription>
+                                                Pencatatan riwayat penyakit di
+                                                dalam keluarga pasien
+                                            </DialogDescription>
                                         </DialogHeader>
 
-                                        <div className="space-y-3 p-4">
-                                            <div className="space-y-1.5">
+                                        <FieldGroup>
+                                            <Field>
                                                 <Label htmlFor="rpk-penyakit">
                                                     Nama Penyakit *
                                                 </Label>
-
                                                 <Input
                                                     id="rpk-penyakit"
                                                     value={rpkPenyakit}
@@ -641,17 +609,13 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                                         )
                                                     }
                                                     placeholder="Masukkan nama penyakit..."
-                                                    className="h-8 text-xs"
                                                 />
-                                            </div>
+                                            </Field>
 
-                                            <Separator />
-
-                                            <div className="space-y-1.5">
+                                            <Field>
                                                 <Label htmlFor="rpk-keterangan">
                                                     Keterangan
                                                 </Label>
-
                                                 <Textarea
                                                     id="rpk-keterangan"
                                                     rows={3}
@@ -662,33 +626,26 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                                         )
                                                     }
                                                     placeholder="Mis. Ayah / Ibu kandung, keterangan tambahan..."
-                                                    className="min-h-18 resize-y text-xs leading-relaxed"
                                                 />
-                                            </div>
-                                        </div>
+                                            </Field>
+                                        </FieldGroup>
 
-                                        <DialogFooter className="border-t px-4 py-3 sm:justify-end">
+                                        <DialogFooter>
                                             <DialogClose
                                                 render={
                                                     <Button
                                                         type="button"
                                                         variant="outline"
-                                                        size="xs"
-                                                        className="h-8 px-3 text-xs"
-                                                    />
+                                                    >
+                                                        Batal
+                                                    </Button>
                                                 }
-                                            >
-                                                Batal
-                                            </DialogClose>
-
+                                            />
                                             <Button
                                                 type="button"
-                                                size="xs"
                                                 disabled={!rpkPenyakit.trim()}
                                                 onClick={handleSimpanRpk}
-                                                className="h-8 gap-1.5 bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
                                             >
-                                                <Save className="size-3.5" />
                                                 Simpan Riwayat
                                             </Button>
                                         </DialogFooter>
@@ -789,30 +746,22 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                         <span>Tambah</span>
                                     </DialogTrigger>
 
-                                    <DialogContent className="max-w-lg gap-0 overflow-hidden p-0 text-xs shadow-none">
-                                        <DialogHeader className="flex flex-row items-center gap-3 space-y-0 bg-primary px-4 py-3.5 text-left text-primary-foreground">
-                                            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-foreground/15 text-primary-foreground">
-                                                <Hand className="size-4" />
-                                            </div>
-
-                                            <div className="space-y-0.5">
-                                                <DialogTitle className="text-sm font-semibold text-primary-foreground">
-                                                    Tambah Alergi Pasien
-                                                </DialogTitle>
-
-                                                <DialogDescription className="text-[11px] text-primary-foreground/80">
-                                                    Pencatatan riwayat pemicu
-                                                    &amp; alergi obat/non-obat
-                                                </DialogDescription>
-                                            </div>
+                                    <DialogContent className="sm:max-w-sm">
+                                        <DialogHeader>
+                                            <DialogTitle>
+                                                Tambah Alergi Pasien
+                                            </DialogTitle>
+                                            <DialogDescription>
+                                                Pencatatan riwayat pemicu &amp;
+                                                alergi obat/non-obat
+                                            </DialogDescription>
                                         </DialogHeader>
 
-                                        <div className="space-y-3 p-4">
-                                            <div className="space-y-1.5">
+                                        <FieldGroup>
+                                            <Field>
                                                 <Label htmlFor="alergi-jenis">
                                                     Jenis Alergi *
                                                 </Label>
-
                                                 <Select
                                                     value={jenisAlergi}
                                                     onValueChange={(value) => {
@@ -828,10 +777,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                                         }
                                                     }}
                                                 >
-                                                    <SelectTrigger
-                                                        id="alergi-jenis"
-                                                        className="h-8 w-full text-xs"
-                                                    >
+                                                    <SelectTrigger id="alergi-jenis">
                                                         <SelectValue placeholder="Pilih jenis alergi" />
                                                     </SelectTrigger>
 
@@ -847,15 +793,14 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                                         </SelectItem>
                                                     </SelectContent>
                                                 </Select>
-                                            </div>
+                                            </Field>
 
-                                            <div className="space-y-1.5">
+                                            <Field>
                                                 <Label htmlFor="alergi-pemicu">
                                                     {jenisAlergi === "Obat"
                                                         ? "Pilih Obat / Vaksin"
                                                         : `Nama Pemicu (${jenisAlergi})`}
                                                 </Label>
-
                                                 <Input
                                                     id="alergi-pemicu"
                                                     value={alergen}
@@ -865,18 +810,14 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                                         )
                                                     }
                                                     placeholder="Masukkan nama pemicu alergi..."
-                                                    className="h-8 text-xs"
                                                 />
-                                            </div>
+                                            </Field>
 
-                                            <Separator />
-
-                                            <div className="space-y-1.5">
+                                            <Field>
                                                 <Label htmlFor="alergi-reaksi">
                                                     Reaksi Alergi / Catatan Efek
                                                     Klinis *
                                                 </Label>
-
                                                 <Textarea
                                                     id="alergi-reaksi"
                                                     rows={3}
@@ -887,15 +828,13 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                                         )
                                                     }
                                                     placeholder="Mis. Timbul ruam kemerahan dan gatal"
-                                                    className="min-h-18 resize-y text-xs leading-relaxed"
                                                 />
-                                            </div>
+                                            </Field>
 
-                                            <div className="space-y-1.5">
+                                            <Field>
                                                 <Label htmlFor="alergi-keterangan">
                                                     Keterangan Tambahan
                                                 </Label>
-
                                                 <Textarea
                                                     id="alergi-keterangan"
                                                     rows={3}
@@ -906,33 +845,26 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                                         )
                                                     }
                                                     placeholder="Keterangan tambahan..."
-                                                    className="min-h-18 resize-y text-xs leading-relaxed"
                                                 />
-                                            </div>
-                                        </div>
+                                            </Field>
+                                        </FieldGroup>
 
-                                        <DialogFooter className="border-t px-4 py-3 sm:justify-end">
+                                        <DialogFooter>
                                             <DialogClose
                                                 render={
                                                     <Button
                                                         type="button"
                                                         variant="outline"
-                                                        size="xs"
-                                                        className="h-8 px-3 text-xs"
-                                                    />
+                                                    >
+                                                        Batal
+                                                    </Button>
                                                 }
-                                            >
-                                                Batal
-                                            </DialogClose>
-
+                                            />
                                             <Button
                                                 type="button"
-                                                size="xs"
                                                 disabled={!alergen.trim()}
                                                 onClick={handleSimpanAlergi}
-                                                className="h-8 gap-1.5 bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
                                             >
-                                                <Save className="size-3.5" />
                                                 Simpan Alergi
                                             </Button>
                                         </DialogFooter>

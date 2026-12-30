@@ -87,7 +87,7 @@ export function PeresepanHdModal() {
     const unitClass = 'text-[11px] text-muted-foreground'
 
     return (
-        <DialogContent className="flex h-[95dvh] max-h-[95dvh] flex-col gap-2 overflow-hidden p-2.5 font-sans text-xs antialiased sm:max-w-[96vw] xl:max-w-7xl">
+        <DialogContent className="sm:max-w-7xl">
             {/* HEADER IDENTITAS PASIEN HD */}
             <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/30 px-2.5 py-1.5 pr-8">
                 <div className="flex min-w-0 items-center gap-2">
@@ -661,16 +661,13 @@ export function PeresepanHdModal() {
                             Cetak Pengantar HD
                         </Button>
 
-                        <DialogClose>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="xs"
-                                className="h-6 w-full justify-center rounded-md px-2 text-xs font-medium"
-                            >
-                                Tutup
-                            </Button>
-                        </DialogClose>
+                        <DialogClose
+                            render={
+                                <Button type="button" variant="outline">
+                                    Tutup
+                                </Button>
+                            }
+                        />
 
                         <Button
                             type="button"

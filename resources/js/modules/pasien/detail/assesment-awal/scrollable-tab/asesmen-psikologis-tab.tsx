@@ -1,106 +1,41 @@
-import { usePage } from '@inertiajs/react'
-import { Brain, ChevronUp } from 'lucide-react'
-import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
-import { Button } from '~/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
-import { Checkbox } from '~/components/ui/checkbox'
-import { Input } from '~/components/ui/input'
-import { Label } from '~/components/ui/label'
-import { Separator } from '~/components/ui/separator'
-import { Tabs, TabsList, TabsTrigger } from '~/components/ui/tabs'
-import type { PsikososialResponse, PsikososialState } from './types'
+import { Brain, ChevronUp } from "lucide-react";
+import { Button } from "~/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
+import { Checkbox } from "~/components/ui/checkbox";
+import { Input } from "~/components/ui/input";
+import { Label } from "~/components/ui/label";
+import { Separator } from "~/components/ui/separator";
+import { Tabs, TabsList, TabsTrigger } from "~/components/ui/tabs";
+import type { PsikososialState } from "./types";
 
 type AsesmenPsikologisSectionProps = {
-    pasienId: string
-    medisId: string
-    riwayatPengobatan: boolean
-    setRiwayatPengobatan: Dispatch<SetStateAction<boolean>>
-    obatDipakai: string
-    setObatDipakai: Dispatch<SetStateAction<string>>
-    registerGetter?: (getter: () => PsikososialState) => void
-}
+    psikososial: PsikososialState;
+    onChange: (updater: (prev: PsikososialState) => PsikososialState) => void;
+    riwayatPengobatan: boolean;
+    onRiwayatPengobatanChange: (checked: boolean) => void;
+    obatDipakai: string;
+    onObatDipakaiChange: (value: string) => void;
+};
 
-const EMOSI_OPTIONS = ['Tenang', 'Cemas', 'Takut', 'Marah', 'Sedih', 'Kecenderungan Bunuh Diri'] as const
-const TEMPAT_TINGGAL_OPTIONS = ['Sendiri', 'Keluarga', 'Lainnya'] as const
-const EKONOMI_OPTIONS = ['Baik', 'Cukup', 'Kurang'] as const
-
-const INITIAL_PSIKOSOSIAL: PsikososialState = {
-    isOpen: true,
-    emosi: 'Tenang',
-    kecenderunganBunuhDiri: false,
-    masalahPerilaku: false,
-    masalahPerilakuKeterangan: '',
-    hubunganKeluargaBaik: true,
-    tempatTinggal: 'Keluarga',
-    tempatTinggalKeterangan: '',
-    bimbinganSpiritual: true,
-    bimbinganIbadah: true,
-    nilaiKebudayaanKhusus: false,
-    nilaiKebudayaanKhususKeterangan: '',
-    statusEkonomi: 'Baik',
-    riwayatGangguanJiwa: false,
-    riwayatGangguanJiwaKeterangan: '',
-    riwayatKeluargaGangguanJiwa: false,
-}
-
-function mapEmosiFromApi(val?: string): PsikososialState['emosi'] {
-    const lower = (val ?? '').trim().toLowerCase()
-    return EMOSI_OPTIONS.find((item) => item.toLowerCase() === lower) ?? 'Tenang'
-}
-
-function mapTempatTinggalFromApi(val?: string): PsikososialState['tempatTinggal'] {
-    const lower = (val ?? '').trim().toLowerCase()
-    if (lower === 'sendiri' || lower.startsWith('tinggal di rumah sendiri')) return 'Sendiri'
-    if (lower.startsWith('lainnya')) return 'Lainnya'
-    return 'Keluarga'
-}
-
-function mapEkonomiFromApi(val?: string): PsikososialState['statusEkonomi'] {
-    const lower = (val ?? '').trim().toLowerCase()
-    return EKONOMI_OPTIONS.find((item) => item.toLowerCase() === lower) ?? 'Baik'
-}
+const EMOSI_OPTIONS = [
+    "Tenang",
+    "Cemas",
+    "Takut",
+    "Marah",
+    "Sedih",
+    "Kecenderungan Bunuh Diri",
+] as const;
+const TEMPAT_TINGGAL_OPTIONS = ["Sendiri", "Keluarga", "Lainnya"] as const;
+const EKONOMI_OPTIONS = ["Baik", "Cukup", "Kurang"] as const;
 
 export function AsesmenPsikologisSection({
+    psikososial,
+    onChange,
     riwayatPengobatan,
-    setRiwayatPengobatan,
+    onRiwayatPengobatanChange,
     obatDipakai,
-    setObatDipakai,
-    registerGetter,
+    onObatDipakaiChange,
 }: AsesmenPsikologisSectionProps) {
-    const { props } = usePage<{ psikososial?: PsikososialResponse | null }>()
-    const apiData = props.psikososial
-    const isFetching = false
-    const [psikososial, setPsikososial] = useState<PsikososialState>(INITIAL_PSIKOSOSIAL)
-
-    useEffect(() => {
-        registerGetter?.(() => psikososial)
-    }, [psikososial, registerGetter])
-
-    useEffect(() => {
-        if (!apiData) return
-
-        setPsikososial((prev) => ({
-            ...prev,
-            emosi: mapEmosiFromApi(apiData.ass_psikologis),
-            masalahPerilaku: Boolean(apiData.masalah_perilaku),
-            masalahPerilakuKeterangan: apiData.masalah_perilaku_keterangan ?? '',
-            hubunganKeluargaBaik: (apiData.hub_dengan_keluarga ?? 'baik').trim().toLowerCase() !== 'tidak baik',
-            tempatTinggal: mapTempatTinggalFromApi(apiData.tempat_tinggal),
-            tempatTinggalKeterangan: apiData.tempat_tinggal_keterangan ?? '',
-            bimbinganSpiritual: apiData.bimbingan_spiritual ?? prev.bimbinganSpiritual,
-            bimbinganIbadah: apiData.bimbingan_ibadah ?? prev.bimbinganIbadah,
-            nilaiKebudayaanKhusus: Boolean(apiData.nilai_keyakinan),
-            nilaiKebudayaanKhususKeterangan: apiData.nilai_keyakinan_keterangan ?? '',
-            statusEkonomi: mapEkonomiFromApi(apiData.status_ekonomi),
-            riwayatGangguanJiwa: Boolean(apiData.gangguan_jiwa),
-            riwayatGangguanJiwaKeterangan:
-                apiData.riwayat_gangguan_jiwa_keterangan ?? apiData.gangguan_jiwa_keterangan ?? '',
-            riwayatKeluargaGangguanJiwa: Boolean(apiData.keluarga_gangguan_jiwa),
-        }))
-        setRiwayatPengobatan(Boolean(apiData.riwayat_pengobatan))
-        setObatDipakai(apiData.obat_dipakai ?? '')
-    }, [apiData, setRiwayatPengobatan, setObatDipakai])
-
     return (
         <Card className="gap-0 py-0 shadow-none">
             <CardHeader className="flex flex-row items-center justify-between gap-2 px-3 py-2.5">
@@ -110,12 +45,15 @@ export function AsesmenPsikologisSection({
                         Asesmen Psikologis &amp; Status Psikososial Ekonomi
                     </CardTitle>
                     <span className="text-[11px] text-muted-foreground">
-                        {isFetching
-                            ? 'Memuat...'
-                            : `Emosi: ${psikososial.emosi} · Ekonomi: ${psikososial.statusEkonomi}`}
+                        {`Emosi: ${psikososial.emosi} · Ekonomi: ${psikososial.statusEkonomi}`}
                     </span>
                 </div>
-                <Button type="button" variant="ghost" size="icon-xs" aria-label="Toggle Asesmen Psikososial">
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label="Toggle Asesmen Psikososial"
+                >
                     <ChevronUp className="size-4 text-muted-foreground" />
                 </Button>
             </CardHeader>
@@ -123,21 +61,30 @@ export function AsesmenPsikologisSection({
             <CardContent className="grid grid-cols-1 divide-y p-0 lg:grid-cols-2 lg:divide-x lg:divide-y-0">
                 {/* Kolom Kiri */}
                 <div className="space-y-3 p-3">
-                    <span className="block text-xs font-medium text-foreground">Asesmen psikologis</span>
+                    <span className="block text-xs font-medium text-foreground">
+                        Asesmen psikologis
+                    </span>
 
                     <div className="space-y-1.5">
-                        <span className="block text-xs font-medium">Status emosional saat ini</span>
+                        <span className="block text-xs font-medium">
+                            Status emosional saat ini
+                        </span>
                         <Tabs
                             value={psikososial.emosi}
                             onValueChange={(v) =>
-                                setPsikososial((prev) => ({ ...prev, emosi: v as PsikososialState['emosi'] }))
+                                onChange((prev) => ({
+                                    ...prev,
+                                    emosi: v as PsikososialState["emosi"],
+                                }))
                             }
                             className="shrink-0"
                         >
                             <TabsList className="flex-wrap">
                                 {EMOSI_OPTIONS.map((emosi) => (
                                     <TabsTrigger key={emosi} value={emosi}>
-                                        <span className="text-xs tracking-tight">{emosi}</span>
+                                        <span className="text-xs tracking-tight">
+                                            {emosi}
+                                        </span>
                                     </TabsTrigger>
                                 ))}
                             </TabsList>
@@ -150,11 +97,17 @@ export function AsesmenPsikologisSection({
                                 id="psiko-perilaku"
                                 checked={psikososial.masalahPerilaku}
                                 onCheckedChange={(checked) =>
-                                    setPsikososial((prev) => ({ ...prev, masalahPerilaku: checked === true }))
+                                    onChange((prev) => ({
+                                        ...prev,
+                                        masalahPerilaku: checked === true,
+                                    }))
                                 }
                                 className="cursor-pointer"
                             />
-                            <Label htmlFor="psiko-perilaku" className="cursor-pointer text-xs font-normal">
+                            <Label
+                                htmlFor="psiko-perilaku"
+                                className="cursor-pointer text-xs font-normal"
+                            >
                                 Masalah perilaku
                             </Label>
                         </div>
@@ -164,9 +117,10 @@ export function AsesmenPsikologisSection({
                                 aria-label="Keterangan masalah perilaku"
                                 value={psikososial.masalahPerilakuKeterangan}
                                 onChange={(e) =>
-                                    setPsikososial((prev) => ({
+                                    onChange((prev) => ({
                                         ...prev,
-                                        masalahPerilakuKeterangan: e.target.value,
+                                        masalahPerilakuKeterangan:
+                                            e.target.value,
                                     }))
                                 }
                                 placeholder="Sebutkan masalah perilaku pasien"
@@ -178,18 +132,26 @@ export function AsesmenPsikologisSection({
                     <Separator />
 
                     <div className="space-y-2.5">
-                        <span className="block text-xs font-medium text-foreground">Status psikososial dan ekonomi</span>
+                        <span className="block text-xs font-medium text-foreground">
+                            Status psikososial dan ekonomi
+                        </span>
 
                         <div className="flex items-center gap-2">
                             <Checkbox
                                 id="sosial-keluarga-baik"
                                 checked={psikososial.hubunganKeluargaBaik}
                                 onCheckedChange={(checked) =>
-                                    setPsikososial((prev) => ({ ...prev, hubunganKeluargaBaik: checked === true }))
+                                    onChange((prev) => ({
+                                        ...prev,
+                                        hubunganKeluargaBaik: checked === true,
+                                    }))
                                 }
                                 className="cursor-pointer"
                             />
-                            <Label htmlFor="sosial-keluarga-baik" className="cursor-pointer text-xs font-normal">
+                            <Label
+                                htmlFor="sosial-keluarga-baik"
+                                className="cursor-pointer text-xs font-normal"
+                            >
                                 Hubungan pasien dengan keluarga baik
                             </Label>
                         </div>
@@ -198,30 +160,37 @@ export function AsesmenPsikologisSection({
                             <Tabs
                                 value={psikososial.tempatTinggal}
                                 onValueChange={(v) =>
-                                    setPsikososial((prev) => ({
+                                    onChange((prev) => ({
                                         ...prev,
-                                        tempatTinggal: v as PsikososialState['tempatTinggal'],
+                                        tempatTinggal:
+                                            v as PsikososialState["tempatTinggal"],
                                     }))
                                 }
                                 className="shrink-0"
                             >
                                 <TabsList>
                                     {TEMPAT_TINGGAL_OPTIONS.map((tempat) => (
-                                        <TabsTrigger key={tempat} value={tempat}>
-                                            <span className="text-xs tracking-tight">{tempat}</span>
+                                        <TabsTrigger
+                                            key={tempat}
+                                            value={tempat}
+                                        >
+                                            <span className="text-xs tracking-tight">
+                                                {tempat}
+                                            </span>
                                         </TabsTrigger>
                                     ))}
                                 </TabsList>
                             </Tabs>
 
-                            {psikososial.tempatTinggal === 'Lainnya' && (
+                            {psikososial.tempatTinggal === "Lainnya" && (
                                 <Input
                                     aria-label="Keterangan tempat tinggal lainnya"
                                     value={psikososial.tempatTinggalKeterangan}
                                     onChange={(e) =>
-                                        setPsikososial((prev) => ({
+                                        onChange((prev) => ({
                                             ...prev,
-                                            tempatTinggalKeterangan: e.target.value,
+                                            tempatTinggalKeterangan:
+                                                e.target.value,
                                         }))
                                     }
                                     placeholder="Sebutkan hubungan / tinggal bersama siapa"
@@ -244,11 +213,17 @@ export function AsesmenPsikologisSection({
                                 id="sosial-spiritual"
                                 checked={psikososial.bimbinganSpiritual}
                                 onCheckedChange={(checked) =>
-                                    setPsikososial((prev) => ({ ...prev, bimbinganSpiritual: checked === true }))
+                                    onChange((prev) => ({
+                                        ...prev,
+                                        bimbinganSpiritual: checked === true,
+                                    }))
                                 }
                                 className="cursor-pointer"
                             />
-                            <Label htmlFor="sosial-spiritual" className="cursor-pointer text-xs font-normal">
+                            <Label
+                                htmlFor="sosial-spiritual"
+                                className="cursor-pointer text-xs font-normal"
+                            >
                                 Bimbingan Spiritual: Motivasi Kesembuhan
                             </Label>
                         </div>
@@ -258,11 +233,17 @@ export function AsesmenPsikologisSection({
                                 id="sosial-ibadah"
                                 checked={psikososial.bimbinganIbadah}
                                 onCheckedChange={(checked) =>
-                                    setPsikososial((prev) => ({ ...prev, bimbinganIbadah: checked === true }))
+                                    onChange((prev) => ({
+                                        ...prev,
+                                        bimbinganIbadah: checked === true,
+                                    }))
                                 }
                                 className="cursor-pointer"
                             />
-                            <Label htmlFor="sosial-ibadah" className="cursor-pointer text-xs font-normal">
+                            <Label
+                                htmlFor="sosial-ibadah"
+                                className="cursor-pointer text-xs font-normal"
+                            >
                                 Bimbingan Ibadah
                             </Label>
                         </div>
@@ -273,14 +254,18 @@ export function AsesmenPsikologisSection({
                                     id="sosial-budaya"
                                     checked={psikososial.nilaiKebudayaanKhusus}
                                     onCheckedChange={(checked) =>
-                                        setPsikososial((prev) => ({
+                                        onChange((prev) => ({
                                             ...prev,
-                                            nilaiKebudayaanKhusus: checked === true,
+                                            nilaiKebudayaanKhusus:
+                                                checked === true,
                                         }))
                                     }
                                     className="cursor-pointer"
                                 />
-                                <Label htmlFor="sosial-budaya" className="cursor-pointer text-xs font-normal">
+                                <Label
+                                    htmlFor="sosial-budaya"
+                                    className="cursor-pointer text-xs font-normal"
+                                >
                                     Ada Nilai Keyakinan / Kebudayaan Khusus
                                 </Label>
                             </div>
@@ -288,11 +273,14 @@ export function AsesmenPsikologisSection({
                             {psikososial.nilaiKebudayaanKhusus && (
                                 <Input
                                     aria-label="Keterangan nilai keyakinan atau kebudayaan khusus"
-                                    value={psikososial.nilaiKebudayaanKhususKeterangan}
+                                    value={
+                                        psikososial.nilaiKebudayaanKhususKeterangan
+                                    }
                                     onChange={(e) =>
-                                        setPsikososial((prev) => ({
+                                        onChange((prev) => ({
                                             ...prev,
-                                            nilaiKebudayaanKhususKeterangan: e.target.value,
+                                            nilaiKebudayaanKhususKeterangan:
+                                                e.target.value,
                                         }))
                                     }
                                     placeholder="Sebutkan nilai keyakinan / kebudayaan khusus"
@@ -303,16 +291,27 @@ export function AsesmenPsikologisSection({
                     </div>
 
                     <div className="space-y-1.5">
-                        <span className="block text-xs font-medium">Status ekonomi</span>
+                        <span className="block text-xs font-medium">
+                            Status ekonomi
+                        </span>
                         <div className="flex flex-wrap items-center gap-4">
                             {EKONOMI_OPTIONS.map((ekonomi) => (
-                                <div key={ekonomi} className="flex items-center gap-2">
+                                <div
+                                    key={ekonomi}
+                                    className="flex items-center gap-2"
+                                >
                                     <Checkbox
                                         id={`ekonomi-${ekonomi.toLowerCase()}`}
-                                        checked={psikososial.statusEkonomi === ekonomi}
+                                        checked={
+                                            psikososial.statusEkonomi ===
+                                            ekonomi
+                                        }
                                         onCheckedChange={(checked) =>
                                             checked === true &&
-                                            setPsikososial((prev) => ({ ...prev, statusEkonomi: ekonomi }))
+                                            onChange((prev) => ({
+                                                ...prev,
+                                                statusEkonomi: ekonomi,
+                                            }))
                                         }
                                         className="cursor-pointer"
                                     />
@@ -334,11 +333,18 @@ export function AsesmenPsikologisSection({
                                     id="jiwa-diri"
                                     checked={psikososial.riwayatGangguanJiwa}
                                     onCheckedChange={(checked) =>
-                                        setPsikososial((prev) => ({ ...prev, riwayatGangguanJiwa: checked === true }))
+                                        onChange((prev) => ({
+                                            ...prev,
+                                            riwayatGangguanJiwa:
+                                                checked === true,
+                                        }))
                                     }
                                     className="cursor-pointer"
                                 />
-                                <Label htmlFor="jiwa-diri" className="cursor-pointer text-xs font-normal">
+                                <Label
+                                    htmlFor="jiwa-diri"
+                                    className="cursor-pointer text-xs font-normal"
+                                >
                                     Riwayat Gangguan Jiwa
                                 </Label>
                             </div>
@@ -346,11 +352,14 @@ export function AsesmenPsikologisSection({
                             {psikososial.riwayatGangguanJiwa && (
                                 <Input
                                     aria-label="Keterangan riwayat gangguan jiwa"
-                                    value={psikososial.riwayatGangguanJiwaKeterangan}
+                                    value={
+                                        psikososial.riwayatGangguanJiwaKeterangan
+                                    }
                                     onChange={(e) =>
-                                        setPsikososial((prev) => ({
+                                        onChange((prev) => ({
                                             ...prev,
-                                            riwayatGangguanJiwaKeterangan: e.target.value,
+                                            riwayatGangguanJiwaKeterangan:
+                                                e.target.value,
                                         }))
                                     }
                                     placeholder="Keterangan riwayat gangguan jiwa"
@@ -362,16 +371,22 @@ export function AsesmenPsikologisSection({
                         <div className="flex items-center gap-2">
                             <Checkbox
                                 id="jiwa-keluarga"
-                                checked={psikososial.riwayatKeluargaGangguanJiwa}
+                                checked={
+                                    psikososial.riwayatKeluargaGangguanJiwa
+                                }
                                 onCheckedChange={(checked) =>
-                                    setPsikososial((prev) => ({
+                                    onChange((prev) => ({
                                         ...prev,
-                                        riwayatKeluargaGangguanJiwa: checked === true,
+                                        riwayatKeluargaGangguanJiwa:
+                                            checked === true,
                                     }))
                                 }
                                 className="cursor-pointer"
                             />
-                            <Label htmlFor="jiwa-keluarga" className="cursor-pointer text-xs font-normal">
+                            <Label
+                                htmlFor="jiwa-keluarga"
+                                className="cursor-pointer text-xs font-normal"
+                            >
                                 Riwayat Keluarga Gangguan Jiwa
                             </Label>
                         </div>
@@ -380,22 +395,31 @@ export function AsesmenPsikologisSection({
                     <Separator />
 
                     <div className="space-y-2">
-                        <span className="block text-xs font-medium text-foreground">Riwayat pengobatan</span>
+                        <span className="block text-xs font-medium text-foreground">
+                            Riwayat pengobatan
+                        </span>
                         <div className="flex flex-wrap items-center gap-2">
                             <Checkbox
                                 id="riwayat-pengobatan"
                                 checked={riwayatPengobatan}
-                                onCheckedChange={(checked) => setRiwayatPengobatan(checked === true)}
+                                onCheckedChange={(checked) =>
+                                    onRiwayatPengobatanChange(checked === true)
+                                }
                                 className="cursor-pointer"
                             />
-                            <Label htmlFor="riwayat-pengobatan" className="cursor-pointer text-xs font-normal">
+                            <Label
+                                htmlFor="riwayat-pengobatan"
+                                className="cursor-pointer text-xs font-normal"
+                            >
                                 Pasien sedang menjalani pengobatan
                             </Label>
                             {riwayatPengobatan && (
                                 <Input
                                     aria-label="Obat yang dipakai"
                                     value={obatDipakai}
-                                    onChange={(e) => setObatDipakai(e.target.value)}
+                                    onChange={(e) =>
+                                        onObatDipakaiChange(e.target.value)
+                                    }
                                     placeholder="Sebutkan obat yang dipakai"
                                     className="h-8 min-w-44 flex-1 text-xs"
                                 />
@@ -405,5 +429,5 @@ export function AsesmenPsikologisSection({
                 </div>
             </CardContent>
         </Card>
-    )
+    );
 }

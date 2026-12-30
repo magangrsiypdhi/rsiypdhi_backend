@@ -70,17 +70,11 @@ function YaTidakTabs({ defaultValue = 'Tidak' }: { defaultValue?: 'Ya' | 'Tidak'
 
 export function PengkajianNutrisiResikoJatuhHdModal() {
     return (
-        <DialogContent className="flex h-[94dvh] max-h-[94dvh] flex-col gap-2 overflow-hidden p-3 text-xs sm:max-w-6xl">
-            <DialogHeader className="flex shrink-0 flex-row items-center justify-between gap-2 space-y-0 pr-7">
-                <DialogTitle className="text-sm font-semibold">
+        <DialogContent className="sm:max-w-6xl">
+            <DialogHeader>
+                <DialogTitle>
                     Asesmen HD · Pengkajian Nutrisi &amp; Risiko Jatuh
                 </DialogTitle>
-                <Badge
-                    variant="outline"
-                    className="shrink-0 rounded-md border-primary/25 bg-primary/10 px-2 py-0 text-[11px] font-medium text-primary"
-                >
-                    Hemodialisis
-                </Badge>
             </DialogHeader>
 
             {/* MAIN 2-COLUMN GRID */}
@@ -338,18 +332,15 @@ export function PengkajianNutrisiResikoJatuhHdModal() {
                 </section>
             </div>
 
-            <DialogFooter className="shrink-0">
-                <DialogClose>
-                    <Button type="button" variant="outline" size="xs" className="h-7 px-3 text-xs font-medium">
-                        Tutup
-                    </Button>
-                </DialogClose>
-                <Button
-                    type="button"
-                    size="xs"
-                    className="h-7 gap-1.5 bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90"
-                >
-                    <Save className="size-3.5" />
+            <DialogFooter>
+                <DialogClose
+                    render={
+                        <Button type="button" variant="outline">
+                            Tutup
+                        </Button>
+                    }
+                />
+                <Button type="button">
                     Simpan Pengkajian HD
                 </Button>
             </DialogFooter>
