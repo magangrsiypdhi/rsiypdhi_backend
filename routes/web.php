@@ -4,6 +4,7 @@ use App\Http\Controllers\Inertia\InertiaAsesmenAwalController;
 use App\Http\Controllers\Inertia\InertiaAuthController;
 use App\Http\Controllers\Inertia\InertiaEntryPemeriksaanController;
 use App\Http\Controllers\Inertia\InertiaPasienController;
+use App\Http\Middleware\EnsureMedisDateIsToday;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -37,26 +38,35 @@ Route::middleware(['auth', 'ensureWebUserMiddleware'])->group(function () {
                     });
 
                     Route::get('/rekam_medis', [InertiaPasienController::class, 'rekamMedis']);
-                    Route::get('/assesment_awal', [InertiaPasienController::class, 'assesmentAwal']);
-                    Route::post('/asesmen_awal/keperawatan', [InertiaAsesmenAwalController::class, 'saveAll']);
-                    Route::post('/asesmen_awal/keperawatan/resiko_tinggi', [InertiaAsesmenAwalController::class, 'saveResikoTinggi']);
-                    Route::post('/asesmen_awal/keperawatan/tindakan_mandiri', [InertiaAsesmenAwalController::class, 'saveTindakanMandiri']);
-                    Route::post('/asesmen_awal/keperawatan/obat', [InertiaAsesmenAwalController::class, 'addRekonsiliasiObat']);
-                    Route::post('/asesmen_awal/keperawatan/obat/delete', [InertiaAsesmenAwalController::class, 'deleteRekonsiliasiObat']);
-                    Route::post('/asesmen_awal/keperawatan/diagnosa', [InertiaAsesmenAwalController::class, 'storeDiagnosa']);
-                    Route::post('/asesmen_awal/keperawatan/diagnosa/delete', [InertiaAsesmenAwalController::class, 'deleteDiagnosa']);
-                    Route::post('/asesmen_awal/pengkajian_keperawatan', [InertiaAsesmenAwalController::class, 'storePengkajianKeperawatan']);
+                    Route::get('/assesment_awal', [InertiaPasienController::class, 'assesmentAwal'])
+                        ->middleware(EnsureMedisDateIsToday::class);
+                    Route::prefix('/asesmen_awal')
+                        ->middleware(EnsureMedisDateIsToday::class)
+                        ->group(function () {
+                            Route::post('/keperawatan', [InertiaAsesmenAwalController::class, 'saveAll']);
+                            Route::post('/keperawatan/resiko_tinggi', [InertiaAsesmenAwalController::class, 'saveResikoTinggi']);
+                            Route::post('/keperawatan/tindakan_mandiri', [InertiaAsesmenAwalController::class, 'saveTindakanMandiri']);
+                            Route::post('/keperawatan/obat', [InertiaAsesmenAwalController::class, 'addRekonsiliasiObat']);
+                            Route::post('/keperawatan/obat/delete', [InertiaAsesmenAwalController::class, 'deleteRekonsiliasiObat']);
+                            Route::post('/keperawatan/diagnosa', [InertiaAsesmenAwalController::class, 'storeDiagnosa']);
+                            Route::post('/keperawatan/diagnosa/delete', [InertiaAsesmenAwalController::class, 'deleteDiagnosa']);
+                            Route::post('/pengkajian_keperawatan', [InertiaAsesmenAwalController::class, 'storePengkajianKeperawatan']);
+                        });
 
-                    Route::get('/entry_pemeriksaan', [InertiaPasienController::class, 'entryPemeriksaan']);
-                    Route::post('/entry_pemeriksaan/anamnesa', [InertiaEntryPemeriksaanController::class, 'saveAnamnesa']);
-                    Route::post('/entry_pemeriksaan/vital_sign', [InertiaEntryPemeriksaanController::class, 'saveVitalSign']);
-                    Route::post('/entry_pemeriksaan/permasalahan_medis', [InertiaEntryPemeriksaanController::class, 'saveMasalahMedis']);
-                    Route::post('/entry_pemeriksaan/permasalahan_medis/delete', [InertiaEntryPemeriksaanController::class, 'deleteMasalahMedis']);
-                    Route::post('/entry_pemeriksaan/diagnosa', [InertiaEntryPemeriksaanController::class, 'saveDiagnosa']);
-                    Route::post('/entry_pemeriksaan/diagnosa/kasus', [InertiaEntryPemeriksaanController::class, 'updateStatusKasus']);
-                    Route::post('/entry_pemeriksaan/diagnosa/delete', [InertiaEntryPemeriksaanController::class, 'deleteDiagnosa']);
-                    Route::post('/entry_pemeriksaan/prosedur', [InertiaEntryPemeriksaanController::class, 'saveProsedur']);
-                    Route::post('/entry_pemeriksaan/prosedur/delete', [InertiaEntryPemeriksaanController::class, 'deleteProsedur']);
+                    Route::prefix('/entry_pemeriksaan')
+                        ->middleware(EnsureMedisDateIsToday::class)
+                        ->group(function () {
+                            Route::get('/', [InertiaPasienController::class, 'entryPemeriksaan']);
+                            Route::post('/anamnesa', [InertiaEntryPemeriksaanController::class, 'saveAnamnesa']);
+                            Route::post('/vital_sign', [InertiaEntryPemeriksaanController::class, 'saveVitalSign']);
+                            Route::post('/permasalahan_medis', [InertiaEntryPemeriksaanController::class, 'saveMasalahMedis']);
+                            Route::post('/permasalahan_medis/delete', [InertiaEntryPemeriksaanController::class, 'deleteMasalahMedis']);
+                            Route::post('/diagnosa', [InertiaEntryPemeriksaanController::class, 'saveDiagnosa']);
+                            Route::post('/diagnosa/kasus', [InertiaEntryPemeriksaanController::class, 'updateStatusKasus']);
+                            Route::post('/diagnosa/delete', [InertiaEntryPemeriksaanController::class, 'deleteDiagnosa']);
+                            Route::post('/prosedur', [InertiaEntryPemeriksaanController::class, 'saveProsedur']);
+                            Route::post('/prosedur/delete', [InertiaEntryPemeriksaanController::class, 'deleteProsedur']);
+                        });
                     Route::get('/surat', [InertiaPasienController::class, 'surat']);
                 });
             });

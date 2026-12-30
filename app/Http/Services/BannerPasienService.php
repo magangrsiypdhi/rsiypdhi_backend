@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\DB;
 
 class BannerPasienService
 {
+    private const LOCAL_TIMEZONE = 'Asia/Jakarta';
+
     public function getBannerData(string $pasienId, string $medisId = ''): ?array
     {
         $cleanId = trim($pasienId);
@@ -43,6 +45,28 @@ class BannerPasienService
 
             return $this->formatPayload($pasien, $medis);
         });
+    }
+
+    public function isMedisDateToday(string $pasienId, string $medisId): bool
+    {
+        $cleanPasienId = trim($pasienId);
+        $cleanMedisId = trim($medisId);
+
+        if ($cleanPasienId === '' || $cleanMedisId === '') {
+            return false;
+        }
+
+        $datetimeMedis = DB::table('rs.RS_PASIEN_MEDIS')
+            ->where('PASIEN_ID', $cleanPasienId)
+            ->where('MEDIS_ID', $cleanMedisId)
+            ->value('DATETIME_MEDIS');
+
+        if ($datetimeMedis === null) {
+            return false;
+        }
+
+        return Carbon::parse($datetimeMedis, self::LOCAL_TIMEZONE)->toDateString()
+            === Carbon::now(self::LOCAL_TIMEZONE)->toDateString();
     }
 
     private function findPasien(string $cleanId, array $columns): ?object
@@ -95,6 +119,7 @@ class BannerPasienService
                 '=',
                 'm.DR_ID'
             )
+            ->where('m.PASIEN_ID', $pasienId)
             ->select([
                 'm.MEDIS_ID as medis_id',
                 'm.POLI_ID as poli_id',
@@ -110,7 +135,6 @@ class BannerPasienService
         }
 
         return $medisQuery
-            ->where('m.PASIEN_ID', $pasienId)
             ->orderByDesc('m.DATETIME_MEDIS')
             ->orderByDesc('m.MEDIS_ID')
             ->first();
