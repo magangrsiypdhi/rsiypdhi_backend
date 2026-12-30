@@ -13,7 +13,7 @@ function RekamMedisLayout({ children }: { children: ReactNode }) {
     }, []);
 
     return (
-        <div className="grid h-full min-h-0 grid-cols-[250px_minmax(0,1fr)] gap-x-3">
+        <div className="grid h-full min-h-0 grid-cols-[260px_minmax(0,1fr)] gap-x-3">
             <RekamMedisLeftside
                 searchParams={searchParams}
                 setSearchParams={setSearchParams}

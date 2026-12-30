@@ -103,16 +103,16 @@ export default function PenunjangHistori() {
     return (
         <div className="space-y-3 p-px text-xs">
             {/* CARD 1: PERMINTAAN PEMERIKSAAN PENUNJANG - 1 LAPISAN */}
-            <Card className="gap-3 p-3 shadow-none">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                    <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Card size="sm">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+                    <CardTitle className="flex items-center gap-2">
                         <FlaskConical className="size-4 shrink-0 text-primary" />
                         <span>Permintaan Pemeriksaan Penunjang</span>
                     </CardTitle>
                     <CardAction>
                         <Badge
                             variant="outline"
-                            className="font-mono text-[11px] text-primary"
+                            className="font-mono text-2xs text-primary"
                         >
                             Penunjang
                         </Badge>
@@ -121,7 +121,7 @@ export default function PenunjangHistori() {
 
                 <Separator />
 
-                <CardContent className="p-0">
+                <CardContent>
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                         {PENUNJANG_ORDERS.map(
                             ({ title, description, icon: Icon }) => (
@@ -136,7 +136,7 @@ export default function PenunjangHistori() {
                                         <div className="text-xs font-semibold text-foreground">
                                             {title}
                                         </div>
-                                        <div className="text-[11px] font-normal text-muted-foreground">
+                                        <div className="text-2xs font-normal text-muted-foreground">
                                             {description}
                                         </div>
                                     </div>
@@ -148,9 +148,9 @@ export default function PenunjangHistori() {
             </Card>
 
             {/* CARD 2: KONSULTASI INTERNAL, JADWAL & CETAK SURAT - 1 LAPISAN */}
-            <Card className="gap-3 p-3 shadow-none">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                    <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Card size="sm">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+                    <CardTitle className="flex items-center gap-2">
                         <Send className="size-4 shrink-0 text-primary" />
                         <span>
                             Konsultasi Internal, Jadwal &amp; Cetak Surat
@@ -159,7 +159,7 @@ export default function PenunjangHistori() {
                     <CardAction>
                         <Badge
                             variant="outline"
-                            className="font-mono text-[11px] text-primary"
+                            className="font-mono text-2xs text-primary"
                         >
                             Administrasi
                         </Badge>
@@ -168,7 +168,7 @@ export default function PenunjangHistori() {
 
                 <Separator />
 
-                <CardContent className="p-0">
+                <CardContent>
                     <div className="flex flex-wrap gap-2">
                         {KONSUL_SURAT_ACTIONS.map(
                             ({ label, icon: Icon, iconClass }) => (
@@ -201,9 +201,9 @@ export default function PenunjangHistori() {
             </Card>
 
             {/* CARD 3: RIWAYAT KUNJUNGAN PASIEN - 1 LAPISAN */}
-            <Card className="gap-3 p-3 shadow-none">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                    <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Card size="sm">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+                    <CardTitle className="flex items-center gap-2">
                         <History className="size-4 shrink-0 text-primary" />
                         <span>Riwayat Kunjungan Pasien</span>
                     </CardTitle>
@@ -222,7 +222,7 @@ export default function PenunjangHistori() {
 
                 <Separator />
 
-                <CardContent className="p-0">
+                <CardContent>
                     <div className="overflow-hidden rounded-md border">
                         <Table>
                             <TableHeader className="bg-muted/40">
@@ -259,7 +259,7 @@ export default function PenunjangHistori() {
                                                     type="button"
                                                     variant="ghost"
                                                     size="xs"
-                                                    className="h-6 px-2 text-[11px] font-medium text-primary"
+                                                    className="h-6 px-2 text-2xs font-medium text-primary"
                                                 >
                                                     Lihat Resep
                                                 </Button>

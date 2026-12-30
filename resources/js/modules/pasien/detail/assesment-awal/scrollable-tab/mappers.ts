@@ -23,12 +23,14 @@ import type {
 /*                               INITIAL STATES                               */
 /* -------------------------------------------------------------------------- */
 
+export const SEARCH_DEBOUNCE_MS = 300;
+
 export const INITIAL_PENGKAJIAN: PengkajianKeperawatanState = {
     keluhanUtama: "",
     riwayatSekarang: "",
-    rpdList: [],
-    rpkList: [],
-    alergiList: [],
+    riwayatDahulu: [],
+    riwayatKeluarga: [],
+    alergi: [],
     informasiLain: "",
     metodeAnamnesa: "Auto Anamnesa",
     sumberAnamnesa: "",
@@ -227,7 +229,7 @@ export function buildInitialAsesmenForm(
 /*                              DOMAIN HELPERS                                */
 /* -------------------------------------------------------------------------- */
 
-export function cekUmurPasienEnums(umurParam: string | null): Umur {
+export function getUmurCategory(umurParam: string | null): Umur {
     if (!umurParam) return "dewasa";
     const parsed = Number(umurParam);
     return !Number.isNaN(parsed) && parsed <= 17 ? "anak" : "dewasa";
@@ -255,7 +257,7 @@ export function parseAlergiText(raw?: string | null): AlergiItem[] {
         .map((part, idx) => {
             const [firstPart = "", reaksi = "", ...rest] = part
                 .split(" - ")
-                .map((s) => s.trim());
+                .map((segment) => segment.trim());
 
             const jenisMatch = firstPart.match(
                 /^(Obat|Makanan|Lainnya)\s*:\s*(.*)$/i,
@@ -276,8 +278,8 @@ export function parseAlergiText(raw?: string | null): AlergiItem[] {
         });
 }
 
-export function buildAlergiText(list: AlergiItem[]): string {
-    return list
+export function buildAlergiText(items: AlergiItem[]): string {
+    return items
         .map((item) =>
             [
                 item.jenisAlergi
@@ -304,7 +306,7 @@ const TEKS_RISIKO_TINGGI = [
     "Dan memasangkan tanda resiko jatuh (kalung kuning) serta menjelaskan bahwa kalung tersebut harus selalu dipakai hingga selesai administrasi rawat jalan",
 ].join("\n");
 
-export function getHumptyDumptyEducation(isHighRisk: boolean): string {
+export function getHumptyDumptyLangkah(isHighRisk: boolean): string {
     const supervision =
         "Memberikan edukasi kepada keluarga untuk selalu mendampingi pasien dan membantu mobilisasi.";
     const safeTransport =
@@ -339,7 +341,7 @@ export function buildAutoLangkahPencegahan(
     return "";
 }
 
-export function getSkriningGiziScore(
+export function calcSkriningGiziScore(
     skriningGizi: SkriningGiziState,
     isDewasa: boolean,
 ): number {
@@ -412,7 +414,7 @@ export function getNutritionAssessment(
     };
 }
 
-export function getCalculatedNyeriScore(state: NyeriEdukasiState): {
+export function calcNyeriScore(state: NyeriEdukasiState): {
     score: number;
     statusText: string;
 } {
@@ -433,7 +435,7 @@ export function getCalculatedNyeriScore(state: NyeriEdukasiState): {
 
     if (state.metodeSkala === "Wong-Baker") {
         const option = wongBakerOptions.find(
-            (o) => o.score === state.wongBakerScore,
+            (item) => item.score === state.wongBakerScore,
         );
         const label = option ? option.label.split(" - ")[1] : "Tidak Sakit";
         return { score: state.wongBakerScore, statusText: label };
@@ -483,33 +485,33 @@ const EKONOMI_OPTIONS: readonly PsikososialState["statusEkonomi"][] = [
 ];
 
 export function mapPengkajianFromApi(
-    data: PengkajianKeperawatanResponse,
+    response: PengkajianKeperawatanResponse,
     prev: PengkajianKeperawatanState,
 ): PengkajianKeperawatanState {
     return {
         ...prev,
-        keluhanUtama: data.keluhan_utama ?? "",
-        riwayatSekarang: data.rps ?? "",
-        rpdList: data.rpd_list ?? [],
-        rpkList: data.rpk_list ?? [],
-        alergiList: parseAlergiText(data.alergi),
-        informasiLain: data.informasi_lain ?? "",
-        metodeAnamnesa: data.metode_anamnesa ?? prev.metodeAnamnesa,
-        sumberAnamnesa: data.sumber_anamnesa ?? "",
-        alatBantu: data.alat_bantu ?? prev.alatBantu,
-        cacatAdl: data.cacat_adl ?? prev.cacatAdl,
-        cacatAdlKeterangan: data.cacat_adl_keterangan ?? "",
+        keluhanUtama: response.keluhan_utama ?? "",
+        riwayatSekarang: response.rps ?? "",
+        riwayatDahulu: response.rpd_list ?? [],
+        riwayatKeluarga: response.rpk_list ?? [],
+        alergi: parseAlergiText(response.alergi),
+        informasiLain: response.informasi_lain ?? "",
+        metodeAnamnesa: response.metode_anamnesa ?? prev.metodeAnamnesa,
+        sumberAnamnesa: response.sumber_anamnesa ?? "",
+        alatBantu: response.alat_bantu ?? prev.alatBantu,
+        cacatAdl: response.cacat_adl ?? prev.cacatAdl,
+        cacatAdlKeterangan: response.cacat_adl_keterangan ?? "",
     };
 }
 
 export function mapRisikoJatuhFromApi(
-    data: RisikoJatuhGiziResponse,
+    response: RisikoJatuhGiziResponse,
     prev: RisikoJatuhState,
 ): RisikoJatuhState {
-    const rj = data.risiko_jatuh;
-    if (!rj) return prev;
+    const risikoJatuhApi = response.risiko_jatuh;
+    if (!risikoJatuhApi) return prev;
 
-    const rawScore = String(rj.humpty_dumpty_score ?? "").trim();
+    const rawScore = String(risikoJatuhApi.humpty_dumpty_score ?? "").trim();
     const mappedHdScore: RisikoJatuhState["humptyDumptyScore"] =
         rawScore === "1" || rawScore === ">=12"
             ? ">=12"
@@ -519,19 +521,19 @@ export function mapRisikoJatuhFromApi(
 
     return {
         ...prev,
-        pegangPenopang: Boolean(rj.pegang_penopang),
-        berjalanTidakSeimbang: Boolean(rj.berjalan_tidak_seimbang),
+        pegangPenopang: Boolean(risikoJatuhApi.pegang_penopang),
+        berjalanTidakSeimbang: Boolean(risikoJatuhApi.berjalan_tidak_seimbang),
         humptyDumptyScore: mappedHdScore,
-        langkahPencegahan: prev.langkahPencegahan || rj.hasil || "",
+        langkahPencegahan: prev.langkahPencegahan || risikoJatuhApi.hasil || "",
     };
 }
 
 export function mapSkriningGiziFromApi(
-    data: RisikoJatuhGiziResponse,
+    response: RisikoJatuhGiziResponse,
     prev: SkriningGiziState,
     resikoTinggiOverride?: boolean,
 ): SkriningGiziState {
-    const gizi = data.skrining_gizi;
+    const gizi = response.skrining_gizi;
     if (!gizi) return prev;
 
     return {
@@ -557,12 +559,12 @@ export function mapSkriningGiziFromApi(
 }
 
 export function mapNyeriEdukasiFromApi(
-    data: RisikoJatuhGiziResponse,
+    response: RisikoJatuhGiziResponse,
     prev: NyeriEdukasiState,
 ): NyeriEdukasiState {
     let next = { ...prev };
 
-    const nyeri = data.nyeri;
+    const nyeri = response.nyeri;
     if (nyeri) {
         const nyeriLower = (nyeri.nyeri ?? "").trim().toLowerCase();
         const isAdaNyeri = ["ya", "ada", "ada nyeri"].includes(nyeriLower);
@@ -594,7 +596,7 @@ export function mapNyeriEdukasiFromApi(
         };
     }
 
-    const edukasi = data.kebutuhan_edukasi;
+    const edukasi = response.kebutuhan_edukasi;
     if (edukasi) {
         const edukasiLower = (edukasi.ada ?? "").trim().toLowerCase();
         const isAdaEdukasi = ["ada", "ada kebutuhan"].includes(edukasiLower);
@@ -611,22 +613,22 @@ export function mapNyeriEdukasiFromApi(
 }
 
 export function mapPsikososialFromApi(
-    apiData: PsikososialResponse,
+    response: PsikososialResponse,
     prev: PsikososialState,
 ): PsikososialState {
-    const emosiLower = (apiData.ass_psikologis ?? "").trim().toLowerCase();
-    const tempatLower = (apiData.tempat_tinggal ?? "").trim().toLowerCase();
-    const ekonomiLower = (apiData.status_ekonomi ?? "").trim().toLowerCase();
+    const emosiLower = (response.ass_psikologis ?? "").trim().toLowerCase();
+    const tempatLower = (response.tempat_tinggal ?? "").trim().toLowerCase();
+    const ekonomiLower = (response.status_ekonomi ?? "").trim().toLowerCase();
 
     return {
         ...prev,
         emosi:
             EMOSI_OPTIONS.find((item) => item.toLowerCase() === emosiLower) ??
             "Tenang",
-        masalahPerilaku: Boolean(apiData.masalah_perilaku),
-        masalahPerilakuKeterangan: apiData.masalah_perilaku_keterangan ?? "",
+        masalahPerilaku: Boolean(response.masalah_perilaku),
+        masalahPerilakuKeterangan: response.masalah_perilaku_keterangan ?? "",
         hubunganKeluargaBaik:
-            (apiData.hub_dengan_keluarga ?? "baik").trim().toLowerCase() !==
+            (response.hub_dengan_keluarga ?? "baik").trim().toLowerCase() !==
             "tidak baik",
         tempatTinggal:
             tempatLower === "sendiri" ||
@@ -635,35 +637,37 @@ export function mapPsikososialFromApi(
                 : tempatLower.startsWith("lainnya")
                   ? "Lainnya"
                   : "Keluarga",
-        tempatTinggalKeterangan: apiData.tempat_tinggal_keterangan ?? "",
+        tempatTinggalKeterangan: response.tempat_tinggal_keterangan ?? "",
         bimbinganSpiritual:
-            apiData.bimbingan_spiritual ?? prev.bimbinganSpiritual,
-        bimbinganIbadah: apiData.bimbingan_ibadah ?? prev.bimbinganIbadah,
-        nilaiKebudayaanKhusus: Boolean(apiData.nilai_keyakinan),
+            response.bimbingan_spiritual ?? prev.bimbinganSpiritual,
+        bimbinganIbadah: response.bimbingan_ibadah ?? prev.bimbinganIbadah,
+        nilaiKebudayaanKhusus: Boolean(response.nilai_keyakinan),
         nilaiKebudayaanKhususKeterangan:
-            apiData.nilai_keyakinan_keterangan ?? "",
+            response.nilai_keyakinan_keterangan ?? "",
         statusEkonomi:
             EKONOMI_OPTIONS.find(
                 (item) => item.toLowerCase() === ekonomiLower,
             ) ?? "Baik",
-        riwayatGangguanJiwa: Boolean(apiData.gangguan_jiwa),
+        riwayatGangguanJiwa: Boolean(response.gangguan_jiwa),
         riwayatGangguanJiwaKeterangan:
-            apiData.riwayat_gangguan_jiwa_keterangan ??
-            apiData.gangguan_jiwa_keterangan ??
+            response.riwayat_gangguan_jiwa_keterangan ??
+            response.gangguan_jiwa_keterangan ??
             "",
-        riwayatKeluargaGangguanJiwa: Boolean(apiData.keluarga_gangguan_jiwa),
+        riwayatKeluargaGangguanJiwa: Boolean(response.keluarga_gangguan_jiwa),
     };
 }
 
 export function mapSpiritualFromApi(
-    apiData: SpiritualResponse,
+    response: SpiritualResponse,
     prev: SpiritualState,
 ): SpiritualState {
-    const posisiLower = String(apiData.posisi_sholat ?? "")
+    const posisiLower = String(response.posisi_sholat ?? "")
         .trim()
         .toLowerCase();
-    const diagLower = (apiData.diagnosa_spiritual ?? "").trim().toLowerCase();
-    const tambahanLower = (apiData.tambahan_spiritual ?? []).map((item) =>
+    const diagnosisLower = (response.diagnosa_spiritual ?? "")
+        .trim()
+        .toLowerCase();
+    const tambahanLower = (response.tambahan_spiritual ?? []).map((item) =>
         item.trim().toLowerCase(),
     );
     const hasTambahan = (label: string) =>
@@ -671,9 +675,9 @@ export function mapSpiritualFromApi(
 
     return {
         ...prev,
-        baligh: apiData.baligh ?? prev.baligh,
-        halanganIbadah: Boolean(apiData.halangan_ibadah),
-        thoharohBerwudhu: apiData.thoharoh_berwudhu ?? prev.thoharohBerwudhu,
+        baligh: response.baligh ?? prev.baligh,
+        halanganIbadah: Boolean(response.halangan_ibadah),
+        thoharohBerwudhu: response.thoharoh_berwudhu ?? prev.thoharohBerwudhu,
         posisiSholat:
             posisiLower === "berdiri"
                 ? "Berdiri"
@@ -681,12 +685,13 @@ export function mapSpiritualFromApi(
                   ? "Duduk"
                   : "Berbaring",
         diagnosisSpiritual:
-            diagLower === "bimbingan" || diagLower === "perlu bimbingan"
+            diagnosisLower === "bimbingan" ||
+            diagnosisLower === "perlu bimbingan"
                 ? "Perlu Bimbingan"
-                : diagLower === "lainnya"
+                : diagnosisLower === "lainnya"
                   ? "Lainnya"
                   : "Bisa Melakukan Ibadah Standar",
-        diagnosisSpiritualLainnya: apiData.diagnosa_spiritual_lainnya ?? "",
+        diagnosisSpiritualLainnya: response.diagnosa_spiritual_lainnya ?? "",
         kondisiEmosionalBerat: hasTambahan(
             "Kondisi Emosional dan Psikis berat",
         ),
@@ -699,13 +704,13 @@ export function mapSpiritualFromApi(
 }
 
 export function mapLanjutanTindakanFromApi(
-    apiData: AsesmenLanjutanResponse,
+    response: AsesmenLanjutanResponse,
     prev: RisikoJatuhState,
 ): RisikoJatuhState {
-    if (apiData.tindakan_resiko_jatuh === undefined) return prev;
+    if (response.tindakan_resiko_jatuh === undefined) return prev;
     return {
         ...prev,
-        langkahPencegahan: apiData.tindakan_resiko_jatuh ?? "",
+        langkahPencegahan: response.tindakan_resiko_jatuh ?? "",
     };
 }
 
@@ -732,7 +737,7 @@ export function buildSaveAsesmenPayload({
     risikoCached,
 }: BuildSaveAsesmenPayloadParams) {
     const isGiziDewasa = umur === "dewasa";
-    const skorGizi = getSkriningGiziScore(form.skriningGizi, isGiziDewasa);
+    const skorGizi = calcSkriningGiziScore(form.skriningGizi, isGiziDewasa);
     const hasilSkriningGizi = getNutritionAssessment(isGiziDewasa, skorGizi);
 
     return {
@@ -743,10 +748,10 @@ export function buildSaveAsesmenPayload({
         pengkajian_keperawatan: {
             keluhan_utama: form.pengkajian.keluhanUtama,
             riwayat_sekarang: form.pengkajian.riwayatSekarang,
-            rpd_list: form.pengkajian.rpdList,
-            rpk_list: form.pengkajian.rpkList,
+            rpd_list: form.pengkajian.riwayatDahulu,
+            rpk_list: form.pengkajian.riwayatKeluarga,
             informasi_lain: form.pengkajian.informasiLain,
-            alergi: buildAlergiText(form.pengkajian.alergiList),
+            alergi: buildAlergiText(form.pengkajian.alergi),
             metode_anamnesa: form.pengkajian.metodeAnamnesa,
             sumber_anamnesa: form.pengkajian.sumberAnamnesa,
             alat_bantu: form.pengkajian.alatBantu,

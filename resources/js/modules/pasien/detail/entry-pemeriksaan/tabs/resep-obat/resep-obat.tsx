@@ -67,9 +67,9 @@ export default function ResepObat() {
     return (
         <div className="space-y-3 p-px text-xs">
             {/* CARD 1: INPUT & DAFTAR RESEP OBAT - 1 LAPISAN */}
-            <Card className="gap-3 p-3 shadow-none">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                    <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Card size="sm">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+                    <CardTitle className="flex items-center gap-2">
                         <Pill className="size-4 shrink-0 text-primary" />
                         <span>E-Resep &amp; Terapi Obat</span>
                     </CardTitle>
@@ -94,7 +94,7 @@ export default function ResepObat() {
                         </div>
                         <Badge
                             variant="outline"
-                            className="font-mono text-[11px] text-primary"
+                            className="font-mono text-2xs text-primary"
                         >
                             {state.resepList.length} Item
                         </Badge>
@@ -103,7 +103,7 @@ export default function ResepObat() {
 
                 <Separator />
 
-                <CardContent className="space-y-3 p-0">
+                <CardContent className="space-y-3">
                     {/* Toolbar Aksi Resep */}
                     <div className="flex flex-wrap items-center gap-1.5">
                         <Popover>
@@ -128,7 +128,7 @@ export default function ResepObat() {
                                     Tambah Obat Racikan
                                 </p>
                                 <div className="flex flex-col gap-1">
-                                    <Label className="text-[11px] font-medium">
+                                    <Label className="text-2xs font-medium">
                                         Nama Racikan / Pulveres
                                     </Label>
                                     <Input
@@ -138,7 +138,7 @@ export default function ResepObat() {
                                 </div>
                                 <div className="grid grid-cols-2 gap-2">
                                     <div className="flex flex-col gap-1">
-                                        <Label className="text-[11px] font-medium">
+                                        <Label className="text-2xs font-medium">
                                             Jumlah
                                         </Label>
                                         <Input
@@ -147,7 +147,7 @@ export default function ResepObat() {
                                         />
                                     </div>
                                     <div className="flex flex-col gap-1">
-                                        <Label className="text-[11px] font-medium">
+                                        <Label className="text-2xs font-medium">
                                             Aturan Pakai
                                         </Label>
                                         <Select defaultValue="3x1">
@@ -171,7 +171,7 @@ export default function ResepObat() {
                                     </div>
                                 </div>
                                 <div className="flex flex-col gap-1">
-                                    <Label className="text-[11px] font-medium">
+                                    <Label className="text-2xs font-medium">
                                         Komposisi Obat Racikan &amp; Dosis
                                     </Label>
                                     <Textarea
@@ -339,7 +339,7 @@ export default function ResepObat() {
                                                     {item.isRacikan && (
                                                         <Badge
                                                             variant="outline"
-                                                            className="font-mono text-[10px] text-primary"
+                                                            className="font-mono text-2xs text-primary"
                                                         >
                                                             Racikan
                                                         </Badge>
@@ -347,7 +347,7 @@ export default function ResepObat() {
                                                 </div>
                                                 {item.isRacikan &&
                                                     item.detailRacikan && (
-                                                        <div className="mt-0.5 text-[11px] text-primary">
+                                                        <div className="mt-0.5 text-2xs text-primary">
                                                             {item.detailRacikan}
                                                         </div>
                                                     )}
@@ -391,9 +391,9 @@ export default function ResepObat() {
             </Card>
 
             {/* CARD 2: PREVIEW LEMBAR RESEP - 1 LAPISAN */}
-            <Card className="gap-3 p-3 shadow-none">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                    <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Card size="sm">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+                    <CardTitle className="flex items-center gap-2">
                         <FileText className="size-4 shrink-0 text-primary" />
                         <span>Preview Lembar Resep</span>
                     </CardTitle>
@@ -411,12 +411,12 @@ export default function ResepObat() {
 
                 <Separator />
 
-                <CardContent className="p-0">
+                <CardContent>
                     <Textarea
                         readOnly
                         defaultValue={previewResepText || "R/ ..."}
                         rows={5}
-                        className="min-h-32 resize-y font-mono text-[11px] leading-relaxed"
+                        className="min-h-32 resize-y font-mono text-2xs leading-relaxed"
                     />
                 </CardContent>
             </Card>

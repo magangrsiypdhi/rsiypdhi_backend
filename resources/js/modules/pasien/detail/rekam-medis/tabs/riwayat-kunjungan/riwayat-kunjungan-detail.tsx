@@ -64,14 +64,14 @@ function Section({
     return (
         <Card
             className={cn(
-                "gap-2 rounded-md p-3 leading-relaxed shadow-none",
+                "gap-2 rounded-md p-3 leading-relaxed",
                 danger
                     ? "border-destructive/25 bg-background"
                     : "bg-background",
                 className,
             )}
         >
-            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
+            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
                 <CardTitle
                     className={cn("text-sm", danger && "text-destructive")}
                 >
@@ -80,14 +80,14 @@ function Section({
                 {count !== undefined && (
                     <Badge
                         variant="outline"
-                        className="font-mono text-[11px] text-primary"
+                        className="font-mono text-2xs text-primary"
                     >
                         {count}
                     </Badge>
                 )}
             </CardHeader>
             <Separator className={cn(danger && "bg-destructive/20")} />
-            <CardContent className="space-y-1.5 p-0 text-foreground">
+            <CardContent className="space-y-1.5 text-foreground">
                 {children}
             </CardContent>
         </Card>
@@ -184,7 +184,7 @@ export default function RenderRiwayatPasienDetail(
 
     if (isError || !detail) {
         return (
-            <Card className="flex flex-col items-start gap-2 rounded-md border-destructive/25 p-3 shadow-none">
+            <Card className="flex flex-col items-start gap-2 rounded-md border-destructive/25 p-3">
                 <p className="text-destructive text-sm">
                     Gagal memuat detail kunjungan.
                 </p>
@@ -264,7 +264,7 @@ export default function RenderRiwayatPasienDetail(
                     {rsPeriksa ? (
                         <>
                             {rsPeriksa.name && (
-                                <p className="font-mono text-[11px] text-muted-foreground">
+                                <p className="font-mono text-2xs text-muted-foreground">
                                     {rsPeriksa.name}
                                 </p>
                             )}
@@ -318,7 +318,7 @@ export default function RenderRiwayatPasienDetail(
                                     </p>
                                     <Badge
                                         variant="outline"
-                                        className="h-5 px-1.5 text-[10px]"
+                                        className="h-5 px-1.5 text-2xs"
                                     >
                                         {tipe}
                                     </Badge>
@@ -350,13 +350,13 @@ export default function RenderRiwayatPasienDetail(
                                         </p>
                                         <Badge
                                             variant="outline"
-                                            className="h-5 px-1.5 text-[10px]"
+                                            className="h-5 px-1.5 text-2xs"
                                         >
                                             {tipe}
                                         </Badge>
                                     </div>
                                     {(p.nmdokter || p.modidate) && (
-                                        <p className="font-mono text-[11px] text-muted-foreground">
+                                        <p className="font-mono text-2xs text-muted-foreground">
                                             {[p.nmdokter, p.modidate]
                                                 .filter(Boolean)
                                                 .join(" • ")}
@@ -383,7 +383,7 @@ export default function RenderRiwayatPasienDetail(
                                     {t.tindakan_name ?? t.tindakan ?? "-"}
                                 </p>
                                 {(t.petugas_name || t.date_time) && (
-                                    <p className="font-mono text-[11px] text-muted-foreground">
+                                    <p className="font-mono text-2xs text-muted-foreground">
                                         {[t.petugas_name, t.date_time]
                                             .filter(Boolean)
                                             .join(" • ")}

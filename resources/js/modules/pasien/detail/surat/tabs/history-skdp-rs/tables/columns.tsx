@@ -37,7 +37,7 @@ export const columns = columnHelper.columns([
     columnHelper.accessor('ket', {
         header: 'KET',
         cell: (info) => (
-            <span className="inline-flex items-center rounded-full border border-border bg-background px-3 py-0.5 text-[11px] font-medium text-foreground">
+            <span className="inline-flex items-center rounded-full border border-border bg-background px-3 py-0.5 text-2xs font-medium text-foreground">
                 {info.getValue()}
             </span>
         ),

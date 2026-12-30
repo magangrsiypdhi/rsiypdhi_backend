@@ -91,7 +91,7 @@ const ACTION_BUTTONS = [
 function Info({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
     return (
         <div>
-            <span className="text-[11px] text-muted-foreground">{label}: </span>
+            <span className="text-2xs text-muted-foreground">{label}: </span>
             <span className={cn('font-medium text-foreground', className)}>{children}</span>
         </div>
     )
@@ -102,11 +102,11 @@ function FormBuatSkdp({ onBack }: { onBack: () => void }) {
         <ScrollArea className="min-h-0 flex-1">
             <div className="flex flex-col gap-3 text-xs p-px">
                 {/* HEADER BAR */}
-                <Card className=" p-3 shadow-none">
-                    <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 p-0">
+                <Card size="sm">
+                    <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
                         <div className="space-y-0.5">
-                            <CardTitle className="text-sm font-medium text-foreground">Buat SKDP Offline</CardTitle>
-                            <CardDescription className="text-[11px]">
+                            <CardTitle>Buat SKDP Offline</CardTitle>
+                            <CardDescription className="text-2xs">
                                 Lengkapi data kontrol internal tanpa pengiriman BPJS
                             </CardDescription>
                         </div>
@@ -128,15 +128,15 @@ function FormBuatSkdp({ onBack }: { onBack: () => void }) {
                 {/* KONTEN UTAMA 2 KOLOM (1 LAPISAN CARD PER KOLOM) */}
                 <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
                     {/* Kolom Kiri: Form Kontrol & Keterangan */}
-                    <Card className="gap-3  p-3 shadow-none lg:col-span-6">
-                        <CardHeader className="flex flex-row items-center gap-1.5 space-y-0 p-0">
+                    <Card size="sm" className="lg:col-span-6">
+                        <CardHeader className="flex flex-row items-center gap-1.5 space-y-0">
                             <CalendarClock className="size-4 shrink-0 text-primary" />
-                            <CardTitle className="text-sm font-medium">Kontrol</CardTitle>
+                            <CardTitle>Kontrol</CardTitle>
                         </CardHeader>
 
                         <Separator />
 
-                        <CardContent className="space-y-2.5 p-0">
+                        <CardContent className="space-y-2.5">
                             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                                 <div className="flex flex-col gap-1">
                                     <Label htmlFor="skdp-poliklinik" className="text-xs font-medium">
@@ -258,20 +258,20 @@ function FormBuatSkdp({ onBack }: { onBack: () => void }) {
 
                     {/* Kolom Kanan: Pratinjau & Aksi */}
                     <div className="flex flex-col justify-between gap-3 lg:col-span-6">
-                        <Card className="flex-1 gap-3  p-3 shadow-none">
-                            <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 p-0">
+                        <Card size="sm" className="flex-1">
+                            <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
                                 <div className="flex items-start gap-2">
                                     <FileText className="mt-0.5 size-4 shrink-0 text-primary" />
                                     <div className="space-y-0.5">
-                                        <CardTitle className="text-sm font-medium">Pratinjau Surat SKDP</CardTitle>
-                                        <CardDescription className="text-[11px]">
+                                        <CardTitle>Pratinjau Surat SKDP</CardTitle>
+                                        <CardDescription className="text-2xs">
                                             {DEFAULT_KONTROL.poliklinik} · {formatTanggal(DEFAULT_KONTROL.tanggal)}{' '}
                                             {DEFAULT_KONTROL.jam}
                                         </CardDescription>
                                     </div>
                                 </div>
                                 <CardAction>
-                                    <Badge variant="outline" className="font-mono text-[11px] text-primary">
+                                    <Badge variant="outline" className="font-mono text-2xs text-primary">
                                         {DEFAULT_PASIEN.namaNoRm}
                                     </Badge>
                                 </CardAction>
@@ -279,7 +279,7 @@ function FormBuatSkdp({ onBack }: { onBack: () => void }) {
 
                             <Separator />
 
-                            <CardContent className="space-y-3 p-0 leading-relaxed">
+                            <CardContent className="space-y-3 leading-relaxed">
                                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                                     <Info label="Poliklinik">{DEFAULT_KONTROL.poliklinik}</Info>
                                     <Info label="Dokter">{DEFAULT_KONTROL.namaDokter}</Info>
@@ -292,7 +292,7 @@ function FormBuatSkdp({ onBack }: { onBack: () => void }) {
                                 <Separator />
 
                                 <div>
-                                    <p className="text-[11px] font-semibold text-muted-foreground">Diagnosa</p>
+                                    <p className="text-2xs font-semibold text-muted-foreground">Diagnosa</p>
                                     <p className="mt-0.5 whitespace-pre-line text-foreground">
                                         {DEFAULT_KETERANGAN.diagnosa}
                                     </p>
@@ -301,8 +301,8 @@ function FormBuatSkdp({ onBack }: { onBack: () => void }) {
                                 <Separator />
 
                                 <div>
-                                    <p className="text-[11px] font-semibold text-muted-foreground">Terapi</p>
-                                    <p className="mt-0.5 font-mono text-[11px] whitespace-pre-line text-foreground">
+                                    <p className="text-2xs font-semibold text-muted-foreground">Terapi</p>
+                                    <p className="mt-0.5 font-mono text-2xs whitespace-pre-line text-foreground">
                                         {DEFAULT_KETERANGAN.terapi}
                                     </p>
                                 </div>
@@ -310,7 +310,7 @@ function FormBuatSkdp({ onBack }: { onBack: () => void }) {
                                 <Separator />
 
                                 <div>
-                                    <p className="text-[11px] font-semibold text-muted-foreground">
+                                    <p className="text-2xs font-semibold text-muted-foreground">
                                         Alasan Masih Dirawat
                                     </p>
                                     <p className="mt-0.5 whitespace-pre-line text-foreground">

@@ -137,7 +137,7 @@ export function PerawatFilter({ filters }: PerawatFilterProps) {
                                         <span className="text-xs font-medium">
                                             {item.label}
                                         </span>
-                                        <span className="text-[10px] text-muted-foreground">
+                                        <span className="text-2xs text-muted-foreground">
                                             Poli: {item.poliName ?? "-"}
                                         </span>
                                     </div>

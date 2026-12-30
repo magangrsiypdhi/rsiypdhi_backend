@@ -242,16 +242,16 @@ function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
             }
 
             {/* CARD 1: TANDA-TANDA VITAL - 1 LAPISAN */}
-            <Card className="gap-3 p-3 shadow-none">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                    <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Card size="sm">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+                    <CardTitle className="flex items-center gap-2">
                         <Activity className="size-4 shrink-0 text-primary" />
                         <span>Tanda-Tanda Vital</span>
                     </CardTitle>
                     <CardAction>
                         <Badge
                             variant="outline"
-                            className="font-mono text-[11px] text-primary"
+                            className="font-mono text-2xs text-primary"
                         >
                             Vital Sign
                         </Badge>
@@ -260,7 +260,7 @@ function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
 
                 <Separator />
 
-                <CardContent className="p-0">
+                <CardContent>
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-4">
                         <div className="flex flex-col gap-1">
                             <Label
@@ -336,7 +336,7 @@ function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
                                 >
                                     Tekanan Darah
                                 </Label>
-                                <span className="font-mono text-[11px] text-muted-foreground">
+                                <span className="font-mono text-2xs text-muted-foreground">
                                     mmHg
                                 </span>
                             </div>
@@ -353,7 +353,7 @@ function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
                                         }
                                         className="h-8 pr-12 font-mono text-xs"
                                     />
-                                    <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[10px] text-muted-foreground">
+                                    <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-2xs text-muted-foreground">
                                         Sistolik
                                     </span>
                                 </div>
@@ -372,7 +372,7 @@ function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
                                         }
                                         className="h-8 pr-14 font-mono text-xs"
                                     />
-                                    <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[10px] text-muted-foreground">
+                                    <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-2xs text-muted-foreground">
                                         Diastolik
                                     </span>
                                 </div>
@@ -407,7 +407,7 @@ function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
                                             }
                                             className={`h-8 font-mono text-xs ${paddingRight}`}
                                         />
-                                        <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[11px] text-muted-foreground">
+                                        <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-2xs text-muted-foreground">
                                             {unit}
                                         </span>
                                     </div>
@@ -419,16 +419,16 @@ function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
             </Card>
 
             {/* CARD 2: ANTROPOMETRI & SKALA NYERI - 1 LAPISAN */}
-            <Card className="gap-3 p-3 shadow-none">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                    <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Card size="sm">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+                    <CardTitle className="flex items-center gap-2">
                         <Ruler className="size-4 shrink-0 text-primary" />
                         <span>Antropometri &amp; Skala Nyeri</span>
                     </CardTitle>
                     <CardAction>
                         <Badge
                             variant="outline"
-                            className="font-mono text-[11px] text-primary"
+                            className="font-mono text-2xs text-primary"
                         >
                             Antropometri
                         </Badge>
@@ -437,7 +437,7 @@ function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
 
                 <Separator />
 
-                <CardContent className="p-0">
+                <CardContent>
                     <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                         {antropometriFields.map(
                             ({
@@ -467,7 +467,7 @@ function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
                                             }
                                             className={`h-8 font-mono text-xs ${paddingRight}`}
                                         />
-                                        <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[11px] text-muted-foreground">
+                                        <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-2xs text-muted-foreground">
                                             {unit}
                                         </span>
                                     </div>

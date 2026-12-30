@@ -33,7 +33,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                         <Breadcrumb>
                             <BreadcrumbList>
                                 {/* DASHBOARD BREAD */}
-                                <BreadcrumbItem className="hidden md:block text-[12.5px] tracking-tighter">
+                                <BreadcrumbItem className="hidden text-xs font-medium md:block">
                                     Dashboard
                                 </BreadcrumbItem>
 
@@ -55,12 +55,12 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                                                 }
                                             >
                                                 {isLast ? (
-                                                    <BreadcrumbPage className="text-[12.5px] tracking-tighter">
+                                                    <BreadcrumbPage className="text-xs font-semibold">
                                                         {formatSegment(segment)}
                                                     </BreadcrumbPage>
                                                 ) : (
                                                     <BreadcrumbLink
-                                                        className="text-[12.5px] tracking-tighter"
+                                                        className="text-xs font-medium"
                                                         render={
                                                             <Link
                                                                 to={`/dashboard/${segments.slice(0, index + 1).join("/")}`}

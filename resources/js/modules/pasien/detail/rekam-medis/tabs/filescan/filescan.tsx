@@ -9,40 +9,40 @@ export default function FileScan() {
     return (
         <ScrollArea className="min-h-0 flex-1">
             <div className="p-px">
-                <Card className="gap-3 p-3 text-xs shadow-none">
-                    <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 p-0 pb-1">
+                <Card size="sm">
+                    <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-1">
                         <CardTitle className="flex items-center gap-2 text-sm">
                             <span>Berkas Scan Rekam Medis</span>
                         </CardTitle>
                         <CardAction className="flex items-center gap-1.5">
-                            <Badge variant="outline" className="font-mono text-[11px] text-primary">
+                            <Badge variant="outline" className="font-mono text-2xs text-primary">
                                 RM: {berkasScanData.noRm}
                             </Badge>
-                            <Badge variant="outline" className="font-mono text-[11px]">
+                            <Badge variant="outline" className="font-mono text-2xs">
                                 {berkasScanData.items.length} Berkas
                             </Badge>
                         </CardAction>
                     </CardHeader>
 
-                    <CardContent className="grid grid-cols-1 gap-3 p-0 md:grid-cols-3">
+                    <CardContent className="grid grid-cols-1 gap-3 md:grid-cols-3">
                         {berkasScanData.items.map((item) => (
                             <Card
                                 key={item.id}
-                                className="min-w-0 gap-1.5 rounded-md bg-muted/50 p-3 leading-relaxed shadow-none"
+                                className="min-w-0 gap-1.5 rounded-md bg-muted/50 p-3 leading-relaxed"
                             >
-                                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                                    <span className="font-mono text-[11px] font-medium text-primary">
+                                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+                                    <span className="font-mono text-2xs font-medium text-primary">
                                         {item.tanggal}
                                     </span>
                                 </CardHeader>
 
                                 <Separator />
 
-                                <CardContent className="space-y-1 p-0">
+                                <CardContent className="space-y-1">
                                     <CardTitle className="text-xs font-semibold text-foreground">
                                         {item.judul}
                                     </CardTitle>
-                                    <CardDescription className="text-[11px] leading-relaxed">
+                                    <CardDescription className="text-2xs leading-relaxed">
                                         {item.deskripsi}
                                     </CardDescription>
                                 </CardContent>
