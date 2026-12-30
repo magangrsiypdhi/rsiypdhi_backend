@@ -23,7 +23,6 @@ export default function LaboratoriumTab({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
-                className="min-h-64 sm:max-w-4xl"
                 data-rawat={rawat}
                 data-pasien-id={pasien_id}
                 data-trx-id={trx_id}
