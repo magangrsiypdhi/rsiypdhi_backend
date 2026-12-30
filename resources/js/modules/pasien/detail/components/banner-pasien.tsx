@@ -155,7 +155,7 @@ export const PatientBanner = memo(function PatientBanner() {
                                         ? "Klik 2 kali untuk detail alergi"
                                         : undefined
                                 }
-                                onDoubleClick={() => {
+                                onClick={() => {
                                     if (isTruncated) {
                                         setShowAllergyModal((prev) => !prev);
                                     }

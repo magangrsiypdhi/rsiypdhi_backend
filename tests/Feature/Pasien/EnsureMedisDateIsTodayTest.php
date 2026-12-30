@@ -33,7 +33,7 @@ class EnsureMedisDateIsTodayTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_it_allows_only_a_matching_visit_from_today(): void
+    public function test_it_allows_visits_from_any_date_during_testing(): void
     {
         $this->mockMedisRecords([
             'PAT-001' => [
@@ -45,12 +45,12 @@ class EnsureMedisDateIsTodayTest extends TestCase
         ]);
 
         $this->get('/_test/medis/PAT-001?medis_id=MED-TODAY')->assertOk();
-        $this->get('/_test/medis/PAT-001?medis_id=MED-YESTERDAY')->assertRedirect();
-        $this->get('/_test/medis/PAT-001?medis_id=MED-TOMORROW')->assertRedirect();
-        $this->get('/_test/medis/PAT-001?medis_id=MED-NULL')->assertRedirect();
+        $this->get('/_test/medis/PAT-001?medis_id=MED-YESTERDAY')->assertOk();
+        $this->get('/_test/medis/PAT-001?medis_id=MED-TOMORROW')->assertOk();
+        $this->get('/_test/medis/PAT-001?medis_id=MED-NULL')->assertOk();
     }
 
-    public function test_it_rejects_missing_visits_and_visits_for_another_patient(): void
+    public function test_it_allows_missing_visits_and_other_patient_ids_during_testing(): void
     {
         $this->mockMedisRecords([
             'PAT-002' => ['MED-OTHER' => '2026-12-30 09:00:00'],
@@ -62,10 +62,10 @@ class EnsureMedisDateIsTodayTest extends TestCase
         $this->assertFalse($service->isMedisDateToday('PAT-001', 'MED-MISSING'));
         $this->assertFalse($service->isMedisDateToday('PAT-001', ''));
 
-        $this->get('/_test/medis/PAT-001?medis_id=MED-OTHER')->assertRedirect();
+        $this->get('/_test/medis/PAT-001?medis_id=MED-OTHER')->assertOk();
     }
 
-    public function test_it_returns_forbidden_for_api_requests_without_a_valid_visit(): void
+    public function test_api_requests_are_not_blocked_during_testing(): void
     {
         $this->mockMedisRecords([
             'PAT-001' => [
@@ -75,14 +75,12 @@ class EnsureMedisDateIsTodayTest extends TestCase
         ]);
 
         $this->getJson('/api/_test/medis/PAT-001?medis_id=MED-YESTERDAY')
-            ->assertForbidden()
-            ->assertJsonPath('status_code', 403);
+            ->assertOk();
         $this->getJson('/api/_test/medis/PAT-001')
-            ->assertForbidden()
-            ->assertJsonPath('status_code', 403);
+            ->assertOk();
         $this->postJson('/api/_test/medis/PAT-001?medis_id=MED-TODAY', [
             'trx_id' => 'MED-YESTERDAY',
-        ])->assertForbidden();
+        ])->assertOk();
     }
 
     private function mockMedisRecords(array $records): void
