@@ -89,7 +89,7 @@ class InertiaPasienController extends Controller
     {
         $userAuth = $request->attributes->get('userAuth');
 
-        $medisId = (string) ($request->query('medis_id') ?: '');
+        $medisId = (string) ($request->query('medis_id') ?: $request->query('trx_id') ?: '');
         $drId = (string) ($request->query('dr_id') ?: $userAuth->dokter?->dr_id ?: '');
 
         $page = max(1, (int) $request->query('page', 1));
@@ -97,6 +97,7 @@ class InertiaPasienController extends Controller
 
         return Inertia::render('pasien/rekam-medis', [
             'pasien_id' => $pasien_id,
+            'isMedisToday' => $this->bannerPasienService->isMedisDateToday($pasien_id, $medisId),
 
             'banner' => fn () => $this->bannerPasienService->getBannerData(
                 $pasien_id,
@@ -164,6 +165,7 @@ class InertiaPasienController extends Controller
         return Inertia::render('pasien/assesment-awal', [
             'pasien_id' => $pasien_id,
             'medis_id' => $medisId,
+            'isMedisToday' => $this->bannerPasienService->isMedisDateToday($pasien_id, $medisId),
             'banner' => fn () => $banner,
             'keperawatan' => fn () => $medisId !== '' ? $this->asesmenAwalService->getDetailKeperawatan($pasien_id, $medisId) : null,
             'psikososial' => fn () => $medisId !== '' ? $this->asesmenAwalService->getDetailPsikososial($pasien_id, $medisId) : null,
@@ -203,6 +205,7 @@ class InertiaPasienController extends Controller
         return Inertia::render('pasien/entry-pemeriksaan', [
             'pasien_id' => $pasien_id,
             'trx_id' => $trxId,
+            'isMedisToday' => $this->bannerPasienService->isMedisDateToday($pasien_id, $trxId),
             'banner' => fn () => $banner,
             'anamnesa' => fn () => $trxId !== '' ? $this->entryPemeriksaanService->getAnamnesa($trxId, $pasien_id) : null,
             'vitalSign' => fn () => $trxId !== '' ? $this->entryPemeriksaanService->getVitalSign($trxId) : null,
@@ -224,6 +227,10 @@ class InertiaPasienController extends Controller
 
         return Inertia::render('pasien/surat', [
             'pasien_id' => $pasien_id,
+            'isMedisToday' => $this->bannerPasienService->isMedisDateToday(
+                $pasien_id,
+                (string) ($request->query('medis_id') ?: $request->query('trx_id') ?: ''),
+            ),
             'banner' => fn () => $this->bannerPasienService->getBannerData($pasien_id, $medisId),
         ]);
     }
