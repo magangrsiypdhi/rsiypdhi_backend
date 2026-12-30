@@ -163,10 +163,10 @@ export default function ResumeMedis() {
                     <CardHeader className="flex flex-row items-center justify-between gap-2 px-2 py-2">
                         <CardTitle className="text-sm font-semibold">Diagnosis</CardTitle>
                         <div className="flex items-center gap-1.5">
-                            <Badge variant="outline" className="rounded-md text-[11px] font-medium">
+                            <Badge variant="outline" className="rounded-md text-2xs font-medium">
                                 Dokter
                             </Badge>
-                            <Badge variant="secondary" className="rounded-md text-[11px] font-medium">
+                            <Badge variant="secondary" className="rounded-md text-2xs font-medium">
                                 Coding
                             </Badge>
                         </div>
@@ -181,7 +181,7 @@ export default function ResumeMedis() {
                                 <Badge
                                     variant="secondary"
                                     className={cn(
-                                        'h-5 shrink-0 rounded-md px-1.5 font-mono text-[11px] font-semibold',
+                                        'h-5 shrink-0 rounded-md px-1.5 font-mono text-2xs font-semibold',
                                         diag.urutan === 1
                                             ? 'bg-primary/15 text-primary'
                                             : 'bg-muted text-muted-foreground',
@@ -202,10 +202,10 @@ export default function ResumeMedis() {
                     <CardHeader className="flex flex-row items-center justify-between gap-2 px-2 py-2">
                         <CardTitle className="text-sm font-semibold">Prosedur (ICD 9)</CardTitle>
                         <div className="flex items-center gap-1.5">
-                            <Badge variant="outline" className="rounded-md text-[11px] font-medium">
+                            <Badge variant="outline" className="rounded-md text-2xs font-medium">
                                 Dokter
                             </Badge>
-                            <Badge variant="secondary" className="rounded-md text-[11px] font-medium">
+                            <Badge variant="secondary" className="rounded-md text-2xs font-medium">
                                 Coding
                             </Badge>
                         </div>
@@ -216,7 +216,7 @@ export default function ResumeMedis() {
                             <span className="font-medium text-foreground">{prosedurData.nama}</span>
                             <Badge
                                 variant="secondary"
-                                className="rounded-md bg-muted font-mono text-[11px] font-semibold text-muted-foreground"
+                                className="rounded-md bg-muted font-mono text-2xs font-semibold text-muted-foreground"
                             >
                                 {prosedurData.kode}
                             </Badge>
@@ -234,13 +234,13 @@ export default function ResumeMedis() {
 
                     <CardContent className="grid grid-cols-1 gap-2 p-2 sm:grid-cols-2">
                         <div className="rounded-lg border bg-muted/50 p-3">
-                            <p className="text-[11px] text-muted-foreground">Tarif Rumah Sakit</p>
-                            <p className="mt-0.5 text-sm font-bold text-foreground">{sepData.tarifRs}</p>
+                            <p className="text-2xs text-muted-foreground">Tarif Rumah Sakit</p>
+                            <p className="mt-0.5 text-sm font-semibold text-foreground">{sepData.tarifRs}</p>
                         </div>
 
                         <div className="rounded-lg border border-destructive/25 bg-destructive/10 p-3">
-                            <p className="text-[11px] text-destructive/80">Tarif InaCBG&apos;s</p>
-                            <p className="mt-0.5 text-sm font-bold text-destructive">{sepData.tarifInaCbg}</p>
+                            <p className="text-2xs text-destructive/80">Tarif InaCBG&apos;s</p>
+                            <p className="mt-0.5 text-sm font-semibold text-destructive">{sepData.tarifInaCbg}</p>
                         </div>
                     </CardContent>
                 </Card>

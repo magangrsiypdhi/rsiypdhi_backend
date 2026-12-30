@@ -112,7 +112,7 @@ export default function PenunjangHistori() {
                     <CardAction>
                         <Badge
                             variant="outline"
-                            className="font-mono text-[11px] text-primary"
+                            className="font-mono text-2xs text-primary"
                         >
                             Penunjang
                         </Badge>
@@ -136,7 +136,7 @@ export default function PenunjangHistori() {
                                         <div className="text-xs font-semibold text-foreground">
                                             {title}
                                         </div>
-                                        <div className="text-[11px] font-normal text-muted-foreground">
+                                        <div className="text-2xs font-normal text-muted-foreground">
                                             {description}
                                         </div>
                                     </div>
@@ -159,7 +159,7 @@ export default function PenunjangHistori() {
                     <CardAction>
                         <Badge
                             variant="outline"
-                            className="font-mono text-[11px] text-primary"
+                            className="font-mono text-2xs text-primary"
                         >
                             Administrasi
                         </Badge>
@@ -259,7 +259,7 @@ export default function PenunjangHistori() {
                                                     type="button"
                                                     variant="ghost"
                                                     size="xs"
-                                                    className="h-6 px-2 text-[11px] font-medium text-primary"
+                                                    className="h-6 px-2 text-2xs font-medium text-primary"
                                                 >
                                                     Lihat Resep
                                                 </Button>

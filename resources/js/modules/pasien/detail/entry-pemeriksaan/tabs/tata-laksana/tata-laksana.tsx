@@ -198,7 +198,7 @@ export default function TataLaksana() {
                     <CardAction>
                         <Badge
                             variant="outline"
-                            className="font-mono text-[11px] text-primary"
+                            className="font-mono text-2xs text-primary"
                         >
                             SOAP · P
                         </Badge>
@@ -257,7 +257,7 @@ export default function TataLaksana() {
                     <CardAction>
                         <Badge
                             variant="outline"
-                            className="font-mono text-[11px] text-primary"
+                            className="font-mono text-2xs text-primary"
                         >
                             Tindak Lanjut
                         </Badge>

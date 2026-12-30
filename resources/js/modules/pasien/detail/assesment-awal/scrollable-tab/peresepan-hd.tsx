@@ -68,7 +68,7 @@ function ExclusiveCheckboxGroup<T extends string>({
                 return (
                     <div key={option} className="flex items-center gap-1">
                         <Checkbox id={id} defaultChecked={defaultValue === option} />
-                        <Label htmlFor={id} className="cursor-pointer text-[11px]">
+                        <Label htmlFor={id} className="cursor-pointer text-2xs">
                             {option}
                         </Label>
                     </div>
@@ -80,11 +80,11 @@ function ExclusiveCheckboxGroup<T extends string>({
 
 export function PeresepanHdModal() {
     const sectionHeaderClass = 'border-b pb-1 text-xs font-semibold tracking-tight text-foreground'
-    const labelClass = 'text-[11px] font-medium text-foreground'
+    const labelClass = 'text-2xs font-medium text-foreground'
     const inputClass =
         'h-6 rounded-md px-2 text-xs font-medium text-foreground focus-visible:border-primary focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-50'
     const inputNumberClass = cn(inputClass, 'text-right font-mono tabular-nums')
-    const unitClass = 'text-[11px] text-muted-foreground'
+    const unitClass = 'text-2xs text-muted-foreground'
 
     return (
         <DialogContent className="sm:max-w-7xl">
@@ -94,14 +94,14 @@ export function PeresepanHdModal() {
                     <User className="size-3.5 shrink-0 text-primary" />
                     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                         <span className="text-xs font-semibold text-foreground">SRI MARSANTI, NY</span>
-                        <span className="font-mono text-[11px] font-medium text-primary">RM: 185193</span>
-                        <span className="text-[11px] text-muted-foreground">61 Tahun</span>
-                        <span className="text-[11px] text-muted-foreground tabular-nums">
+                        <span className="font-mono text-2xs font-medium text-primary">RM: 185193</span>
+                        <span className="text-2xs text-muted-foreground">61 Tahun</span>
+                        <span className="text-2xs text-muted-foreground tabular-nums">
                             Tgl Lahir: 08 November 1965 · Masuk: 12/07/2026 08:56:21
                         </span>
                         <Badge
                             variant="outline"
-                            className="rounded-md border-primary/25 bg-primary/10 px-1.5 py-0 text-[11px] font-medium text-primary"
+                            className="rounded-md border-primary/25 bg-primary/10 px-1.5 py-0 text-2xs font-medium text-primary"
                         >
                             dr. Andri Rais, Sp.PD
                         </Badge>
@@ -110,7 +110,7 @@ export function PeresepanHdModal() {
 
                 <Badge
                     variant="outline"
-                    className="shrink-0 rounded-md border-primary/25 bg-primary/10 px-2 py-0 font-mono text-[11px] font-medium text-primary"
+                    className="shrink-0 rounded-md border-primary/25 bg-primary/10 px-2 py-0 font-mono text-2xs font-medium text-primary"
                 >
                     Mesin 16 · F8HPS
                 </Badge>
@@ -372,7 +372,7 @@ export function PeresepanHdModal() {
                                 type="button"
                                 variant="outline"
                                 size="xs"
-                                className="h-5 rounded-md px-2 text-[11px] font-medium text-primary hover:bg-muted/50"
+                                className="h-5 rounded-md px-2 text-2xs font-medium text-primary hover:bg-muted/50"
                             >
                                 Template Instruksi
                             </Button>
@@ -395,7 +395,7 @@ export function PeresepanHdModal() {
                                 <TableBody>
                                     {DEFAULT_INSTRUKSI.map((item) => (
                                         <TableRow key={item.id}>
-                                            <TableCell className="px-2 py-1 text-[11px] leading-tight whitespace-normal text-foreground">
+                                            <TableCell className="px-2 py-1 text-2xs leading-tight whitespace-normal text-foreground">
                                                 {item.uraian}
                                             </TableCell>
                                             <TableCell className="w-7 px-1 py-1 text-right">
@@ -422,7 +422,7 @@ export function PeresepanHdModal() {
                                 type="button"
                                 variant="outline"
                                 size="xs"
-                                className="h-5 rounded-md px-2 text-[11px] font-medium text-primary hover:bg-muted/50"
+                                className="h-5 rounded-md px-2 text-2xs font-medium text-primary hover:bg-muted/50"
                             >
                                 Template Sasaran
                             </Button>
@@ -445,7 +445,7 @@ export function PeresepanHdModal() {
                                 <TableBody>
                                     {DEFAULT_SASARAN.map((item) => (
                                         <TableRow key={item.id}>
-                                            <TableCell className="px-2 py-1 text-[11px] leading-tight whitespace-normal text-foreground">
+                                            <TableCell className="px-2 py-1 text-2xs leading-tight whitespace-normal text-foreground">
                                                 {item.uraian}
                                             </TableCell>
                                             <TableCell className="w-7 px-1 py-1 text-right">
@@ -625,7 +625,7 @@ export function PeresepanHdModal() {
                                             variant="outline"
                                             size="xs"
                                             className={cn(
-                                                'h-6 justify-start rounded-md px-2 text-left text-[11px] font-medium',
+                                                'h-6 justify-start rounded-md px-2 text-left text-2xs font-medium',
                                                 active &&
                                                     'border-primary bg-primary font-semibold text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground',
                                             )}

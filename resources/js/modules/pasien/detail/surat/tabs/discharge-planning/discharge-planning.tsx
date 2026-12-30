@@ -85,7 +85,7 @@ const ACTION_BUTTONS = [
 function Info({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
     return (
         <div>
-            <span className="text-[11px] text-muted-foreground">{label}: </span>
+            <span className="text-2xs text-muted-foreground">{label}: </span>
             <span className={cn('font-medium text-foreground', className)}>{children}</span>
         </div>
     )
@@ -103,7 +103,7 @@ export default function DischargePlanning() {
                             <span>Jadwal Kontrol</span>
                         </CardTitle>
                         <CardAction>
-                            <Badge variant="outline" className="font-mono text-[11px] text-primary">
+                            <Badge variant="outline" className="font-mono text-2xs text-primary">
                                 Discharge Planning
                             </Badge>
                         </CardAction>
@@ -217,14 +217,14 @@ export default function DischargePlanning() {
                                                 type="button"
                                                 variant="outline"
                                                 size="xs"
-                                                className="h-6 px-2 text-[11px] font-medium"
+                                                className="h-6 px-2 text-2xs font-medium"
                                             />
                                         }
                                     >
                                         Pilih Diagnosa
                                     </PopoverTrigger>
                                     <PopoverContent align="end" className="w-64 p-2">
-                                        <p className="mb-1.5 text-[11px] font-semibold text-muted-foreground">
+                                        <p className="mb-1.5 text-2xs font-semibold text-muted-foreground">
                                             Kandidat Diagnosa
                                         </p>
                                         <div className="flex flex-wrap gap-1.5">
@@ -234,7 +234,7 @@ export default function DischargePlanning() {
                                                     type="button"
                                                     variant="outline"
                                                     size="xs"
-                                                    className="h-6 px-2 text-[11px] font-normal"
+                                                    className="h-6 px-2 text-2xs font-normal"
                                                 >
                                                     + {dx}
                                                 </Button>
@@ -265,14 +265,14 @@ export default function DischargePlanning() {
                                     <CardTitle className="text-sm font-medium">
                                         Pratinjau Discharge Planning
                                     </CardTitle>
-                                    <CardDescription className="text-[11px]">
+                                    <CardDescription className="text-2xs">
                                         {DEFAULT_KONTROL.poliklinik} · {formatTanggal(DEFAULT_KONTROL.tanggal)}{' '}
                                         {DEFAULT_KONTROL.jam}
                                     </CardDescription>
                                 </div>
                             </div>
                             <CardAction>
-                                <Badge variant="outline" className="font-mono text-[11px] text-primary">
+                                <Badge variant="outline" className="font-mono text-2xs text-primary">
                                     {DEFAULT_KETERANGAN_PASIEN.namaNoRm}
                                 </Badge>
                             </CardAction>
@@ -303,7 +303,7 @@ export default function DischargePlanning() {
 
                             {/* Section Diagnosa */}
                             <div>
-                                <p className="text-[11px] font-semibold text-muted-foreground">Diagnosa</p>
+                                <p className="text-2xs font-semibold text-muted-foreground">Diagnosa</p>
                                 <p className="mt-0.5 whitespace-pre-line leading-relaxed text-foreground">
                                     {DEFAULT_KETERANGAN.diagnosa || 'Belum diisi'}
                                 </p>
@@ -313,7 +313,7 @@ export default function DischargePlanning() {
 
                             {/* Section Terapi */}
                             <div>
-                                <p className="text-[11px] font-semibold text-muted-foreground">Terapi</p>
+                                <p className="text-2xs font-semibold text-muted-foreground">Terapi</p>
                                 <p className="mt-0.5 whitespace-pre-line leading-relaxed text-muted-foreground">
                                     {DEFAULT_KETERANGAN.terapi || 'Belum diisi'}
                                 </p>
@@ -323,7 +323,7 @@ export default function DischargePlanning() {
 
                             {/* Section Plan */}
                             <div>
-                                <p className="text-[11px] font-semibold text-muted-foreground">Plan</p>
+                                <p className="text-2xs font-semibold text-muted-foreground">Plan</p>
                                 <p className="mt-0.5 whitespace-pre-line leading-relaxed text-muted-foreground">
                                     {DEFAULT_KETERANGAN.plan || 'Belum diisi'}
                                 </p>

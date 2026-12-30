@@ -151,7 +151,7 @@ export function TindakanDiagnosaSection({
                     <CardTitle className="text-sm font-medium">
                         Tindakan Keperawatan Mandiri &amp; Diagnosis Keperawatan
                     </CardTitle>
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-2xs text-muted-foreground">
                         {`${diagnosaList.length} Diagnosa`}
                     </span>
                 </div>
@@ -224,7 +224,7 @@ export function TindakanDiagnosaSection({
                         <button
                             type="button"
                             onClick={handleToggleAddDiagnosa}
-                            className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium text-primary hover:underline"
+                            className="inline-flex cursor-pointer items-center gap-1 text-2xs font-medium text-primary hover:underline"
                         >
                             {isAddingDiagnosa ? (
                                 <>
@@ -251,17 +251,17 @@ export function TindakanDiagnosaSection({
                                 className="h-8 text-xs"
                             />
                             {diagnosaError && (
-                                <p className="text-[11px] text-destructive">
+                                <p className="text-2xs text-destructive">
                                     {diagnosaError}
                                 </p>
                             )}
                             <div className="max-h-40 overflow-y-auto rounded-md border">
                                 {isFetchingMaster ? (
-                                    <p className="p-2 text-center text-[11px] text-muted-foreground">
+                                    <p className="p-2 text-center text-2xs text-muted-foreground">
                                         Mencari master diagnosa...
                                     </p>
                                 ) : masterDiagnosaList.length === 0 ? (
-                                    <p className="p-2 text-center text-[11px] text-muted-foreground">
+                                    <p className="p-2 text-center text-2xs text-muted-foreground">
                                         Diagnosa tidak ditemukan
                                     </p>
                                 ) : (
@@ -278,7 +278,7 @@ export function TindakanDiagnosaSection({
                                             <span className="font-medium">
                                                 {item.name}
                                             </span>
-                                            <span className="shrink-0 text-[11px] text-muted-foreground">
+                                            <span className="shrink-0 text-2xs text-muted-foreground">
                                                 {item.kode_diagnosa || item.id}
                                             </span>
                                         </button>

@@ -334,7 +334,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
 
                     <Badge
                         variant="outline"
-                        className="font-mono text-[11px] text-primary"
+                        className="font-mono text-2xs text-primary"
                     >
                         SOAP · S
                     </Badge>
@@ -989,7 +989,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
 
                         <Badge
                             variant="outline"
-                            className="font-mono text-[11px] text-primary"
+                            className="font-mono text-2xs text-primary"
                         >
                             SOAP · O
                         </Badge>

@@ -64,7 +64,7 @@ const TOP_ACTION_BUTTONS = [
 function Info({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
     return (
         <div>
-            <span className="text-[11px] text-muted-foreground">{label}: </span>
+            <span className="text-2xs text-muted-foreground">{label}: </span>
             <span className={cn('font-medium text-foreground', className)}>{children}</span>
         </div>
     )
@@ -81,7 +81,7 @@ function FormBuatSuratPerintahMondok({ onBack }: { onBack: () => void }) {
                             <CardTitle className="text-sm font-medium text-foreground">
                                 Buat Surat Perintah Mondok
                             </CardTitle>
-                            <CardDescription className="text-[11px]">
+                            <CardDescription className="text-2xs">
                                 Lengkapi data rujukan, ruang perawatan, kondisi pasien, dan diagnosa
                             </CardDescription>
                         </div>
@@ -224,13 +224,13 @@ function FormBuatSuratPerintahMondok({ onBack }: { onBack: () => void }) {
                                         <CardTitle className="text-sm font-medium">
                                             Ringkasan Surat Perintah Mondok
                                         </CardTitle>
-                                        <CardDescription className="text-[11px]">
+                                        <CardDescription className="text-2xs">
                                             Tgl Rujukan {formatTanggal(DEFAULT_SPM_FORM.tanggalRujukan)}
                                         </CardDescription>
                                     </div>
                                 </div>
                                 <CardAction>
-                                    <Badge variant="outline" className="font-mono text-[11px] text-primary">
+                                    <Badge variant="outline" className="font-mono text-2xs text-primary">
                                         SPM
                                     </Badge>
                                 </CardAction>

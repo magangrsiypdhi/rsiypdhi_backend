@@ -15,10 +15,10 @@ export default function FileScan() {
                             <span>Berkas Scan Rekam Medis</span>
                         </CardTitle>
                         <CardAction className="flex items-center gap-1.5">
-                            <Badge variant="outline" className="font-mono text-[11px] text-primary">
+                            <Badge variant="outline" className="font-mono text-2xs text-primary">
                                 RM: {berkasScanData.noRm}
                             </Badge>
-                            <Badge variant="outline" className="font-mono text-[11px]">
+                            <Badge variant="outline" className="font-mono text-2xs">
                                 {berkasScanData.items.length} Berkas
                             </Badge>
                         </CardAction>
@@ -31,7 +31,7 @@ export default function FileScan() {
                                 className="min-w-0 gap-1.5 rounded-md bg-muted/50 p-3 leading-relaxed shadow-none"
                             >
                                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                                    <span className="font-mono text-[11px] font-medium text-primary">
+                                    <span className="font-mono text-2xs font-medium text-primary">
                                         {item.tanggal}
                                     </span>
                                 </CardHeader>
@@ -42,7 +42,7 @@ export default function FileScan() {
                                     <CardTitle className="text-xs font-semibold text-foreground">
                                         {item.judul}
                                     </CardTitle>
-                                    <CardDescription className="text-[11px] leading-relaxed">
+                                    <CardDescription className="text-2xs leading-relaxed">
                                         {item.deskripsi}
                                     </CardDescription>
                                 </CardContent>

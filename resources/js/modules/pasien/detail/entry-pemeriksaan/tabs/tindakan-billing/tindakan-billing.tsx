@@ -48,7 +48,7 @@ export default function TindakanBilling() {
                     <CardAction>
                         <Badge
                             variant="outline"
-                            className="font-mono text-[11px] text-primary"
+                            className="font-mono text-2xs text-primary"
                         >
                             {state.tindakanList.length} Tindakan
                         </Badge>
@@ -179,8 +179,8 @@ export default function TindakanBilling() {
                                                     variant="outline"
                                                     className={
                                                         tnd.mode === "Cito"
-                                                            ? "border-destructive/25 font-mono text-[10px] text-destructive"
-                                                            : "font-mono text-[10px] text-primary"
+                                                            ? "border-destructive/25 font-mono text-2xs text-destructive"
+                                                            : "font-mono text-2xs text-primary"
                                                     }
                                                 >
                                                     {tnd.mode}

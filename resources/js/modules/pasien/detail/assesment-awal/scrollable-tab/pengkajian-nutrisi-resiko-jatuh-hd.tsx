@@ -90,7 +90,7 @@ export function PengkajianNutrisiResikoJatuhHdModal() {
                             </div>
                             <Badge
                                 variant="outline"
-                                className="rounded-md border-warning/25 bg-warning/10 px-1.5 py-0 font-mono text-[11px] font-medium text-warning"
+                                className="rounded-md border-warning/25 bg-warning/10 px-1.5 py-0 font-mono text-2xs font-medium text-warning"
                             >
                                 Skor: 4
                             </Badge>
@@ -115,7 +115,7 @@ export function PengkajianNutrisiResikoJatuhHdModal() {
                                             variant="outline"
                                             size="xs"
                                             className={cn(
-                                                'h-6 justify-center px-1.5 text-[11px] font-medium',
+                                                'h-6 justify-center px-1.5 text-2xs font-medium',
                                                 active &&
                                                     'border-primary bg-primary font-semibold text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground',
                                             )}
@@ -137,13 +137,13 @@ export function PengkajianNutrisiResikoJatuhHdModal() {
                         <div className="mt-0.5 flex items-center justify-between gap-2 rounded-md border bg-muted/30 px-2 py-1">
                             <div className="flex flex-wrap items-center gap-x-1.5">
                                 <span className="font-semibold text-foreground">Skor nutrisi : 4</span>
-                                <span className="text-[11px] text-muted-foreground">
+                                <span className="text-2xs text-muted-foreground">
                                     (Perlu konsultasi dengan ahli gizi)
                                 </span>
                             </div>
                             <Badge
                                 variant="outline"
-                                className="shrink-0 rounded-md border-warning/25 bg-warning/10 px-1.5 py-0 text-[11px] font-medium text-warning"
+                                className="shrink-0 rounded-md border-warning/25 bg-warning/10 px-1.5 py-0 text-2xs font-medium text-warning"
                             >
                                 Konsul Gizi
                             </Badge>
@@ -154,7 +154,7 @@ export function PengkajianNutrisiResikoJatuhHdModal() {
                     <section className="grid min-h-0 grid-rows-[auto_auto_1fr] gap-1.5 p-2.5">
                         <div className="flex items-center justify-between gap-2">
                             <span className="font-semibold text-foreground">Isi Intervensi Keperawatan</span>
-                            <span className="font-mono text-[11px] text-muted-foreground">
+                            <span className="font-mono text-2xs text-muted-foreground">
                                 {DEFAULT_INTERVENSI.length} item
                             </span>
                         </div>
@@ -175,7 +175,7 @@ export function PengkajianNutrisiResikoJatuhHdModal() {
                             <Table>
                                 <TableHeader className="sticky top-0 z-10 bg-muted/40">
                                     <TableRow className="hover:bg-transparent">
-                                        <TableHead className="h-6 px-2 text-[11px] font-semibold text-foreground">
+                                        <TableHead className="h-6 px-2 text-2xs font-semibold text-foreground">
                                             Intervensi
                                         </TableHead>
                                         <TableHead className="h-6 w-7 px-1" />
@@ -214,7 +214,7 @@ export function PengkajianNutrisiResikoJatuhHdModal() {
                         </div>
                         <Badge
                             variant="outline"
-                            className="rounded-md border-primary/25 bg-primary/10 px-1.5 py-0 font-mono text-[11px] font-medium text-primary"
+                            className="rounded-md border-primary/25 bg-primary/10 px-1.5 py-0 font-mono text-2xs font-medium text-primary"
                         >
                             Hasil : 0 · Risiko Rendah
                         </Badge>
@@ -247,7 +247,7 @@ export function PengkajianNutrisiResikoJatuhHdModal() {
                                             variant="outline"
                                             size="xs"
                                             className={cn(
-                                                'h-6 justify-start px-2 text-left text-[11px] font-medium',
+                                                'h-6 justify-start px-2 text-left text-2xs font-medium',
                                                 active &&
                                                     'border-primary bg-primary font-semibold text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground',
                                             )}
@@ -278,7 +278,7 @@ export function PengkajianNutrisiResikoJatuhHdModal() {
                                             variant="outline"
                                             size="xs"
                                             className={cn(
-                                                'h-6 justify-start px-2 text-left text-[11px] font-medium',
+                                                'h-6 justify-start px-2 text-left text-2xs font-medium',
                                                 active &&
                                                     'border-primary bg-primary font-semibold text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground',
                                             )}
@@ -302,7 +302,7 @@ export function PengkajianNutrisiResikoJatuhHdModal() {
                                             variant="outline"
                                             size="xs"
                                             className={cn(
-                                                'h-6 justify-start px-2 text-left text-[11px] font-medium',
+                                                'h-6 justify-start px-2 text-left text-2xs font-medium',
                                                 active &&
                                                     'border-primary bg-primary font-semibold text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground',
                                             )}
@@ -318,13 +318,13 @@ export function PengkajianNutrisiResikoJatuhHdModal() {
                     <div className="flex items-center justify-between gap-2 rounded-md border bg-muted/30 px-2 py-1">
                         <div className="flex flex-wrap items-center gap-x-1.5">
                             <span className="font-semibold text-foreground">Hasil : 0</span>
-                            <span className="text-[11px] text-muted-foreground">
+                            <span className="text-2xs text-muted-foreground">
                                 (Kategori penilaian risiko jatuh pasien HD)
                             </span>
                         </div>
                         <Badge
                             variant="outline"
-                            className="shrink-0 rounded-md border-primary/25 bg-primary/10 px-1.5 py-0 text-[11px] font-medium text-primary"
+                            className="shrink-0 rounded-md border-primary/25 bg-primary/10 px-1.5 py-0 text-2xs font-medium text-primary"
                         >
                             Risiko Rendah
                         </Badge>

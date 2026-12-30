@@ -33,7 +33,7 @@ export function NavSecondary({
 } & React.ComponentPropsWithoutRef<typeof SidebarGroup>) {
     return (
         <SidebarGroup {...props}>
-            <SidebarGroupLabel className="text-[13px] tracking-tighter text-muted-foreground">Pengaturan</SidebarGroupLabel>
+            <SidebarGroupLabel className="text-2xs font-semibold uppercase tracking-wide text-muted-foreground">Pengaturan</SidebarGroupLabel>
 
             <SidebarGroupContent>
                 <SidebarMenu>
@@ -41,7 +41,7 @@ export function NavSecondary({
                         <SidebarMenuItem key={item.title}>
                             <SidebarMenuButton size="sm" tooltip={item.title} render={renderSecondaryLink(item.url)}>
                                 {item.icon}
-                                <span className="text-[12px] text-foreground">{item.title}</span>
+                                <span className="text-xs font-medium text-foreground">{item.title}</span>
                             </SidebarMenuButton>
                         </SidebarMenuItem>
                     ))}

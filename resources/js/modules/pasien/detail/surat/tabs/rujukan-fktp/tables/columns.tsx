@@ -33,7 +33,7 @@ export const columns = columnHelper.columns([
         cell: (info) => (
             <div className="flex flex-col gap-0.5 whitespace-nowrap">
                 <span className="text-xs font-medium text-foreground uppercase">{info.getValue()}</span>
-                <span className="font-mono text-[11px] text-muted-foreground uppercase">
+                <span className="font-mono text-2xs text-muted-foreground uppercase">
                     {info.row.original.kodePoli}
                 </span>
             </div>
@@ -52,7 +52,7 @@ export const columns = columnHelper.columns([
         cell: (info) => (
             <div className="flex flex-col gap-0.5">
                 <span className="text-xs font-medium text-foreground">{info.getValue()}</span>
-                <span className="font-mono text-[11px] text-muted-foreground">{info.row.original.kodeProvider}</span>
+                <span className="font-mono text-2xs text-muted-foreground">{info.row.original.kodeProvider}</span>
             </div>
         ),
     }),

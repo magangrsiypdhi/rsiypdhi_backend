@@ -251,7 +251,7 @@ function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
                     <CardAction>
                         <Badge
                             variant="outline"
-                            className="font-mono text-[11px] text-primary"
+                            className="font-mono text-2xs text-primary"
                         >
                             Vital Sign
                         </Badge>
@@ -336,7 +336,7 @@ function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
                                 >
                                     Tekanan Darah
                                 </Label>
-                                <span className="font-mono text-[11px] text-muted-foreground">
+                                <span className="font-mono text-2xs text-muted-foreground">
                                     mmHg
                                 </span>
                             </div>
@@ -353,7 +353,7 @@ function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
                                         }
                                         className="h-8 pr-12 font-mono text-xs"
                                     />
-                                    <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[10px] text-muted-foreground">
+                                    <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-2xs text-muted-foreground">
                                         Sistolik
                                     </span>
                                 </div>
@@ -372,7 +372,7 @@ function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
                                         }
                                         className="h-8 pr-14 font-mono text-xs"
                                     />
-                                    <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[10px] text-muted-foreground">
+                                    <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-2xs text-muted-foreground">
                                         Diastolik
                                     </span>
                                 </div>
@@ -407,7 +407,7 @@ function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
                                             }
                                             className={`h-8 font-mono text-xs ${paddingRight}`}
                                         />
-                                        <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[11px] text-muted-foreground">
+                                        <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-2xs text-muted-foreground">
                                             {unit}
                                         </span>
                                     </div>
@@ -428,7 +428,7 @@ function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
                     <CardAction>
                         <Badge
                             variant="outline"
-                            className="font-mono text-[11px] text-primary"
+                            className="font-mono text-2xs text-primary"
                         >
                             Antropometri
                         </Badge>
@@ -467,7 +467,7 @@ function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
                                             }
                                             className={`h-8 font-mono text-xs ${paddingRight}`}
                                         />
-                                        <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[11px] text-muted-foreground">
+                                        <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-2xs text-muted-foreground">
                                             {unit}
                                         </span>
                                     </div>

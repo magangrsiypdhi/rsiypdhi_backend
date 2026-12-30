@@ -50,9 +50,9 @@ export function NavUser({
                             {user.avatar ? <AvatarImage src={user.avatar} alt={user.name} /> : null}
                             <AvatarFallback>{initials}</AvatarFallback>
                         </Avatar>
-                        <div className="grid flex-1 text-left text-[12px] leading-tight">
-                            <span className="truncate text-[12px] font-medium text-sidebar-foreground">{user.name}</span>
-                            <span className="truncate text-[12px] text-sidebar-foreground/80">{user.email}</span>
+                        <div className="grid flex-1 text-left text-xs leading-tight">
+                            <span className="truncate font-medium text-sidebar-foreground">{user.name}</span>
+                            <span className="truncate text-2xs font-normal text-sidebar-foreground/75">{user.email}</span>
                         </div>
                         <ChevronsUpDownIcon className="ml-auto size-4 text-sidebar-foreground" />
                     </DropdownMenuTrigger>
@@ -64,14 +64,14 @@ export function NavUser({
                     >
                         <DropdownMenuGroup>
                             <DropdownMenuLabel className="p-0 font-normal">
-                                <div className="flex items-center gap-2 px-1 py-1.5 text-left text-[12px]">
+                                <div className="flex items-center gap-2 px-1 py-1.5 text-left text-xs">
                                     <Avatar>
                                         {user.avatar ? <AvatarImage src={user.avatar} alt={user.name} /> : null}
                                         <AvatarFallback>{initials}</AvatarFallback>
                                     </Avatar>
-                                    <div className="grid flex-1 text-left text-[12px] leading-tight">
-                                        <span className="truncate text-[12px] font-medium text-popover-foreground">{user.name}</span>
-                                        <span className="truncate text-[12px] text-muted-foreground">{user.email}</span>
+                                    <div className="grid flex-1 text-left text-xs leading-tight">
+                                        <span className="truncate font-medium text-popover-foreground">{user.name}</span>
+                                        <span className="truncate text-2xs font-normal text-muted-foreground">{user.email}</span>
                                     </div>
                                 </div>
                             </DropdownMenuLabel>

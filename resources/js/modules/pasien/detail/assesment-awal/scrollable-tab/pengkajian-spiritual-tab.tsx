@@ -40,7 +40,7 @@ export function PengkajianSpiritualSection({
                     <CardTitle className="text-sm font-medium">
                         Pengkajian spiritual
                     </CardTitle>
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-2xs text-muted-foreground">
                         {`Sholat: ${spiritual.posisiSholat} · ${spiritual.thoharohBerwudhu ? "Berwudhu" : "Tayamum"}`}
                     </span>
                 </div>
@@ -61,7 +61,7 @@ export function PengkajianSpiritualSection({
                         <span className="text-xs font-medium text-foreground">
                             Kemampuan ibadah
                         </span>
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-2xs text-muted-foreground">
                             Asesmen kebutuhan spiritual
                         </span>
                     </div>

@@ -109,7 +109,7 @@ function NyeriDanEdukasiFields({
                     </span>
                     <Badge
                         variant="outline"
-                        className="rounded-md px-2 py-0.5 text-[11px] font-medium text-primary"
+                        className="rounded-md px-2 py-0.5 text-2xs font-medium text-primary"
                     >
                         Skor {nyeriEdukasi.skorNyeri}
                     </Badge>
@@ -545,7 +545,7 @@ export function RisikoJatuhDewasaSection({
 
                         <Badge
                             variant="outline"
-                            className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium ${
+                            className={`shrink-0 rounded-md px-2 py-0.5 text-2xs font-medium ${
                                 risikoJatuh.humptyDumptyScore === ""
                                     ? "text-warning"
                                     : risikoJatuh.humptyDumptyScore === ">=12"
@@ -601,7 +601,7 @@ export function RisikoJatuhDewasaSection({
                                         Skor &lt; 12 (Risiko Rendah)
                                     </Button>
                                 </div>
-                                <p className="text-[11px] text-muted-foreground">
+                                <p className="text-2xs text-muted-foreground">
                                     Risiko tinggi: skor ≥ 12 · Risiko rendah:
                                     skor &lt; 12
                                 </p>
@@ -612,12 +612,12 @@ export function RisikoJatuhDewasaSection({
                                     Kesimpulan risiko jatuh anak
                                 </p>
                                 {risikoJatuh.humptyDumptyScore === "" ? (
-                                    <p className="text-[11px] text-muted-foreground">
+                                    <p className="text-2xs text-muted-foreground">
                                         Pilih kategori skor untuk menentukan
                                         langkah pencegahan.
                                     </p>
                                 ) : (
-                                    <p className="whitespace-pre-line text-[11px] leading-relaxed text-muted-foreground">
+                                    <p className="whitespace-pre-line text-2xs leading-relaxed text-muted-foreground">
                                         {getHumptyDumptyEducation(
                                             risikoJatuh.humptyDumptyScore ===
                                                 ">=12",
@@ -645,7 +645,7 @@ export function RisikoJatuhDewasaSection({
 
                         <Badge
                             variant="outline"
-                            className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium ${
+                            className={`shrink-0 rounded-md px-2 py-0.5 text-2xs font-medium ${
                                 isBerisikoJatuh
                                     ? "text-destructive"
                                     : "text-primary"
@@ -724,7 +724,7 @@ export function RisikoJatuhDewasaSection({
 
                     <Badge
                         variant="outline"
-                        className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium text-primary"
+                        className="shrink-0 rounded-md px-2 py-0.5 text-2xs font-medium text-primary"
                     >
                         Skor: {skorGizi}
                     </Badge>
@@ -761,13 +761,13 @@ export function RisikoJatuhDewasaSection({
                                 <p className="text-xs font-medium text-foreground">
                                     {hasilSkriningGizi.status}
                                 </p>
-                                <p className="text-[11px] text-muted-foreground">
+                                <p className="text-2xs text-muted-foreground">
                                     {hasilSkriningGizi.conclusion}
                                 </p>
                             </div>
                             <Badge
                                 variant="outline"
-                                className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium ${giziRiskBadgeClass}`}
+                                className={`shrink-0 rounded-md px-2 py-0.5 text-2xs font-medium ${giziRiskBadgeClass}`}
                             >
                                 {giziRiskLabel}
                             </Badge>

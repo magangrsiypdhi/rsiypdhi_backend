@@ -202,7 +202,7 @@ export function RiwayatKunjungan({
 
                                                     <Badge
                                                         variant="outline"
-                                                        className="h-5 shrink-0 rounded-full border-primary/25 bg-primary/10 px-2 font-mono text-[11px] font-medium text-primary"
+                                                        className="h-5 shrink-0 rounded-full border-primary/25 bg-primary/10 px-2 font-mono text-2xs font-medium text-primary"
                                                     >
                                                         {v.rawat}
                                                     </Badge>

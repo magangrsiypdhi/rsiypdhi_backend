@@ -86,7 +86,7 @@ const ACTION_BUTTONS = [
 function Info({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
     return (
         <div>
-            <span className="text-[11px] text-muted-foreground">{label}: </span>
+            <span className="text-2xs text-muted-foreground">{label}: </span>
             <span className={cn('font-medium text-foreground', className)}>{children}</span>
         </div>
     )
@@ -104,7 +104,7 @@ export default function RujukInternal() {
                             <span>Jadwal Kontrol</span>
                         </CardTitle>
                         <CardAction>
-                            <Badge variant="outline" className="font-mono text-[11px] text-primary">
+                            <Badge variant="outline" className="font-mono text-2xs text-primary">
                                 Rujuk Internal
                             </Badge>
                         </CardAction>
@@ -285,7 +285,7 @@ export default function RujukInternal() {
                                 <FileText className="mt-0.5 size-4 shrink-0 text-primary" />
                                 <div className="space-y-0.5">
                                     <CardTitle className="text-sm font-medium">Pratinjau Data Rujukan FKTP</CardTitle>
-                                    <CardDescription className="text-[11px]">
+                                    <CardDescription className="text-2xs">
                                         {DEFAULT_KONTROL.poliklinik} · {formatTanggal(DEFAULT_KONTROL.tanggal)}{' '}
                                         {DEFAULT_KONTROL.jam}
                                     </CardDescription>
@@ -293,11 +293,11 @@ export default function RujukInternal() {
                             </div>
                             <CardAction className="flex items-center gap-1.5">
                                 {DEFAULT_KETERANGAN.emergency && (
-                                    <Badge variant="outline" className="border-destructive/25 text-[11px] text-destructive">
+                                    <Badge variant="outline" className="border-destructive/25 text-2xs text-destructive">
                                         Emergency
                                     </Badge>
                                 )}
-                                <Badge variant="outline" className="font-mono text-[11px] text-primary">
+                                <Badge variant="outline" className="font-mono text-2xs text-primary">
                                     {DEFAULT_KETERANGAN_PASIEN.namaNoRm}
                                 </Badge>
                             </CardAction>
@@ -332,7 +332,7 @@ export default function RujukInternal() {
 
                             {/* Section Diagnosa */}
                             <div>
-                                <p className="text-[11px] font-semibold text-muted-foreground">Diagnosa</p>
+                                <p className="text-2xs font-semibold text-muted-foreground">Diagnosa</p>
                                 <p className="mt-0.5 whitespace-pre-line leading-relaxed text-foreground">
                                     {DEFAULT_KETERANGAN.diagnosa || 'Belum diisi'}
                                 </p>
@@ -342,8 +342,8 @@ export default function RujukInternal() {
 
                             {/* Section Terapi dan Tindakan */}
                             <div>
-                                <p className="text-[11px] font-semibold text-muted-foreground">Terapi dan Tindakan</p>
-                                <p className="mt-0.5 whitespace-pre-line font-mono text-[11px] leading-relaxed text-foreground">
+                                <p className="text-2xs font-semibold text-muted-foreground">Terapi dan Tindakan</p>
+                                <p className="mt-0.5 whitespace-pre-line font-mono text-2xs leading-relaxed text-foreground">
                                     {DEFAULT_KETERANGAN.terapiDanTindakan || 'Belum diisi'}
                                 </p>
                             </div>
@@ -353,7 +353,7 @@ export default function RujukInternal() {
                             {/* Section Kondisi Khusus & Rencana Tindak Lanjut */}
                             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                 <div>
-                                    <p className="text-[11px] font-semibold text-muted-foreground">
+                                    <p className="text-2xs font-semibold text-muted-foreground">
                                         Kondisi Khusus Pasien
                                     </p>
                                     <p className="mt-0.5 whitespace-pre-line text-foreground">
@@ -361,7 +361,7 @@ export default function RujukInternal() {
                                     </p>
                                 </div>
                                 <div>
-                                    <p className="text-[11px] font-semibold text-muted-foreground">
+                                    <p className="text-2xs font-semibold text-muted-foreground">
                                         Rek. Rencana Tindak Lanjut
                                     </p>
                                     <p className="mt-0.5 whitespace-pre-line text-muted-foreground">
@@ -374,7 +374,7 @@ export default function RujukInternal() {
 
                             {/* Section Alasan */}
                             <div>
-                                <p className="text-[11px] font-semibold text-muted-foreground">Alasan</p>
+                                <p className="text-2xs font-semibold text-muted-foreground">Alasan</p>
                                 <p className="mt-0.5 whitespace-pre-line text-muted-foreground">
                                     {DEFAULT_KETERANGAN.alasan || 'Tidak ada alasan tambahan'}
                                 </p>

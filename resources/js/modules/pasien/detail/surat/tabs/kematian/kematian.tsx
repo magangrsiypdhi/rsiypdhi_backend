@@ -60,7 +60,7 @@ const TOP_ACTION_BUTTONS = [
 function Info({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
     return (
         <div>
-            <span className="text-[11px] text-muted-foreground">{label}: </span>
+            <span className="text-2xs text-muted-foreground">{label}: </span>
             <span className={cn('font-medium text-foreground', className)}>{children}</span>
         </div>
     )
@@ -83,7 +83,7 @@ function FormBuatSuratKematian({ onBack }: { onBack: () => void }) {
                     <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 p-0">
                         <div className="space-y-0.5">
                             <CardTitle className="text-sm font-medium text-foreground">Buat Surat Kematian</CardTitle>
-                            <CardDescription className="text-[11px]">
+                            <CardDescription className="text-2xs">
                                 Lengkapi data perawatan, dokter pemeriksa, dan waktu meninggal pasien
                             </CardDescription>
                         </div>
@@ -245,7 +245,7 @@ function FormBuatSuratKematian({ onBack }: { onBack: () => void }) {
                                     <FileText className="mt-0.5 size-4 shrink-0 text-primary" />
                                     <div className="space-y-0.5">
                                         <CardTitle className="text-sm font-medium">Ringkasan Surat Kematian</CardTitle>
-                                        <CardDescription className="text-[11px]">
+                                        <CardDescription className="text-2xs">
                                             {DEFAULT_SKM_FORM.unitRawat} ·{' '}
                                             {formatTanggal(DEFAULT_SKM_FORM.tanggalMeninggal)}{' '}
                                             {DEFAULT_SKM_FORM.jamMeninggal}
@@ -253,7 +253,7 @@ function FormBuatSuratKematian({ onBack }: { onBack: () => void }) {
                                     </div>
                                 </div>
                                 <CardAction>
-                                    <Badge variant="outline" className="font-mono text-[11px] text-primary">
+                                    <Badge variant="outline" className="font-mono text-2xs text-primary">
                                         {DEFAULT_SKM_FORM.noSurat}
                                     </Badge>
                                 </CardAction>
@@ -278,14 +278,14 @@ function FormBuatSuratKematian({ onBack }: { onBack: () => void }) {
                                 </Info>
 
                                 <div>
-                                    <p className="text-[11px] font-semibold text-muted-foreground">Penyebab Kematian</p>
+                                    <p className="text-2xs font-semibold text-muted-foreground">Penyebab Kematian</p>
                                     <p className="mt-0.5 whitespace-pre-line text-muted-foreground">
                                         {DEFAULT_SKM_FORM.penyebabKematian || 'Belum diisi'}
                                     </p>
                                 </div>
 
                                 <div>
-                                    <p className="text-[11px] font-semibold text-muted-foreground">Keterangan</p>
+                                    <p className="text-2xs font-semibold text-muted-foreground">Keterangan</p>
                                     <p className="mt-0.5 whitespace-pre-line text-muted-foreground">
                                         {DEFAULT_SKM_FORM.keterangan || 'Belum diisi'}
                                     </p>

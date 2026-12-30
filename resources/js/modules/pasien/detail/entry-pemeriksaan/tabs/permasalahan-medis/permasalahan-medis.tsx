@@ -127,7 +127,7 @@ export default function PermasalahanMedis() {
                     <CardAction>
                         <Badge
                             variant="outline"
-                            className="font-mono text-[11px] text-primary"
+                            className="font-mono text-2xs text-primary"
                         >
                             {items.length} Masalah
                         </Badge>
@@ -261,7 +261,7 @@ export default function PermasalahanMedis() {
                     <CardAction>
                         <Badge
                             variant="outline"
-                            className="font-mono text-[11px] text-primary"
+                            className="font-mono text-2xs text-primary"
                         >
                             Target Klinis
                         </Badge>

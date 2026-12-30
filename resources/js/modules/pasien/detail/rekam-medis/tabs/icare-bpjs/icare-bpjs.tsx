@@ -15,7 +15,7 @@ export default function ICareBpjs() {
                             <span>Riwayat Pelayanan BPJS Kesehatan (iCare JKN)</span>
                         </CardTitle>
                         <CardAction>
-                            <Badge variant="outline" className="font-mono text-[11px] text-primary">
+                            <Badge variant="outline" className="font-mono text-2xs text-primary">
                                 {iCareBpjsData.penjamin}
                             </Badge>
                         </CardAction>

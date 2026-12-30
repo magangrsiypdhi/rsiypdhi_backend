@@ -56,7 +56,7 @@ export default function LayananKfr() {
                     <CardAction>
                         <Badge
                             variant="outline"
-                            className="font-mono text-[11px] text-primary"
+                            className="font-mono text-2xs text-primary"
                         >
                             KFR
                         </Badge>

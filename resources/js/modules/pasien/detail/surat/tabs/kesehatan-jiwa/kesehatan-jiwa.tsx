@@ -79,7 +79,7 @@ const ACTION_BUTTONS = [
 function Info({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
     return (
         <div>
-            <span className="text-[11px] text-muted-foreground">{label}: </span>
+            <span className="text-2xs text-muted-foreground">{label}: </span>
             <span className={cn('font-medium text-foreground', className)}>{children}</span>
         </div>
     )
@@ -97,7 +97,7 @@ export default function KesehatanJiwa() {
                             <span>Jadwal Kontrol</span>
                         </CardTitle>
                         <CardAction>
-                            <Badge variant="outline" className="font-mono text-[11px] text-primary">
+                            <Badge variant="outline" className="font-mono text-2xs text-primary">
                                 Kesehatan Jiwa
                             </Badge>
                         </CardAction>
@@ -241,14 +241,14 @@ export default function KesehatanJiwa() {
                                 <FileText className="mt-0.5 size-4 shrink-0 text-primary" />
                                 <div className="space-y-0.5">
                                     <CardTitle className="text-sm font-medium">Pratinjau Kesehatan Jiwa</CardTitle>
-                                    <CardDescription className="text-[11px]">
+                                    <CardDescription className="text-2xs">
                                         {DEFAULT_KONTROL.poliklinik} · {formatTanggal(DEFAULT_KONTROL.tanggal)}{' '}
                                         {DEFAULT_KONTROL.jam}
                                     </CardDescription>
                                 </div>
                             </div>
                             <CardAction>
-                                <Badge variant="outline" className="font-mono text-[11px] text-primary">
+                                <Badge variant="outline" className="font-mono text-2xs text-primary">
                                     {DEFAULT_KETERANGAN.nomerSurat || DEFAULT_KETERANGAN_PASIEN.namaNoRm}
                                 </Badge>
                             </CardAction>
@@ -279,7 +279,7 @@ export default function KesehatanJiwa() {
 
                             {/* Section Diagnosa */}
                             <div>
-                                <p className="text-[11px] font-semibold text-muted-foreground">Diagnosa</p>
+                                <p className="text-2xs font-semibold text-muted-foreground">Diagnosa</p>
                                 <p className="mt-0.5 whitespace-pre-line leading-relaxed text-foreground">
                                     {DEFAULT_KETERANGAN.diagnosa || 'Belum diisi'}
                                 </p>
@@ -289,7 +289,7 @@ export default function KesehatanJiwa() {
 
                             {/* Section Hasil Pemeriksaan */}
                             <div>
-                                <p className="text-[11px] font-semibold text-muted-foreground">Hasil Pemeriksaan</p>
+                                <p className="text-2xs font-semibold text-muted-foreground">Hasil Pemeriksaan</p>
                                 <p className="mt-0.5 whitespace-pre-line leading-relaxed text-muted-foreground">
                                     {DEFAULT_KETERANGAN.hasilPemeriksaan || 'Belum diisi'}
                                 </p>
@@ -299,7 +299,7 @@ export default function KesehatanJiwa() {
 
                             {/* Section Keperluan */}
                             <div>
-                                <p className="text-[11px] font-semibold text-muted-foreground">Keperluan</p>
+                                <p className="text-2xs font-semibold text-muted-foreground">Keperluan</p>
                                 <p className="mt-0.5 whitespace-pre-line text-muted-foreground">
                                     {DEFAULT_KETERANGAN.keperluan || 'Belum diisi'}
                                 </p>

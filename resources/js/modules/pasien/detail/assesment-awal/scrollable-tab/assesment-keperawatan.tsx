@@ -718,11 +718,11 @@ export default function AssesmentKeperawatan({
                                 {keywordObat.trim().length > 0 && (
                                     <div className="absolute z-10 mt-1 max-h-40 w-full overflow-y-auto rounded-md border bg-background shadow">
                                         {isFetchingObat ? (
-                                            <p className="p-2 text-center text-[11px] text-muted-foreground">
+                                            <p className="p-2 text-center text-2xs text-muted-foreground">
                                                 Mencari obat...
                                             </p>
                                         ) : masterObatList.length === 0 ? (
-                                            <p className="p-2 text-center text-[11px] text-muted-foreground">
+                                            <p className="p-2 text-center text-2xs text-muted-foreground">
                                                 Obat tidak ditemukan
                                             </p>
                                         ) : (
@@ -739,7 +739,7 @@ export default function AssesmentKeperawatan({
                                                     className="flex w-full cursor-pointer items-center justify-between gap-2 border-b px-2 py-1.5 text-left text-xs last:border-b-0 hover:bg-muted/60"
                                                 >
                                                     <span>{item.itemName}</span>
-                                                    <span className="text-[11px] text-muted-foreground">
+                                                    <span className="text-2xs text-muted-foreground">
                                                         Stok: {item.qtyStock}
                                                     </span>
                                                 </button>

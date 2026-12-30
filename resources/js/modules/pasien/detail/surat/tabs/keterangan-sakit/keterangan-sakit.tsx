@@ -83,7 +83,7 @@ const ACTION_BUTTONS = [
 function Info({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
     return (
         <div>
-            <span className="text-[11px] text-muted-foreground">{label}: </span>
+            <span className="text-2xs text-muted-foreground">{label}: </span>
             <span className={cn('font-medium text-foreground', className)}>{children}</span>
         </div>
     )
@@ -101,7 +101,7 @@ export default function KeteranganSakit() {
                             <span>Formulir Surat Keterangan Sakit</span>
                         </CardTitle>
                         <CardAction>
-                            <Badge variant="outline" className="font-mono text-[11px] text-primary">
+                            <Badge variant="outline" className="font-mono text-2xs text-primary">
                                 Rawat Jalan
                             </Badge>
                         </CardAction>
@@ -248,13 +248,13 @@ export default function KeteranganSakit() {
                                     <CardTitle className="text-sm font-medium">
                                         Pratinjau Surat Keterangan Sakit
                                     </CardTitle>
-                                    <CardDescription className="text-[11px]">
+                                    <CardDescription className="text-2xs">
                                         {DEFAULT_DATA.poliklinik} · Tgl {formatTanggal(DEFAULT_DATA.tglPeriksa)}
                                     </CardDescription>
                                 </div>
                             </div>
                             <CardAction>
-                                <Badge variant="outline" className="font-mono text-[11px] text-primary">
+                                <Badge variant="outline" className="font-mono text-2xs text-primary">
                                     RM: {DEFAULT_DATA.noRm}
                                 </Badge>
                             </CardAction>
@@ -286,7 +286,7 @@ export default function KeteranganSakit() {
 
                             {/* Section Diagnosa */}
                             <div>
-                                <p className="text-[11px] font-semibold text-muted-foreground">Diagnosa</p>
+                                <p className="text-2xs font-semibold text-muted-foreground">Diagnosa</p>
                                 <p className="mt-0.5 whitespace-pre-line leading-relaxed text-foreground">
                                     {DEFAULT_DATA.diagnosa}
                                 </p>
@@ -296,8 +296,8 @@ export default function KeteranganSakit() {
 
                             {/* Section Masa Rawat */}
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="text-[11px] font-semibold text-muted-foreground">Masa Rawat</span>
-                                <Badge variant="outline" className="font-mono text-[11px] text-primary">
+                                <span className="text-2xs font-semibold text-muted-foreground">Masa Rawat</span>
+                                <Badge variant="outline" className="font-mono text-2xs text-primary">
                                     {formatTanggal(DEFAULT_DATA.tglRawatMulai)} s/d{' '}
                                     {formatTanggal(DEFAULT_DATA.tglRawatSelesai)} (1 hari)
                                 </Badge>
@@ -307,7 +307,7 @@ export default function KeteranganSakit() {
 
                             {/* Section Keterangan */}
                             <div>
-                                <p className="text-[11px] font-semibold text-muted-foreground">Keterangan</p>
+                                <p className="text-2xs font-semibold text-muted-foreground">Keterangan</p>
                                 <p className="mt-0.5 whitespace-pre-line text-muted-foreground">
                                     {DEFAULT_DATA.keterangan || 'Tidak ada keterangan tambahan'}
                                 </p>

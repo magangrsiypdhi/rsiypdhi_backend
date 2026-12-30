@@ -117,7 +117,7 @@ function MenuTreeNode({ menu, depth = 0 }: { menu: DashboardRsMenu; depth?: numb
                 onClick={() => hasChildren && setExpanded((prev) => !prev)}
                 aria-expanded={hasChildren ? expanded : undefined}
                 className={cn(
-                    'flex w-full items-center justify-between gap-2 rounded-md px-1.5 py-1 text-left text-[11px]',
+                    'flex w-full items-center justify-between gap-2 rounded-md px-1.5 py-1 text-left text-2xs',
                     hasChildren ? 'cursor-pointer hover:bg-muted/60' : 'cursor-default',
                 )}
             >
@@ -130,18 +130,18 @@ function MenuTreeNode({ menu, depth = 0 }: { menu: DashboardRsMenu; depth?: numb
                         )}
                     />
                     <span className="truncate font-medium">{menu.menu_name}</span>
-                    <span className="shrink-0 font-mono text-[10px] text-muted-foreground">#{menu.menu_id}</span>
+                    <span className="shrink-0 font-mono text-2xs text-muted-foreground">#{menu.menu_id}</span>
                 </span>
                 <span className="flex shrink-0 items-center gap-1.5">
                     {menu.menu_url && (
-                        <span className="max-w-28 truncate font-mono text-[10px] text-muted-foreground">
+                        <span className="max-w-28 truncate font-mono text-2xs text-muted-foreground">
                             {menu.menu_url}
                         </span>
                     )}
                     {status && (
                         <span
                             className={cn(
-                                'rounded-full px-1.5 py-0.5 text-[10px] font-medium',
+                                'rounded-full px-1.5 py-0.5 text-2xs font-medium',
                                 isActive
                                     ? 'bg-primary/15 text-primary dark:text-primary'
                                     : 'bg-muted text-muted-foreground',
@@ -163,7 +163,7 @@ function MenuTreeNode({ menu, depth = 0 }: { menu: DashboardRsMenu; depth?: numb
 function Field({ label, children }: { label: string; children: ReactNode }) {
     return (
         <div className="min-w-0 border-b border-border/60 pb-1.5">
-            <dt className="text-[10px] text-muted-foreground">{label}</dt>
+            <dt className="text-2xs text-muted-foreground">{label}</dt>
             <dd className="mt-0.5 wrap-break-word font-mono text-xs font-medium">{children}</dd>
         </div>
     )
@@ -244,13 +244,13 @@ export default function CurrentUserDebug() {
                             />
                         </div>
                         <div className="flex items-center gap-1.5 rounded-lg border bg-muted/40 px-2">
-                            <span className="text-[10px] font-medium text-muted-foreground">:pasien_id</span>
+                            <span className="text-2xs font-medium text-muted-foreground">:pasien_id</span>
                             <input
                                 type="text"
                                 value={sampleRmId}
                                 onChange={(e) => setSampleRmId(e.target.value)}
                                 aria-label="Nilai sample untuk parameter :pasien_id"
-                                className="h-7 w-28 bg-transparent font-mono text-[11px] outline-none"
+                                className="h-7 w-28 bg-transparent font-mono text-2xs outline-none"
                             />
                         </div>
                     </div>
@@ -276,19 +276,19 @@ export default function CurrentUserDebug() {
                                     >
                                         <div className="min-w-0 flex-1">
                                             <div className="flex flex-wrap items-center gap-1.5">
-                                                <span className="font-mono text-[11px] font-semibold text-foreground">
+                                                <span className="font-mono text-2xs font-semibold text-foreground">
                                                     {item.path}
                                                 </span>
-                                                <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                                                <span className="rounded-md bg-muted px-1.5 py-0.5 text-2xs text-muted-foreground">
                                                     {item.group}
                                                 </span>
                                                 {isCurrent && (
-                                                    <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                                                    <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-2xs font-medium text-primary">
                                                         aktif
                                                     </span>
                                                 )}
                                             </div>
-                                            <p className="mt-0.5 truncate text-[10px] text-muted-foreground">
+                                            <p className="mt-0.5 truncate text-2xs text-muted-foreground">
                                                 {item.label} • <span className="font-mono">{item.file}</span>
                                             </p>
                                         </div>
@@ -315,7 +315,7 @@ export default function CurrentUserDebug() {
                                                 }}
                                                 title={`Buka ${targetPath}`}
                                                 aria-label={`Buka ${targetPath}`}
-                                                className="flex items-center gap-1 rounded-md bg-primary px-2 py-1.5 text-[10px] font-medium text-primary-foreground hover:opacity-90"
+                                                className="flex items-center gap-1 rounded-md bg-primary px-2 py-1.5 text-2xs font-medium text-primary-foreground hover:opacity-90"
                                             >
                                                 <span>Go</span>
                                                 <ExternalLink className="size-3" />
@@ -376,10 +376,10 @@ export default function CurrentUserDebug() {
                     <div key={group.id} className="rounded-lg border border-border/70 bg-muted/30 p-2.5">
                         <div className="flex justify-between gap-2">
                             <span className="font-semibold">{group.name}</span>
-                            <span className="font-mono text-[10px] text-muted-foreground">ID: {group.id}</span>
+                            <span className="font-mono text-2xs text-muted-foreground">ID: {group.id}</span>
                         </div>
                         <p className="mt-0.5 text-muted-foreground">{group.description || '-'}</p>
-                        <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+                        <p className="mt-1 font-mono text-2xs text-muted-foreground">
                             Modi: {group.modiby ?? '-'} ({group.modidate ?? '-'})
                         </p>
                     </div>
@@ -410,7 +410,7 @@ export default function CurrentUserDebug() {
                     aria-hidden={open}
                     tabIndex={open ? -1 : 0}
                     className={cn(
-                        'flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-primary/30 bg-background/90 px-2 pr-2.5 text-[11px] shadow-md shadow-primary/10 backdrop-blur-md',
+                        'flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-primary/30 bg-background/90 px-2 pr-2.5 text-2xs shadow-md shadow-primary/10 backdrop-blur-md',
                         'hover:border-primary/60 hover:bg-primary/5',
                         FADE_TRANSITION,
                         open ? 'invisible scale-90 opacity-0' : 'visible scale-100 opacity-100',
@@ -426,7 +426,7 @@ export default function CurrentUserDebug() {
                         />
                     </span>
                     <span className="font-medium tracking-tight text-foreground">Debug</span>
-                    <span className="hidden max-w-28 truncate font-mono text-[10px] text-muted-foreground sm:inline">
+                    <span className="hidden max-w-28 truncate font-mono text-2xs text-muted-foreground sm:inline">
                         {user?.username ? `@${user.username}` : 'no-user'}
                     </span>
                 </button>
@@ -455,11 +455,11 @@ export default function CurrentUserDebug() {
                         <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
                                 <p className="truncate text-sm font-semibold">{user?.user_name ?? 'Tidak ada user'}</p>
-                                <span className="hidden truncate rounded-md bg-primary-foreground/15 px-1.5 py-0.5 font-mono text-[10px] text-primary-foreground sm:inline">
+                                <span className="hidden truncate rounded-md bg-primary-foreground/15 px-1.5 py-0.5 font-mono text-2xs text-primary-foreground sm:inline">
                                     {pathname}
                                 </span>
                             </div>
-                            <p className="truncate text-[11px] text-primary">
+                            <p className="truncate text-2xs text-primary">
                                 {user?.username ? `@${user.username}` : 'Current user debug'}
                             </p>
                         </div>
@@ -481,7 +481,7 @@ export default function CurrentUserDebug() {
                                 onClick={() => setSection(id)}
                                 aria-pressed={section === id}
                                 className={cn(
-                                    'flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium transition-colors',
+                                    'flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-2xs font-medium transition-colors',
                                     section === id
                                         ? 'bg-primary text-primary-foreground shadow-xs'
                                         : 'text-muted-foreground hover:bg-muted hover:text-foreground',

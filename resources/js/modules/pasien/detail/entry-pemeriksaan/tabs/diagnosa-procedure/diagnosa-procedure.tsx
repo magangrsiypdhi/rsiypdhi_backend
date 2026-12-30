@@ -274,13 +274,13 @@ export default function DiagnosaProsedur() {
                     <CardAction className="flex items-center gap-2">
                         <Badge
                             variant="outline"
-                            className="font-mono text-[11px] text-primary"
+                            className="font-mono text-2xs text-primary"
                         >
                             {diagnosaList.length} Diagnosa
                         </Badge>
                         <Badge
                             variant="outline"
-                            className="font-mono text-[11px] text-primary"
+                            className="font-mono text-2xs text-primary"
                         >
                             SOAP · A
                         </Badge>
@@ -331,7 +331,7 @@ export default function DiagnosaProsedur() {
                                         />
                                         <Label
                                             htmlFor="status-kasus-baru"
-                                            className="cursor-pointer text-[11px] font-normal"
+                                            className="cursor-pointer text-2xs font-normal"
                                         >
                                             Kasus Baru
                                         </Label>
@@ -344,7 +344,7 @@ export default function DiagnosaProsedur() {
                                         />
                                         <Label
                                             htmlFor="status-kasus-lama"
-                                            className="cursor-pointer text-[11px] font-normal"
+                                            className="cursor-pointer text-2xs font-normal"
                                         >
                                             Kasus Lama
                                         </Label>
@@ -385,7 +385,7 @@ export default function DiagnosaProsedur() {
                                     />
                                     <Label
                                         htmlFor="jenis-diagnosa-primer"
-                                        className="cursor-pointer text-[11px] font-normal"
+                                        className="cursor-pointer text-2xs font-normal"
                                     >
                                         Primer
                                     </Label>
@@ -398,7 +398,7 @@ export default function DiagnosaProsedur() {
                                     />
                                     <Label
                                         htmlFor="jenis-diagnosa-sekunder"
-                                        className="cursor-pointer text-[11px] font-normal"
+                                        className="cursor-pointer text-2xs font-normal"
                                     >
                                         Sekunder
                                     </Label>
@@ -411,7 +411,7 @@ export default function DiagnosaProsedur() {
                                     />
                                     <Label
                                         htmlFor="jenis-diagnosa-banding"
-                                        className="cursor-pointer text-[11px] font-normal"
+                                        className="cursor-pointer text-2xs font-normal"
                                     >
                                         {isPoliRehab ? "Fungsi" : "Banding"}
                                     </Label>
@@ -472,8 +472,8 @@ export default function DiagnosaProsedur() {
                                                     }
                                                     className={
                                                         dx.jenis === "primer"
-                                                            ? "bg-primary text-[10px]"
-                                                            : "text-[10px]"
+                                                            ? "bg-primary text-2xs"
+                                                            : "text-2xs"
                                                     }
                                                 >
                                                     {dx.jenis_label}
@@ -537,7 +537,7 @@ export default function DiagnosaProsedur() {
                     <CardAction>
                         <Badge
                             variant="outline"
-                            className="font-mono text-[11px] text-primary"
+                            className="font-mono text-2xs text-primary"
                         >
                             {prosedurList.length} Prosedur
                         </Badge>

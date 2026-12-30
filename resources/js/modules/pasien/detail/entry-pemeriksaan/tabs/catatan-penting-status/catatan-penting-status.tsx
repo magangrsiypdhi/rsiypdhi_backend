@@ -57,7 +57,7 @@ export default function CatatanPentingStatus() {
                     <CardAction>
                         <Badge
                             variant="outline"
-                            className="font-mono text-[11px] text-primary"
+                            className="font-mono text-2xs text-primary"
                         >
                             Lintas Kunjungan
                         </Badge>
@@ -95,7 +95,7 @@ export default function CatatanPentingStatus() {
                     <CardAction>
                         <Badge
                             variant="outline"
-                            className="font-mono text-[11px] text-primary"
+                            className="font-mono text-2xs text-primary"
                         >
                             PPI &amp; PRMRJ
                         </Badge>
