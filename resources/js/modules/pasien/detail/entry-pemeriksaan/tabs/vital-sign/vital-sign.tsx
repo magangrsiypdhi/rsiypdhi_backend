@@ -1,8 +1,6 @@
-import { router, usePage } from "@inertiajs/react";
-import { useForm } from "@tanstack/react-form";
+import { useForm, usePage } from "@inertiajs/react";
 import { Activity, Ruler, Save } from "lucide-react";
-import { useState } from "react";
-import { useParams, useSearchParams } from "~/lib/router";
+import { useEffect, useRef } from "react";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
@@ -23,6 +21,7 @@ import {
 } from "~/components/ui/select";
 import { Separator } from "~/components/ui/separator";
 import { toast } from "~/components/ui/toast";
+import { useParams, useSearchParams } from "~/lib/router";
 import type { GetVitalSignResponse, VitalSignFormValues } from "./types";
 import {
     initialVitalSignValues,
@@ -74,38 +73,80 @@ type VitalSignFormProps = {
 };
 
 function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
-    const [isPending, setIsPending] = useState(false);
+    const endpointUrl = `/dashboard/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/vital_sign?trx_id=${encodeURIComponent(trxId)}`;
 
-    const form = useForm({
-        defaultValues,
-        onSubmit: async ({ value }) => {
-            const requestPayload = mapVitalSignPayload(value);
+    const { data, setData, post, processing, isDirty, transform, setDefaults } =
+        useForm<VitalSignFormValues>(defaultValues);
 
-            router.post(
-                `/dashboard/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/vital_sign?trx_id=${encodeURIComponent(trxId)}`,
-                requestPayload,
-                {
-                    preserveScroll: true,
-                    preserveState: true,
-                    only: ["vitalSign", "flash"],
-                    onStart: () => setIsPending(true),
-                    onFinish: () => setIsPending(false),
-                    onSuccess: () => {
-                        toast.add({
-                            type: "success",
-                            description: "Berhasil menyimpan vital sign",
-                        });
-                    },
-                    onError: () => {
-                        toast.add({
-                            type: "error",
-                            description: "Gagal menyimpan vital sign",
-                        });
-                    },
+    // Transform payload sebelum dikirim oleh Inertia `post()`
+    transform((currentData) => mapVitalSignPayload(currentData));
+
+    // Ref untuk auto-save saat unmount / pagehide
+    const dataRef = useRef(data);
+    dataRef.current = data;
+
+    const isDirtyRef = useRef(isDirty);
+    isDirtyRef.current = isDirty;
+
+    const urlRef = useRef(endpointUrl);
+    urlRef.current = endpointUrl;
+
+    useEffect(() => {
+        const autoSave = () => {
+            if (!isDirtyRef.current) return;
+
+            const requestPayload = mapVitalSignPayload(dataRef.current);
+            const xsrfToken = document.cookie
+                .split("; ")
+                .find((row) => row.startsWith("XSRF-TOKEN="))
+                ?.split("=")[1];
+
+            void fetch(urlRef.current, {
+                method: "POST",
+                keepalive: true,
+                headers: {
+                    "Content-Type": "application/json",
+                    Accept: "application/json",
+                    ...(xsrfToken
+                        ? { "X-XSRF-TOKEN": decodeURIComponent(xsrfToken) }
+                        : {}),
                 },
-            );
-        },
-    });
+                body: JSON.stringify(requestPayload),
+            }).catch((err) => {
+                console.error("Gagal auto-save vital sign saat cleanup:", err);
+            });
+        };
+
+        window.addEventListener("pagehide", autoSave);
+
+        return () => {
+            window.removeEventListener("pagehide", autoSave);
+            autoSave();
+        };
+    }, []);
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+
+        post(endpointUrl, {
+            preserveScroll: true,
+            preserveState: true,
+            only: ["vitalSign", "flash"],
+            onSuccess: () => {
+                setDefaults(); // reset isDirty menjadi false setelah berhasil simpan
+                toast.add({
+                    type: "success",
+                    description: "Berhasil menyimpan vital sign",
+                });
+            },
+            onError: () => {
+                toast.add({
+                    type: "error",
+                    description: "Gagal menyimpan vital sign",
+                });
+            },
+        });
+    };
 
     const vitalNumericFields = [
         {
@@ -186,24 +227,19 @@ function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
     ];
 
     return (
-        <form
-            className="space-y-3 p-px text-xs"
-            onSubmit={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                void form.handleSubmit();
-            }}
-        >
-            <div className="flex justify-end">
-                <Button
-                    type="submit"
-                    disabled={isPending}
-                    className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
-                >
-                    <Save className="size-4" />
-                    {isPending ? "Menyimpan..." : "Simpan Data"}
-                </Button>
-            </div>
+        <form className="space-y-3 p-px text-xs" onSubmit={handleSubmit}>
+            {
+                // <div className="flex justify-end">
+                //     <Button
+                //         type="submit"
+                //         disabled={processing}
+                //         className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
+                //     >
+                //         <Save className="size-4" />
+                //         {processing ? "Menyimpan..." : "Simpan Data"}
+                //     </Button>
+                // </div>
+            }
 
             {/* CARD 1: TANDA-TANDA VITAL - 1 LAPISAN */}
             <Card className="gap-3 p-3 shadow-none">
@@ -226,81 +262,71 @@ function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
 
                 <CardContent className="p-0">
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-4">
-                        <form.Field
-                            name="keadaanUmum"
-                            children={(field) => (
-                                <div className="flex flex-col gap-1">
-                                    <Label
-                                        htmlFor="vs-ku"
-                                        className="text-xs font-medium"
-                                    >
-                                        Keadaan Umum (KU)
-                                    </Label>
-                                    <Select
-                                        value={field.state.value}
-                                        onValueChange={(value) =>
-                                            field.handleChange(value ?? "")
-                                        }
-                                    >
-                                        <SelectTrigger
-                                            id="vs-ku"
-                                            className="h-8 w-full text-xs"
+                        <div className="flex flex-col gap-1">
+                            <Label
+                                htmlFor="vs-ku"
+                                className="text-xs font-medium"
+                            >
+                                Keadaan Umum (KU)
+                            </Label>
+                            <Select
+                                value={data.keadaanUmum}
+                                onValueChange={(value) =>
+                                    setData("keadaanUmum", value ?? "")
+                                }
+                            >
+                                <SelectTrigger
+                                    id="vs-ku"
+                                    className="h-8 w-full text-xs"
+                                >
+                                    <SelectValue placeholder="Pilih keadaan umum" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {KEADAAN_UMUM_OPTIONS.map((ku) => (
+                                        <SelectItem
+                                            key={ku}
+                                            value={ku}
+                                            className="text-xs"
                                         >
-                                            <SelectValue placeholder="Pilih keadaan umum" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {KEADAAN_UMUM_OPTIONS.map((ku) => (
-                                                <SelectItem
-                                                    key={ku}
-                                                    value={ku}
-                                                    className="text-xs"
-                                                >
-                                                    {ku}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                            )}
-                        />
+                                            {ku}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
 
-                        <form.Field
-                            name="kesadaran"
-                            children={(field) => (
-                                <div className="flex flex-col gap-1">
-                                    <Label
-                                        htmlFor="vs-kesadaran"
-                                        className="text-xs font-medium"
-                                    >
-                                        Kesadaran
-                                    </Label>
-                                    <Select
-                                        value={field.state.value}
-                                        onValueChange={(value) =>
-                                            field.handleChange(value ?? "")
-                                        }
-                                    >
-                                        <SelectTrigger
-                                            id="vs-kesadaran"
-                                            className="h-8 w-full text-xs"
+                        <div className="flex flex-col gap-1">
+                            <Label
+                                htmlFor="vs-kesadaran"
+                                className="text-xs font-medium"
+                            >
+                                Kesadaran
+                            </Label>
+                            <Select
+                                value={data.kesadaran}
+                                onValueChange={(value) =>
+                                    setData("kesadaran", value ?? "")
+                                }
+                            >
+                                <SelectTrigger
+                                    id="vs-kesadaran"
+                                    className="h-8 w-full text-xs"
+                                >
+                                    <SelectValue placeholder="Pilih kesadaran" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {KESADARAN_OPTIONS.map((item) => (
+                                        <SelectItem
+                                            key={item.value}
+                                            value={item.value}
+                                            className="text-xs"
                                         >
-                                            <SelectValue placeholder="Pilih kesadaran" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {KESADARAN_OPTIONS.map((item) => (
-                                                <SelectItem
-                                                    key={item.value}
-                                                    value={item.value}
-                                                    className="text-xs"
-                                                >
-                                                    {item.label}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                            )}
-                        />
+                                            {item.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
 
                         <div className="flex flex-col gap-1 sm:col-span-2">
                             <div className="flex items-center justify-between">
@@ -315,55 +341,41 @@ function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
                                 </span>
                             </div>
                             <div className="flex items-center gap-2">
-                                <form.Field
-                                    name="sistolik"
-                                    children={(field) => (
-                                        <div className="relative flex-1">
-                                            <Input
-                                                id="vs-sistolik"
-                                                aria-label="Sistolik"
-                                                inputMode="numeric"
-                                                placeholder="120"
-                                                value={field.state.value}
-                                                onChange={(e) =>
-                                                    field.handleChange(
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                className="h-8 pr-12 font-mono text-xs"
-                                            />
-                                            <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[10px] text-muted-foreground">
-                                                Sistolik
-                                            </span>
-                                        </div>
-                                    )}
-                                />
+                                <div className="relative flex-1">
+                                    <Input
+                                        id="vs-sistolik"
+                                        aria-label="Sistolik"
+                                        inputMode="numeric"
+                                        placeholder="120"
+                                        value={data.sistolik}
+                                        onChange={(e) =>
+                                            setData("sistolik", e.target.value)
+                                        }
+                                        className="h-8 pr-12 font-mono text-xs"
+                                    />
+                                    <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[10px] text-muted-foreground">
+                                        Sistolik
+                                    </span>
+                                </div>
                                 <span className="font-semibold text-muted-foreground">
                                     /
                                 </span>
-                                <form.Field
-                                    name="diastolik"
-                                    children={(field) => (
-                                        <div className="relative flex-1">
-                                            <Input
-                                                id="vs-diastolik"
-                                                aria-label="Diastolik"
-                                                inputMode="numeric"
-                                                placeholder="80"
-                                                value={field.state.value}
-                                                onChange={(e) =>
-                                                    field.handleChange(
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                className="h-8 pr-14 font-mono text-xs"
-                                            />
-                                            <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[10px] text-muted-foreground">
-                                                Diastolik
-                                            </span>
-                                        </div>
-                                    )}
-                                />
+                                <div className="relative flex-1">
+                                    <Input
+                                        id="vs-diastolik"
+                                        aria-label="Diastolik"
+                                        inputMode="numeric"
+                                        placeholder="80"
+                                        value={data.diastolik}
+                                        onChange={(e) =>
+                                            setData("diastolik", e.target.value)
+                                        }
+                                        className="h-8 pr-14 font-mono text-xs"
+                                    />
+                                    <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[10px] text-muted-foreground">
+                                        Diastolik
+                                    </span>
+                                </div>
                             </div>
                         </div>
 
@@ -377,37 +389,29 @@ function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
                                 inputMode,
                                 paddingRight,
                             }) => (
-                                <form.Field
-                                    key={id}
-                                    name={name}
-                                    children={(field) => (
-                                        <div className="flex flex-col gap-1">
-                                            <Label
-                                                htmlFor={id}
-                                                className="text-xs font-medium"
-                                            >
-                                                {label}
-                                            </Label>
-                                            <div className="relative">
-                                                <Input
-                                                    id={id}
-                                                    inputMode={inputMode}
-                                                    placeholder={placeholder}
-                                                    value={field.state.value}
-                                                    onChange={(e) =>
-                                                        field.handleChange(
-                                                            e.target.value,
-                                                        )
-                                                    }
-                                                    className={`h-8 font-mono text-xs ${paddingRight}`}
-                                                />
-                                                <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[11px] text-muted-foreground">
-                                                    {unit}
-                                                </span>
-                                            </div>
-                                        </div>
-                                    )}
-                                />
+                                <div key={id} className="flex flex-col gap-1">
+                                    <Label
+                                        htmlFor={id}
+                                        className="text-xs font-medium"
+                                    >
+                                        {label}
+                                    </Label>
+                                    <div className="relative">
+                                        <Input
+                                            id={id}
+                                            inputMode={inputMode}
+                                            placeholder={placeholder}
+                                            value={data[name]}
+                                            onChange={(e) =>
+                                                setData(name, e.target.value)
+                                            }
+                                            className={`h-8 font-mono text-xs ${paddingRight}`}
+                                        />
+                                        <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[11px] text-muted-foreground">
+                                            {unit}
+                                        </span>
+                                    </div>
+                                </div>
                             ),
                         )}
                     </div>
@@ -445,37 +449,29 @@ function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
                                 inputMode,
                                 paddingRight,
                             }) => (
-                                <form.Field
-                                    key={id}
-                                    name={name}
-                                    children={(field) => (
-                                        <div className="flex flex-col gap-1">
-                                            <Label
-                                                htmlFor={id}
-                                                className="text-xs font-medium"
-                                            >
-                                                {label}
-                                            </Label>
-                                            <div className="relative">
-                                                <Input
-                                                    id={id}
-                                                    inputMode={inputMode}
-                                                    placeholder={placeholder}
-                                                    value={field.state.value}
-                                                    onChange={(e) =>
-                                                        field.handleChange(
-                                                            e.target.value,
-                                                        )
-                                                    }
-                                                    className={`h-8 font-mono text-xs ${paddingRight}`}
-                                                />
-                                                <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[11px] text-muted-foreground">
-                                                    {unit}
-                                                </span>
-                                            </div>
-                                        </div>
-                                    )}
-                                />
+                                <div key={id} className="flex flex-col gap-1">
+                                    <Label
+                                        htmlFor={id}
+                                        className="text-xs font-medium"
+                                    >
+                                        {label}
+                                    </Label>
+                                    <div className="relative">
+                                        <Input
+                                            id={id}
+                                            inputMode={inputMode}
+                                            placeholder={placeholder}
+                                            value={data[name]}
+                                            onChange={(e) =>
+                                                setData(name, e.target.value)
+                                            }
+                                            className={`h-8 font-mono text-xs ${paddingRight}`}
+                                        />
+                                        <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[11px] text-muted-foreground">
+                                            {unit}
+                                        </span>
+                                    </div>
+                                </div>
                             ),
                         )}
                     </div>

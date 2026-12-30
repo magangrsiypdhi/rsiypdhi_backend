@@ -1,14 +1,14 @@
 import { useReduceQueryParams } from "~/lib/use-reduce-query-params";
 import type { BagianPengisianId } from "../components/entry-pemeriksaan-leftside";
 import Anamnesa from "../tabs/anamnesa/anamnesa";
-import CatatanPentingStatus from "../tabs/catatan-penting-status";
+import CatatanPentingStatus from "../tabs/catatan-penting-status/catatan-penting-status";
 import DiagnosaProsedur from "../tabs/diagnosa-procedure/diagnosa-procedure";
 import LayananKfr from "../tabs/layanan-kedokteran-fisik-rehab/layanan-kfr";
-import PenunjangHistori from "../tabs/penunjang-history";
+import PenunjangHistori from "../tabs/penunjang-history/penunjang-history";
 import PermasalahanMedis from "../tabs/permasalahan-medis/permasalahan-medis";
-import ResepObat from "../tabs/resep-obat";
-import TataLaksana from "../tabs/tata-laksana";
-import TindakanBilling from "../tabs/tindakan-billing";
+import ResepObat from "../tabs/resep-obat/resep-obat";
+import TataLaksana from "../tabs/tata-laksana/tata-laksana";
+import TindakanBilling from "../tabs/tindakan-billing/tindakan-billing";
 import VitalSign from "../tabs/vital-sign/vital-sign";
 
 const DEFAULT_TAB: BagianPengisianId = "anamnesa";

@@ -33,15 +33,17 @@ export default function LayananKfr() {
             className="space-y-3 p-px text-xs"
             onSubmit={(e) => e.preventDefault()}
         >
-            <div className="flex justify-end">
-                <Button
-                    type="submit"
-                    className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
-                >
-                    <Save className="size-4" />
-                    Simpan Data
-                </Button>
-            </div>
+            {
+                // <div className="flex justify-end">
+                //     <Button
+                //         type="submit"
+                //         className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
+                //     >
+                //         <Save className="size-4" />
+                //         Simpan Data
+                //     </Button>
+                // </div>
+            }
 
             {/* LAYANAN KEDOKTERAN FISIK DAN REHABILITASI */}
             <Card className="gap-3 p-3 shadow-none">

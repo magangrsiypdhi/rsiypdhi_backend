@@ -42,7 +42,7 @@ import {
     TableRow,
 } from "~/components/ui/table";
 import { Textarea } from "~/components/ui/textarea";
-import { HARDCODED_PEMERIKSAAN_STATE } from "./mock-data";
+import { HARDCODED_PEMERIKSAAN_STATE } from "../persistance/mock-data";
 
 const ATURAN_PAKAI_OPTIONS = [
     "1x1",
