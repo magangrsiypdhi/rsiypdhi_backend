@@ -1,15 +1,10 @@
-import { router, usePage } from "@inertiajs/react";
+import { router } from "@inertiajs/react";
 import {
     ClipboardCheck,
-    Download,
-    Hand,
-    HeartPulse,
     Plus,
-    Save,
     Trash2,
-    Users,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import {
@@ -22,6 +17,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "~/components/ui/dialog";
+import { Field, FieldGroup } from "~/components/ui/field";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import {
@@ -31,7 +27,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from "~/components/ui/select";
-import { Separator } from "~/components/ui/separator";
 import {
     Table,
     TableBody,
@@ -43,10 +38,10 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { Textarea } from "~/components/ui/textarea";
 import { toast } from "~/components/ui/toast";
+import { generateLocalId } from "./mappers";
 import type {
     AlergiJenis,
     PengkajianKeperawatanLatestResponse,
-    PengkajianKeperawatanResponse,
     PengkajianKeperawatanState,
 } from "./types";
 
@@ -54,32 +49,12 @@ type PengkajianKeperawatanSectionProps = {
     pasienId: string;
     medisId: string;
     drId?: string;
-    registerGetter?: (getter: () => PengkajianKeperawatanState) => void;
-};
-
-const INITIAL_PENGKAJIAN: PengkajianKeperawatanState = {
-    keluhanUtama: "",
-    riwayatSekarang: "",
-    rpdList: [],
-    isAddingRpd: false,
-    rpdPenyakit: "",
-    rpdKeterangan: "",
-    rpkList: [],
-    isAddingRpk: false,
-    rpkPenyakit: "",
-    rpkKeterangan: "",
-    alergiList: [],
-    isAddingAlergi: false,
-    alergiJenis: "Obat",
-    alergiNama: "",
-    alergiPemicu: "",
-    alergiKet: "",
-    informasiLain: "",
-    metodeAnamnesa: "Auto Anamnesa",
-    sumberAnamnesa: "",
-    alatBantu: "Tidak",
-    cacatAdl: "Tidak",
-    cacatAdlKeterangan: "",
+    pengkajian: PengkajianKeperawatanState;
+    onChange: (
+        updater: (
+            prev: PengkajianKeperawatanState,
+        ) => PengkajianKeperawatanState,
+    ) => void;
 };
 
 const METODE_TAB_VALUES = {
@@ -87,127 +62,44 @@ const METODE_TAB_VALUES = {
     Alloanamnesis: "Allo Anamnesa",
 } as const;
 
-function generateId(): string {
-    if (
-        typeof crypto !== "undefined" &&
-        typeof crypto.randomUUID === "function"
-    ) {
-        return crypto.randomUUID();
-    }
-
-    return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
-function parseAlergiText(
-    raw?: string | null,
-): PengkajianKeperawatanState["alergiList"] {
-    const trimmed = (raw ?? "").trim().replace(/^Alergi\s*:\s*/i, "");
-    if (!trimmed) return [];
-
-    return trimmed
-        .split(";")
-        .map((part) => part.trim())
-        .filter(Boolean)
-        .map((part, idx) => {
-            const [firstPart = "", reaksi = "", ...rest] = part
-                .split(" - ")
-                .map((s) => s.trim());
-
-            const jenisMatch = firstPart.match(
-                /^(Obat|Makanan|Lainnya)\s*:\s*(.*)$/i,
-            );
-            const rawJenis = jenisMatch?.[1];
-            const jenis: AlergiJenis | undefined = rawJenis
-                ? ((rawJenis.charAt(0).toUpperCase() +
-                      rawJenis.slice(1).toLowerCase()) as AlergiJenis)
-                : undefined;
-
-            const namaPemicu = jenisMatch ? jenisMatch[2].trim() : firstPart;
-
-            const keteranganTambahan = rest.join(" - ").trim();
-
-            return {
-                id: `db-alergi-${idx + 1}`,
-                jenisAlergi: jenis ?? "Lainnya",
-                pemicu: namaPemicu, // Nama pemicu alergi (mis. "Pemicu Sample")
-                reaksi: reaksi, // Reaksi alergi (mis. "Reaksi Sample")
-                keterangan: keteranganTambahan, // Keterangan tambahan (mis. "Tambahan Sample")
-            };
-        });
-}
-
 export function PengkajianKeperawatanSection({
     pasienId,
     medisId,
     drId = "",
-    registerGetter,
+    pengkajian,
+    onChange,
 }: PengkajianKeperawatanSectionProps) {
-    const { props } = usePage<{
-        pengkajianKeperawatan?: PengkajianKeperawatanResponse | null;
-        banner?: { visit?: { dr_id?: string } } | null;
-    }>();
-
-    const data = props.pengkajianKeperawatan;
-    const effectiveDrId = (drId || props.banner?.visit?.dr_id || "").trim();
-    const [isFetching, setIsFetching] = useState(false);
     const [isPullingLatest, setIsPullingLatest] = useState(false);
-    const [pengkajian, setPengkajian] =
-        useState<PengkajianKeperawatanState>(INITIAL_PENGKAJIAN);
 
-console.log({ drId, bannerDrId: props.banner?.visit?.dr_id, effectiveDrId });
+    const [isAddingRpd, setIsAddingRpd] = useState(false);
+    const [rpdPenyakit, setRpdPenyakit] = useState("");
+    const [rpdKeterangan, setRpdKeterangan] = useState("");
 
-    useEffect(() => {
-        registerGetter?.(() => pengkajian);
-    }, [pengkajian, registerGetter]);
+    const [isAddingRpk, setIsAddingRpk] = useState(false);
+    const [rpkPenyakit, setRpkPenyakit] = useState("");
+    const [rpkKeterangan, setRpkKeterangan] = useState("");
 
-    const refetch = () => {
-        router.reload({
-            only: ["pengkajianKeperawatan"],
-            onStart: () => {
-                setIsFetching(true);
-                setIsPullingLatest(true);
-            },
-            onFinish: () => {
-                setIsFetching(false);
-                setIsPullingLatest(false);
-            },
-        });
-    };
+    const [isAddingAlergi, setIsAddingAlergi] = useState(false);
+    const [alergiJenis, setAlergiJenis] = useState<AlergiJenis>("Obat");
+    const [alergiNama, setAlergiNama] = useState("");
+    const [alergiPemicu, setAlergiPemicu] = useState("");
+    const [alergiKet, setAlergiKet] = useState("");
 
-    useEffect(() => {
-        if (!data) return;
-
-        setPengkajian((prev) => ({
-            ...prev,
-            keluhanUtama: data.keluhan_utama ?? "",
-            riwayatSekarang: data.rps ?? "",
-            rpdList: data.rpd_list ?? [],
-            rpkList: data.rpk_list ?? [],
-            alergiList: parseAlergiText(data.alergi),
-            informasiLain: data.informasi_lain ?? "",
-            metodeAnamnesa: data.metode_anamnesa ?? prev.metodeAnamnesa,
-            sumberAnamnesa: data.sumber_anamnesa ?? "",
-            alatBantu: data.alat_bantu ?? prev.alatBantu,
-            cacatAdl: data.cacat_adl ?? prev.cacatAdl,
-            cacatAdlKeterangan: data.cacat_adl_keterangan ?? "",
-        }));
-    }, [data]);
-function handleTarikSubjektifTerakhir() {
+    function handleTarikSubjektifTerakhir() {
         if (!pasienId || !medisId) return;
 
-        if (!effectiveDrId) {
+        if (!drId) {
             toast.add({
                 type: "error",
                 description:
                     "Parameter dr_id belum tersedia untuk menarik subjektif terakhir.",
             });
-
             return;
         }
 
         router.reload({
             data: {
-                dr_id: effectiveDrId,
+                dr_id: drId,
                 exclude_medis_id: medisId,
             },
             only: ["latestSubjektif"],
@@ -229,7 +121,7 @@ function handleTarikSubjektifTerakhir() {
                     return;
                 }
 
-                setPengkajian((prev) => ({
+                onChange((prev) => ({
                     ...prev,
                     keluhanUtama: latest.keluhan_utama || prev.keluhanUtama,
                     riwayatSekarang: latest.rps || prev.riwayatSekarang,
@@ -257,64 +149,64 @@ function handleTarikSubjektifTerakhir() {
     }
 
     function handleSimpanRpd() {
-        if (!pengkajian.rpdPenyakit.trim()) return;
+        if (!rpdPenyakit.trim()) return;
 
-        setPengkajian((prev) => ({
+        onChange((prev) => ({
             ...prev,
             rpdList: [
                 ...prev.rpdList,
                 {
-                    id: generateId(),
-                    penyakit: prev.rpdPenyakit.trim(),
-                    keterangan: prev.rpdKeterangan.trim() || "-",
+                    id: generateLocalId(),
+                    penyakit: rpdPenyakit.trim(),
+                    keterangan: rpdKeterangan.trim() || "-",
                 },
             ],
-            rpdPenyakit: "",
-            rpdKeterangan: "",
-            isAddingRpd: false,
         }));
+        setRpdPenyakit("");
+        setRpdKeterangan("");
+        setIsAddingRpd(false);
     }
 
     function handleSimpanRpk() {
-        if (!pengkajian.rpkPenyakit.trim()) return;
+        if (!rpkPenyakit.trim()) return;
 
-        setPengkajian((prev) => ({
+        onChange((prev) => ({
             ...prev,
             rpkList: [
                 ...prev.rpkList,
                 {
-                    id: generateId(),
-                    penyakit: prev.rpkPenyakit.trim(),
-                    keterangan: prev.rpkKeterangan.trim() || "-",
+                    id: generateLocalId(),
+                    penyakit: rpkPenyakit.trim(),
+                    keterangan: rpkKeterangan.trim() || "-",
                 },
             ],
-            rpkPenyakit: "",
-            rpkKeterangan: "",
-            isAddingRpk: false,
         }));
+        setRpkPenyakit("");
+        setRpkKeterangan("");
+        setIsAddingRpk(false);
     }
 
     function handleSimpanAlergi() {
-        if (!pengkajian.alergiNama.trim()) return;
+        if (!alergiNama.trim()) return;
 
-        setPengkajian((prev) => ({
+        onChange((prev) => ({
             ...prev,
             alergiList: [
                 ...prev.alergiList,
                 {
-                    id: generateId(),
-                    jenisAlergi: prev.alergiJenis,
-                    pemicu: prev.alergiNama.trim(),
-                    reaksi: prev.alergiPemicu.trim(),
-                    keterangan: prev.alergiKet.trim(),
+                    id: generateLocalId(),
+                    jenisAlergi: alergiJenis,
+                    pemicu: alergiNama.trim(),
+                    reaksi: alergiPemicu.trim(),
+                    keterangan: alergiKet.trim(),
                 },
             ],
-            alergiJenis: "Obat",
-            alergiNama: "",
-            alergiPemicu: "",
-            alergiKet: "",
-            isAddingAlergi: false,
         }));
+        setAlergiJenis("Obat");
+        setAlergiNama("");
+        setAlergiPemicu("");
+        setAlergiKet("");
+        setIsAddingAlergi(false);
     }
 
     const metodeTabValue =
@@ -339,7 +231,7 @@ function handleTarikSubjektifTerakhir() {
                     <Tabs
                         value={metodeTabValue}
                         onValueChange={(v) =>
-                            setPengkajian((prev) => ({
+                            onChange((prev) => ({
                                 ...prev,
                                 metodeAnamnesa:
                                     METODE_TAB_VALUES[
@@ -366,7 +258,7 @@ function handleTarikSubjektifTerakhir() {
                             aria-label="Sumber anamnesa"
                             value={pengkajian.sumberAnamnesa}
                             onChange={(e) =>
-                                setPengkajian((prev) => ({
+                                onChange((prev) => ({
                                     ...prev,
                                     sumberAnamnesa: e.target.value,
                                 }))
@@ -375,11 +267,11 @@ function handleTarikSubjektifTerakhir() {
                             className="h-7 w-36 text-xs"
                         />
                     )}
-                   <Button
+                    <Button
                         type="button"
                         variant="outline"
                         size="xs"
-                        disabled={isFetching || isPullingLatest || !effectiveDrId}
+                        disabled={isPullingLatest || !drId}
                         onClick={handleTarikSubjektifTerakhir}
                         className="h-7 shrink-0 border-primary px-2.5 text-xs font-medium text-primary"
                     >
@@ -404,16 +296,12 @@ function handleTarikSubjektifTerakhir() {
                             name="keluhan_utama"
                             value={pengkajian.keluhanUtama}
                             onChange={(e) =>
-                                setPengkajian((prev) => ({
+                                onChange((prev) => ({
                                     ...prev,
                                     keluhanUtama: e.target.value,
                                 }))
                             }
-                            placeholder={
-                                isFetching
-                                    ? "Memuat keluhan utama..."
-                                    : "Keluhan utama pasien"
-                            }
+                            placeholder="Keluhan utama pasien"
                             className="min-h-20 resize-y text-xs leading-relaxed shadow-none"
                         />
                     </div>
@@ -431,7 +319,7 @@ function handleTarikSubjektifTerakhir() {
                             name="riwayat_penyakit_sekarang"
                             value={pengkajian.riwayatSekarang}
                             onChange={(e) =>
-                                setPengkajian((prev) => ({
+                                onChange((prev) => ({
                                     ...prev,
                                     riwayatSekarang: e.target.value,
                                 }))
@@ -451,147 +339,97 @@ function handleTarikSubjektifTerakhir() {
                                 Riwayat Penyakit Dahulu
                             </span>
 
-                            <div className="flex items-center gap-3">
-                                {/* <button
-                                    type="button"
-                                    onClick={() => void refetch()}
-                                    className="inline-flex items-center gap-1 text-xs font-medium text-warning hover:underline"
+                            <Dialog
+                                open={isAddingRpd}
+                                onOpenChange={(open) => {
+                                    setIsAddingRpd(open);
+                                    if (!open) {
+                                        setRpdPenyakit("");
+                                        setRpdKeterangan("");
+                                    }
+                                }}
+                            >
+                                <DialogTrigger
+                                    render={
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="xs"
+                                            className="h-7 gap-1 px-2.5 text-xs font-medium text-primary"
+                                        />
+                                    }
                                 >
-                                    <Download className="size-3.5" />
-                                    Tarik data
-                                </button> */}
+                                    <Plus className="size-3.5" />
+                                    <span>Tambah</span>
+                                </DialogTrigger>
 
-                                <Dialog
-                                    open={pengkajian.isAddingRpd}
-                                    onOpenChange={(open) => {
-                                        setPengkajian((prev) => ({
-                                            ...prev,
-                                            isAddingRpd: open,
-                                            ...(!open && {
-                                                rpdPenyakit: "",
-                                                rpdKeterangan: "",
-                                            }),
-                                        }));
-                                    }}
-                                >
-                                    <DialogTrigger
-                                        render={
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                size="xs"
-                                                className="h-7 gap-1 px-2.5 text-xs font-medium text-primary"
+                                <DialogContent className="sm:max-w-sm">
+                                    <DialogHeader>
+                                        <DialogTitle>
+                                            Tambah Riwayat Penyakit Dahulu
+                                        </DialogTitle>
+                                        <DialogDescription>
+                                            Pencatatan riwayat penyakit yang
+                                            pernah diderita pasien
+                                        </DialogDescription>
+                                    </DialogHeader>
+
+                                    <FieldGroup>
+                                        <Field>
+                                            <Label htmlFor="rpd-penyakit">
+                                                Nama Penyakit *
+                                            </Label>
+                                            <Input
+                                                id="rpd-penyakit"
+                                                value={rpdPenyakit}
+                                                onChange={(e) =>
+                                                    setRpdPenyakit(
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                placeholder="Masukkan nama penyakit..."
                                             />
-                                        }
-                                    >
-                                        <Plus className="size-3.5" />
-                                        <span>Tambah</span>
-                                    </DialogTrigger>
+                                        </Field>
 
-                                    <DialogContent className="max-w-lg gap-0 overflow-hidden p-0 text-xs shadow-none">
-                                        <DialogHeader className="flex flex-row items-center gap-3 space-y-0 bg-primary px-4 py-3.5 text-left text-primary-foreground">
-                                            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-foreground/15 text-primary-foreground">
-                                                <HeartPulse className="size-4" />
-                                            </div>
-
-                                            <div className="space-y-0.5">
-                                                <DialogTitle className="text-sm font-semibold text-primary-foreground">
-                                                    Tambah Riwayat Penyakit
-                                                    Dahulu
-                                                </DialogTitle>
-
-                                                <DialogDescription className="text-[11px] text-primary-foreground/80">
-                                                    Pencatatan riwayat penyakit
-                                                    yang pernah diderita pasien
-                                                </DialogDescription>
-                                            </div>
-                                        </DialogHeader>
-
-                                        <div className="space-y-3 p-4">
-                                            <div className="space-y-1.5">
-                                                <Label htmlFor="rpd-penyakit">
-                                                    Nama Penyakit *
-                                                </Label>
-
-                                                <Input
-                                                    id="rpd-penyakit"
-                                                    value={
-                                                        pengkajian.rpdPenyakit
-                                                    }
-                                                    onChange={(e) =>
-                                                        setPengkajian(
-                                                            (prev) => ({
-                                                                ...prev,
-                                                                rpdPenyakit:
-                                                                    e.target
-                                                                        .value,
-                                                            }),
-                                                        )
-                                                    }
-                                                    placeholder="Masukkan nama penyakit..."
-                                                    className="h-8 text-xs"
-                                                />
-                                            </div>
-
-                                            <Separator />
-
-                                            <div className="space-y-1.5">
-                                                <Label htmlFor="rpd-keterangan">
-                                                    Keterangan
-                                                </Label>
-
-                                                <Textarea
-                                                    id="rpd-keterangan"
-                                                    rows={3}
-                                                    value={
-                                                        pengkajian.rpdKeterangan
-                                                    }
-                                                    onChange={(e) =>
-                                                        setPengkajian(
-                                                            (prev) => ({
-                                                                ...prev,
-                                                                rpdKeterangan:
-                                                                    e.target
-                                                                        .value,
-                                                            }),
-                                                        )
-                                                    }
-                                                    placeholder="Keterangan tambahan..."
-                                                    className="min-h-18 resize-y text-xs leading-relaxed"
-                                                />
-                                            </div>
-                                        </div>
-
-                                        <DialogFooter className="border-t px-4 py-3 sm:justify-end">
-                                            <DialogClose
-                                                render={
-                                                    <Button
-                                                        type="button"
-                                                        variant="outline"
-                                                        size="xs"
-                                                        className="h-8 px-3 text-xs"
-                                                    />
+                                        <Field>
+                                            <Label htmlFor="rpd-keterangan">
+                                                Keterangan
+                                            </Label>
+                                            <Textarea
+                                                id="rpd-keterangan"
+                                                rows={3}
+                                                value={rpdKeterangan}
+                                                onChange={(e) =>
+                                                    setRpdKeterangan(
+                                                        e.target.value,
+                                                    )
                                                 }
-                                            >
-                                                Batal
-                                            </DialogClose>
+                                                placeholder="Keterangan tambahan..."
+                                            />
+                                        </Field>
+                                    </FieldGroup>
 
-                                            <Button
-                                                type="button"
-                                                size="xs"
-                                                disabled={
-                                                    !pengkajian.rpdPenyakit.trim()
-                                                }
-                                                onClick={handleSimpanRpd}
-                                                className="h-8 gap-1.5 bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
-                                            >
-                                                <Save className="size-3.5" />
-                                                Simpan Riwayat
-                                            </Button>
-                                        </DialogFooter>
-                                    </DialogContent>
-                                </Dialog>
-                            </div>
+                                    <DialogFooter>
+                                        <DialogClose
+                                            render={
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                >
+                                                    Batal
+                                                </Button>
+                                            }
+                                        />
+                                        <Button
+                                            type="button"
+                                            disabled={!rpdPenyakit.trim()}
+                                            onClick={handleSimpanRpd}
+                                        >
+                                            Simpan Riwayat
+                                        </Button>
+                                    </DialogFooter>
+                                </DialogContent>
+                            </Dialog>
                         </div>
 
                         <div className="overflow-hidden rounded-md border">
@@ -636,7 +474,7 @@ function handleTarikSubjektifTerakhir() {
                                                         variant="ghost"
                                                         size="icon-xs"
                                                         onClick={() =>
-                                                            setPengkajian(
+                                                            onChange(
                                                                 (prev) => ({
                                                                     ...prev,
                                                                     rpdList:
@@ -670,147 +508,97 @@ function handleTarikSubjektifTerakhir() {
                                 Riwayat Penyakit Keluarga
                             </span>
 
-                            <div className="flex items-center gap-3">
-                                {/* <button
-                                    type="button"
-                                    onClick={() => void refetch()}
-                                    className="inline-flex items-center gap-1 text-xs font-medium text-warning hover:underline"
+                            <Dialog
+                                open={isAddingRpk}
+                                onOpenChange={(open) => {
+                                    setIsAddingRpk(open);
+                                    if (!open) {
+                                        setRpkPenyakit("");
+                                        setRpkKeterangan("");
+                                    }
+                                }}
+                            >
+                                <DialogTrigger
+                                    render={
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="xs"
+                                            className="h-7 gap-1 px-2.5 text-xs font-medium text-primary"
+                                        />
+                                    }
                                 >
-                                    <Download className="size-3.5" />
-                                    Tarik data
-                                </button> */}
+                                    <Plus className="size-3.5" />
+                                    <span>Tambah</span>
+                                </DialogTrigger>
 
-                                <Dialog
-                                    open={pengkajian.isAddingRpk}
-                                    onOpenChange={(open) => {
-                                        setPengkajian((prev) => ({
-                                            ...prev,
-                                            isAddingRpk: open,
-                                            ...(!open && {
-                                                rpkPenyakit: "",
-                                                rpkKeterangan: "",
-                                            }),
-                                        }));
-                                    }}
-                                >
-                                    <DialogTrigger
-                                        render={
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                size="xs"
-                                                className="h-7 gap-1 px-2.5 text-xs font-medium text-primary"
+                                <DialogContent className="sm:max-w-sm">
+                                    <DialogHeader>
+                                        <DialogTitle>
+                                            Tambah Riwayat Penyakit Keluarga
+                                        </DialogTitle>
+                                        <DialogDescription>
+                                            Pencatatan riwayat penyakit di dalam
+                                            keluarga pasien
+                                        </DialogDescription>
+                                    </DialogHeader>
+
+                                    <FieldGroup>
+                                        <Field>
+                                            <Label htmlFor="rpk-penyakit">
+                                                Nama Penyakit *
+                                            </Label>
+                                            <Input
+                                                id="rpk-penyakit"
+                                                value={rpkPenyakit}
+                                                onChange={(e) =>
+                                                    setRpkPenyakit(
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                placeholder="Masukkan nama penyakit..."
                                             />
-                                        }
-                                    >
-                                        <Plus className="size-3.5" />
-                                        <span>Tambah</span>
-                                    </DialogTrigger>
+                                        </Field>
 
-                                    <DialogContent className="max-w-lg gap-0 overflow-hidden p-0 text-xs shadow-none">
-                                        <DialogHeader className="flex flex-row items-center gap-3 space-y-0 bg-primary px-4 py-3.5 text-left text-primary-foreground">
-                                            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-foreground/15 text-primary-foreground">
-                                                <Users className="size-4" />
-                                            </div>
-
-                                            <div className="space-y-0.5">
-                                                <DialogTitle className="text-sm font-semibold text-primary-foreground">
-                                                    Tambah Riwayat Penyakit
-                                                    Keluarga
-                                                </DialogTitle>
-
-                                                <DialogDescription className="text-[11px] text-primary-foreground/80">
-                                                    Pencatatan riwayat penyakit
-                                                    di dalam keluarga pasien
-                                                </DialogDescription>
-                                            </div>
-                                        </DialogHeader>
-
-                                        <div className="space-y-3 p-4">
-                                            <div className="space-y-1.5">
-                                                <Label htmlFor="rpk-penyakit">
-                                                    Nama Penyakit *
-                                                </Label>
-
-                                                <Input
-                                                    id="rpk-penyakit"
-                                                    value={
-                                                        pengkajian.rpkPenyakit
-                                                    }
-                                                    onChange={(e) =>
-                                                        setPengkajian(
-                                                            (prev) => ({
-                                                                ...prev,
-                                                                rpkPenyakit:
-                                                                    e.target
-                                                                        .value,
-                                                            }),
-                                                        )
-                                                    }
-                                                    placeholder="Masukkan nama penyakit..."
-                                                    className="h-8 text-xs"
-                                                />
-                                            </div>
-
-                                            <Separator />
-
-                                            <div className="space-y-1.5">
-                                                <Label htmlFor="rpk-keterangan">
-                                                    Keterangan
-                                                </Label>
-
-                                                <Textarea
-                                                    id="rpk-keterangan"
-                                                    rows={3}
-                                                    value={
-                                                        pengkajian.rpkKeterangan
-                                                    }
-                                                    onChange={(e) =>
-                                                        setPengkajian(
-                                                            (prev) => ({
-                                                                ...prev,
-                                                                rpkKeterangan:
-                                                                    e.target
-                                                                        .value,
-                                                            }),
-                                                        )
-                                                    }
-                                                    placeholder="Mis. Ayah / Ibu kandung, keterangan tambahan..."
-                                                    className="min-h-18 resize-y text-xs leading-relaxed"
-                                                />
-                                            </div>
-                                        </div>
-
-                                        <DialogFooter className="border-t px-4 py-3 sm:justify-end">
-                                            <DialogClose
-                                                render={
-                                                    <Button
-                                                        type="button"
-                                                        variant="outline"
-                                                        size="xs"
-                                                        className="h-8 px-3 text-xs"
-                                                    />
+                                        <Field>
+                                            <Label htmlFor="rpk-keterangan">
+                                                Keterangan
+                                            </Label>
+                                            <Textarea
+                                                id="rpk-keterangan"
+                                                rows={3}
+                                                value={rpkKeterangan}
+                                                onChange={(e) =>
+                                                    setRpkKeterangan(
+                                                        e.target.value,
+                                                    )
                                                 }
-                                            >
-                                                Batal
-                                            </DialogClose>
+                                                placeholder="Mis. Ayah / Ibu kandung, keterangan tambahan..."
+                                            />
+                                        </Field>
+                                    </FieldGroup>
 
-                                            <Button
-                                                type="button"
-                                                size="xs"
-                                                disabled={
-                                                    !pengkajian.rpkPenyakit.trim()
-                                                }
-                                                onClick={handleSimpanRpk}
-                                                className="h-8 gap-1.5 bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
-                                            >
-                                                <Save className="size-3.5" />
-                                                Simpan Riwayat
-                                            </Button>
-                                        </DialogFooter>
-                                    </DialogContent>
-                                </Dialog>
-                            </div>
+                                    <DialogFooter>
+                                        <DialogClose
+                                            render={
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                >
+                                                    Batal
+                                                </Button>
+                                            }
+                                        />
+                                        <Button
+                                            type="button"
+                                            disabled={!rpkPenyakit.trim()}
+                                            onClick={handleSimpanRpk}
+                                        >
+                                            Simpan Riwayat
+                                        </Button>
+                                    </DialogFooter>
+                                </DialogContent>
+                            </Dialog>
                         </div>
 
                         <div className="overflow-hidden rounded-md border">
@@ -855,7 +643,7 @@ function handleTarikSubjektifTerakhir() {
                                                         variant="ghost"
                                                         size="icon-xs"
                                                         onClick={() =>
-                                                            setPengkajian(
+                                                            onChange(
                                                                 (prev) => ({
                                                                     ...prev,
                                                                     rpkList:
@@ -892,224 +680,155 @@ function handleTarikSubjektifTerakhir() {
                                 Riwayat Alergi Obat &amp; Makanan
                             </span>
 
-                            <div className="flex items-center gap-3">
-                                {/* <button
-                                    type="button"
-                                    onClick={() => void refetch()}
-                                    className="inline-flex items-center gap-1 text-xs font-medium text-warning hover:underline"
+                            <Dialog
+                                open={isAddingAlergi}
+                                onOpenChange={(open) => {
+                                    setIsAddingAlergi(open);
+                                    if (!open) {
+                                        setAlergiJenis("Obat");
+                                        setAlergiNama("");
+                                        setAlergiPemicu("");
+                                        setAlergiKet("");
+                                    }
+                                }}
+                            >
+                                <DialogTrigger
+                                    render={
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="xs"
+                                            className="h-7 gap-1 px-2.5 text-xs font-medium text-primary"
+                                        />
+                                    }
                                 >
-                                    <Download className="size-3.5" />
-                                    Tarik data
-                                </button> */}
+                                    <Plus className="size-3.5" />
+                                    <span>Tambah</span>
+                                </DialogTrigger>
 
-                                <Dialog
-                                    open={pengkajian.isAddingAlergi}
-                                    onOpenChange={(open) => {
-                                        setPengkajian((prev) => ({
-                                            ...prev,
-                                            isAddingAlergi: open,
-                                            ...(!open && {
-                                                alergiJenis: "Obat",
-                                                alergiNama: "",
-                                                alergiPemicu: "",
-                                                alergiKet: "",
-                                            }),
-                                        }));
-                                    }}
-                                >
-                                    <DialogTrigger
-                                        render={
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                size="xs"
-                                                className="h-7 gap-1 px-2.5 text-xs font-medium text-primary"
+                                <DialogContent className="sm:max-w-sm">
+                                    <DialogHeader>
+                                        <DialogTitle>
+                                            Tambah Alergi Pasien
+                                        </DialogTitle>
+                                        <DialogDescription>
+                                            Pencatatan riwayat pemicu &amp;
+                                            alergi obat/non-obat
+                                        </DialogDescription>
+                                    </DialogHeader>
+
+                                    <FieldGroup>
+                                        <Field>
+                                            <Label htmlFor="alergi-jenis">
+                                                Jenis Alergi *
+                                            </Label>
+
+                                            <Select
+                                                value={alergiJenis}
+                                                onValueChange={(value) => {
+                                                    if (
+                                                        value === "Obat" ||
+                                                        value === "Makanan" ||
+                                                        value === "Lainnya"
+                                                    ) {
+                                                        setAlergiJenis(value);
+                                                    }
+                                                }}
+                                            >
+                                                <SelectTrigger id="alergi-jenis">
+                                                    <SelectValue placeholder="Pilih jenis alergi" />
+                                                </SelectTrigger>
+
+                                                <SelectContent>
+                                                    <SelectItem value="Obat">
+                                                        Obat
+                                                    </SelectItem>
+                                                    <SelectItem value="Makanan">
+                                                        Makanan
+                                                    </SelectItem>
+                                                    <SelectItem value="Lainnya">
+                                                        Lainnya
+                                                    </SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </Field>
+
+                                        <Field>
+                                            <Label htmlFor="alergi-pemicu">
+                                                {alergiJenis === "Obat"
+                                                    ? "Pilih Obat / Vaksin"
+                                                    : `Nama Pemicu (${alergiJenis})`}
+                                            </Label>
+
+                                            <Input
+                                                id="alergi-pemicu"
+                                                value={alergiNama}
+                                                onChange={(e) =>
+                                                    setAlergiNama(
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                placeholder="Masukkan nama pemicu alergi..."
                                             />
-                                        }
-                                    >
-                                        <Plus className="size-3.5" />
-                                        <span>Tambah</span>
-                                    </DialogTrigger>
+                                        </Field>
 
-                                    <DialogContent className="max-w-lg gap-0 overflow-hidden p-0 text-xs shadow-none">
-                                        <DialogHeader className="flex flex-row items-center gap-3 space-y-0 bg-primary px-4 py-3.5 text-left text-primary-foreground">
-                                            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-foreground/15 text-primary-foreground">
-                                                <Hand className="size-4" />
-                                            </div>
+                                        <Field>
+                                            <Label htmlFor="alergi-reaksi">
+                                                Reaksi Alergi / Catatan Efek
+                                                Klinis *
+                                            </Label>
 
-                                            <div className="space-y-0.5">
-                                                <DialogTitle className="text-sm font-semibold text-primary-foreground">
-                                                    Tambah Alergi Pasien
-                                                </DialogTitle>
+                                            <Textarea
+                                                id="alergi-reaksi"
+                                                rows={3}
+                                                value={alergiPemicu}
+                                                onChange={(e) =>
+                                                    setAlergiPemicu(
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                placeholder="Mis. Timbul ruam kemerahan dan gatal"
+                                            />
+                                        </Field>
 
-                                                <DialogDescription className="text-[11px] text-primary-foreground/80">
-                                                    Pencatatan riwayat pemicu
-                                                    &amp; alergi obat/non-obat
-                                                </DialogDescription>
-                                            </div>
-                                        </DialogHeader>
+                                        <Field>
+                                            <Label htmlFor="alergi-keterangan">
+                                                Keterangan Tambahan
+                                            </Label>
 
-                                        <div className="space-y-3 p-4">
-                                            <div className="space-y-1.5">
-                                                <Label htmlFor="alergi-jenis">
-                                                    Jenis Alergi *
-                                                </Label>
+                                            <Textarea
+                                                id="alergi-keterangan"
+                                                rows={3}
+                                                value={alergiKet}
+                                                onChange={(e) =>
+                                                    setAlergiKet(e.target.value)
+                                                }
+                                                placeholder="Keterangan tambahan..."
+                                            />
+                                        </Field>
+                                    </FieldGroup>
 
-                                                <Select
-                                                    value={
-                                                        pengkajian.alergiJenis ??
-                                                        "Obat"
-                                                    }
-                                                    onValueChange={(value) => {
-                                                        if (
-                                                            value === "Obat" ||
-                                                            value ===
-                                                                "Makanan" ||
-                                                            value === "Lainnya"
-                                                        ) {
-                                                            setPengkajian(
-                                                                (prev) => ({
-                                                                    ...prev,
-                                                                    alergiJenis:
-                                                                        value,
-                                                                }),
-                                                            );
-                                                        }
-                                                    }}
+                                    <DialogFooter>
+                                        <DialogClose
+                                            render={
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
                                                 >
-                                                    <SelectTrigger
-                                                        id="alergi-jenis"
-                                                        className="h-8 w-full text-xs"
-                                                    >
-                                                        <SelectValue placeholder="Pilih jenis alergi" />
-                                                    </SelectTrigger>
-
-                                                    <SelectContent>
-                                                        <SelectItem value="Obat">
-                                                            Obat
-                                                        </SelectItem>
-                                                        <SelectItem value="Makanan">
-                                                            Makanan
-                                                        </SelectItem>
-                                                        <SelectItem value="Lainnya">
-                                                            Lainnya
-                                                        </SelectItem>
-                                                    </SelectContent>
-                                                </Select>
-                                            </div>
-
-                                            <div className="space-y-1.5">
-                                                <Label htmlFor="alergi-pemicu">
-                                                    {(pengkajian.alergiJenis ??
-                                                        "Obat") === "Obat"
-                                                        ? "Pilih Obat / Vaksin"
-                                                        : `Nama Pemicu (${pengkajian.alergiJenis ?? "Obat"})`}
-                                                </Label>
-
-                                                <Input
-                                                    id="alergi-pemicu"
-                                                    value={
-                                                        pengkajian.alergiNama
-                                                    }
-                                                    onChange={(e) =>
-                                                        setPengkajian(
-                                                            (prev) => ({
-                                                                ...prev,
-                                                                alergiNama:
-                                                                    e.target
-                                                                        .value,
-                                                            }),
-                                                        )
-                                                    }
-                                                    placeholder="Masukkan nama pemicu alergi..."
-                                                    className="h-8 text-xs"
-                                                />
-                                            </div>
-
-                                            <Separator />
-
-                                            <div className="space-y-1.5">
-                                                <Label htmlFor="alergi-reaksi">
-                                                    Reaksi Alergi / Catatan Efek
-                                                    Klinis *
-                                                </Label>
-
-                                                <Textarea
-                                                    id="alergi-reaksi"
-                                                    rows={3}
-                                                    value={
-                                                        pengkajian.alergiPemicu
-                                                    }
-                                                    onChange={(e) =>
-                                                        setPengkajian(
-                                                            (prev) => ({
-                                                                ...prev,
-                                                                alergiPemicu:
-                                                                    e.target
-                                                                        .value,
-                                                            }),
-                                                        )
-                                                    }
-                                                    placeholder="Mis. Timbul ruam kemerahan dan gatal"
-                                                    className="min-h-18 resize-y text-xs leading-relaxed"
-                                                />
-                                            </div>
-
-                                            <div className="space-y-1.5">
-                                                <Label htmlFor="alergi-keterangan">
-                                                    Keterangan Tambahan
-                                                </Label>
-
-                                                <Textarea
-                                                    id="alergi-keterangan"
-                                                    rows={3}
-                                                    value={pengkajian.alergiKet}
-                                                    onChange={(e) =>
-                                                        setPengkajian(
-                                                            (prev) => ({
-                                                                ...prev,
-                                                                alergiKet:
-                                                                    e.target
-                                                                        .value,
-                                                            }),
-                                                        )
-                                                    }
-                                                    placeholder="Keterangan tambahan..."
-                                                    className="min-h-18 resize-y text-xs leading-relaxed"
-                                                />
-                                            </div>
-                                        </div>
-
-                                        <DialogFooter className="border-t px-4 py-3 sm:justify-end">
-                                            <DialogClose
-                                                render={
-                                                    <Button
-                                                        type="button"
-                                                        variant="outline"
-                                                        size="xs"
-                                                        className="h-8 px-3 text-xs"
-                                                    />
-                                                }
-                                            >
-                                                Batal
-                                            </DialogClose>
-
-                                            <Button
-                                                type="button"
-                                                size="xs"
-                                                disabled={
-                                                    !pengkajian.alergiNama.trim()
-                                                }
-                                                onClick={handleSimpanAlergi}
-                                                className="h-8 gap-1.5 bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
-                                            >
-                                                <Save className="size-3.5" />
-                                                Simpan Alergi
-                                            </Button>
-                                        </DialogFooter>
-                                    </DialogContent>
-                                </Dialog>
-                            </div>
+                                                    Batal
+                                                </Button>
+                                            }
+                                        />
+                                        <Button
+                                            type="button"
+                                            disabled={!alergiNama.trim()}
+                                            onClick={handleSimpanAlergi}
+                                        >
+                                            Simpan Alergi
+                                        </Button>
+                                    </DialogFooter>
+                                </DialogContent>
+                            </Dialog>
                         </div>
 
                         <div className="overflow-hidden rounded-md border">
@@ -1163,7 +882,7 @@ function handleTarikSubjektifTerakhir() {
                                                         variant="ghost"
                                                         size="icon-xs"
                                                         onClick={() =>
-                                                            setPengkajian(
+                                                            onChange(
                                                                 (prev) => ({
                                                                     ...prev,
                                                                     alergiList:
@@ -1204,7 +923,7 @@ function handleTarikSubjektifTerakhir() {
                             rows={3}
                             value={pengkajian.informasiLain}
                             onChange={(e) =>
-                                setPengkajian((prev) => ({
+                                onChange((prev) => ({
                                     ...prev,
                                     informasiLain: e.target.value,
                                 }))
@@ -1217,7 +936,7 @@ function handleTarikSubjektifTerakhir() {
 
                 {/* Baris 4: Alat bantu & Cacat tubuh dan status fungsional (ADL) */}
                 <div className="grid grid-cols-1 divide-y md:grid-cols-2 md:divide-x md:divide-y-0">
-                    <div className="space-y-2 p-3.5">
+                    <div className="space-y-2">
                         <span className="block text-xs font-semibold text-foreground">
                             Alat bantu
                         </span>
@@ -1231,7 +950,7 @@ function handleTarikSubjektifTerakhir() {
                                             key={item}
                                             type="button"
                                             onClick={() =>
-                                                setPengkajian((prev) => ({
+                                                onChange((prev) => ({
                                                     ...prev,
                                                     alatBantu: item,
                                                 }))
@@ -1264,7 +983,7 @@ function handleTarikSubjektifTerakhir() {
                                             key={status}
                                             type="button"
                                             onClick={() =>
-                                                setPengkajian((prev) => ({
+                                                onChange((prev) => ({
                                                     ...prev,
                                                     cacatAdl: status,
                                                 }))
@@ -1284,7 +1003,7 @@ function handleTarikSubjektifTerakhir() {
                                         aria-label="Keterangan kondisi atau ADL"
                                         value={pengkajian.cacatAdlKeterangan}
                                         onChange={(e) =>
-                                            setPengkajian((prev) => ({
+                                            onChange((prev) => ({
                                                 ...prev,
                                                 cacatAdlKeterangan:
                                                     e.target.value,

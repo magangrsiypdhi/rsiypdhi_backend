@@ -41,19 +41,8 @@ export type PengkajianKeperawatanState = {
     keluhanUtama: string;
     riwayatSekarang: string;
     rpdList: RiwayatItem[];
-    isAddingRpd: boolean;
-    rpdPenyakit: string;
-    rpdKeterangan: string;
     rpkList: RiwayatItem[];
-    isAddingRpk: boolean;
-    rpkPenyakit: string;
-    rpkKeterangan: string;
     alergiList: AlergiItem[];
-    isAddingAlergi: boolean;
-    alergiJenis: AlergiJenis;
-    alergiNama: string;
-    alergiPemicu: string;
-    alergiKet: string;
     informasiLain: string;
     metodeAnamnesa: "Auto Anamnesa" | "Allo Anamnesa";
     sumberAnamnesa: string;
@@ -104,12 +93,10 @@ export type NipsScores = {
 };
 
 export type NyeriEdukasiState = {
-    tampilkanPanelNyeri: boolean;
     keluhanNyeri: "Tidak Nyeri" | "Ada Nyeri";
     skorNyeri: number;
     kebutuhanEdukasi: "Tidak Ada" | "Ada Kebutuhan";
     kebutuhanEdukasiKeterangan: string;
-    modalNyeriOpen: boolean;
     metodeSkala: MetodeSkalaNyeri;
     numericScore: string;
     wongBakerScore: 0 | 2 | 4 | 6 | 8 | 10;
@@ -117,17 +104,12 @@ export type NyeriEdukasiState = {
     nips: NipsScores;
 };
 
-export type TindakanDiagnosaState = {
-    isOpen: boolean;
-    uraianTindakan: string;
+export type TindakanKeperawatanState = {
+    tindakanMandiri: string;
     catatanMasalah: string;
-    kodeInput: string;
-    diagnosisInput: string;
-    daftarDiagnosa: DiagnosaKepItem[];
 };
 
 export type PsikososialState = {
-    isOpen: boolean;
     emosi:
         | "Tenang"
         | "Cemas"
@@ -135,7 +117,6 @@ export type PsikososialState = {
         | "Marah"
         | "Sedih"
         | "Kecenderungan Bunuh Diri";
-    kecenderunganBunuhDiri: boolean;
     masalahPerilaku: boolean;
     masalahPerilakuKeterangan: string;
     hubunganKeluargaBaik: boolean;
@@ -152,7 +133,6 @@ export type PsikososialState = {
 };
 
 export type SpiritualState = {
-    isOpen: boolean;
     baligh: boolean;
     halanganIbadah: boolean;
     thoharohBerwudhu: boolean;
@@ -178,6 +158,21 @@ export type AsesmenLanjutanState = {
         | "UGD"
         | "Primary Survey"
         | null;
+};
+
+export type AsesmenKeperawatanFormState = {
+    resikoTinggi: boolean;
+    riwayatPengobatan: boolean;
+    obatDipakai: string;
+    pengkajian: PengkajianKeperawatanState;
+    risikoJatuh: RisikoJatuhState;
+    skriningGizi: SkriningGiziState;
+    nyeriEdukasi: NyeriEdukasiState;
+    asesmenHd: Record<string, unknown> | null;
+    tindakan: TindakanKeperawatanState;
+    psikososial: PsikososialState;
+    spiritual: SpiritualState;
+    asesmenLanjutan: AsesmenLanjutanState;
 };
 
 export type AsesmenAwalSectionId = (typeof ASESMEN_AWAL_SECTION_IDS)[number];

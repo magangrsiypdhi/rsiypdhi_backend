@@ -1,138 +1,146 @@
-import { router, usePage } from '@inertiajs/react'
-import { ChevronUp, ClipboardCheck, Plus, Trash2, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { Button } from '~/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
-import { Input } from '~/components/ui/input'
-import { Label } from '~/components/ui/label'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/components/ui/table'
-import { Textarea } from '~/components/ui/textarea'
-import { toast } from '~/components/ui/toast'
+import { router } from "@inertiajs/react";
+import { ChevronUp, ClipboardCheck, Plus, Trash2, X } from "lucide-react";
+import { useRef, useState } from "react";
+import { Button } from "~/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
+import { Input } from "~/components/ui/input";
+import { Label } from "~/components/ui/label";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "~/components/ui/table";
+import { Textarea } from "~/components/ui/textarea";
+import { toast } from "~/components/ui/toast";
 import type {
-    AsesmenKeperawatanResponse,
     DiagnosaItem,
     MasterDiagnosaItem,
-} from './types'
+    TindakanKeperawatanState,
+} from "./types";
 
 type TindakanDiagnosaSectionProps = {
-    pasienId: string
-    medisId: string
-    isHd?: boolean
-    registerGetter?: (getter: () => string) => void
-}
+    pasienId: string;
+    medisId: string;
+    isHd?: boolean;
+    tindakan: TindakanKeperawatanState;
+    onChange: (
+        updater: (prev: TindakanKeperawatanState) => TindakanKeperawatanState,
+    ) => void;
+    diagnosaList: DiagnosaItem[];
+    masterDiagnosaList: MasterDiagnosaItem[];
+};
 
 export function TindakanDiagnosaSection({
     pasienId,
     medisId,
     isHd = false,
-    registerGetter,
+    tindakan,
+    onChange,
+    diagnosaList,
+    masterDiagnosaList,
 }: TindakanDiagnosaSectionProps) {
-    const { props } = usePage<{
-        keperawatan?: AsesmenKeperawatanResponse | null
-        masterDiagnosa?: MasterDiagnosaItem[]
-    }>()
-    const asesmenData = props.keperawatan
-    const isFetching = false
+    const [isAddingDiagnosa, setIsAddingDiagnosa] = useState(false);
+    const [keywordDiagnosa, setKeywordDiagnosa] = useState("");
+    const [diagnosaError, setDiagnosaError] = useState("");
+    const [isFetchingMaster, setIsFetchingMaster] = useState(false);
+    const [isAddingPending, setIsAddingPending] = useState(false);
+    const [isDeletingPending, setIsDeletingPending] = useState(false);
+    const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    const [tindakanMandiri, setTindakanMandiri] = useState('')
-    const [diagnosaList, setDiagnosaList] = useState<DiagnosaItem[]>([])
-    const [isAddingDiagnosa, setIsAddingDiagnosa] = useState(false)
-    const [keywordDiagnosa, setKeywordDiagnosa] = useState('')
-    const [diagnosaError, setDiagnosaError] = useState('')
-    const [isAddingPending, setIsAddingPending] = useState(false)
-    const [isDeletingPending, setIsDeletingPending] = useState(false)
-
-    useEffect(() => {
-        registerGetter?.(() => tindakanMandiri)
-    }, [tindakanMandiri, registerGetter])
-
-    useEffect(() => {
-        if (!asesmenData) return
-
-        setTindakanMandiri(asesmenData.tindakan_keperawatan_mandiri ?? '')
-        setDiagnosaList(Array.isArray(asesmenData.diagnosa_list) ? asesmenData.diagnosa_list : [])
-    }, [asesmenData])
-
-    const [debouncedKeywordDiagnosa, setDebouncedKeywordDiagnosa] = useState('')
-    useEffect(() => {
-        const timer = setTimeout(() => setDebouncedKeywordDiagnosa(keywordDiagnosa.trim()), 300)
-        return () => clearTimeout(timer)
-    }, [keywordDiagnosa])
-
-    const [isFetchingMaster, setIsFetchingMaster] = useState(false)
-
-    useEffect(() => {
-        if (!isAddingDiagnosa) return
-
+    function fetchMasterDiagnosa(query: string) {
         router.reload({
-            data: { diagnosa_q: debouncedKeywordDiagnosa },
-            only: ['masterDiagnosa'],
+            data: { diagnosa_q: query.trim() },
+            only: ["masterDiagnosa"],
             onStart: () => setIsFetchingMaster(true),
             onFinish: () => setIsFetchingMaster(false),
-        })
-    }, [isAddingDiagnosa, debouncedKeywordDiagnosa])
-
-    const masterDiagnosaList = props.masterDiagnosa ?? []
-
-    const addDiagnosaMutation = {
-        isPending: isAddingPending,
-        mutate: (item: MasterDiagnosaItem) => {
-            if (!pasienId || !medisId) {
-                setDiagnosaError('medisId belum tersedia.')
-                return
-            }
-
-            router.post(
-                `/dashboard/rawat_jalan/pasien/${pasienId}/asesmen_awal/keperawatan/diagnosa`,
-                {
-                    medis_id: medisId,
-                    diagnosa: item.name,
-                    penyakit_id: item.id,
-                    id_template: item.id_template || item.id,
-                    is_hd: isHd,
-                },
-                {
-                    preserveScroll: true,
-                    preserveState: true,
-                    only: ['keperawatan', 'flash'],
-                    onStart: () => setIsAddingPending(true),
-                    onFinish: () => setIsAddingPending(false),
-                    onSuccess: () => {
-                        setDiagnosaError('')
-                        setIsAddingDiagnosa(false)
-                        setKeywordDiagnosa('')
-                    },
-                    onError: () => {
-                        setDiagnosaError('Gagal menambahkan diagnosa keperawatan.')
-                    },
-                },
-            )
-        },
+        });
     }
 
-    const deleteDiagnosaMutation = {
-        isPending: isDeletingPending,
-        mutate: (seqNo: number) => {
-            if (!pasienId || !medisId) return
+    function handleToggleAddDiagnosa() {
+        const nextOpen = !isAddingDiagnosa;
+        setIsAddingDiagnosa(nextOpen);
+        setDiagnosaError("");
 
-            router.post(
-                `/dashboard/rawat_jalan/pasien/${pasienId}/asesmen_awal/keperawatan/diagnosa/delete`,
-                {
-                    medis_id: medisId,
-                    seq_no: seqNo,
+        if (nextOpen) {
+            fetchMasterDiagnosa(keywordDiagnosa);
+        } else if (searchTimerRef.current) {
+            clearTimeout(searchTimerRef.current);
+        }
+    }
+
+    function handleKeywordDiagnosaChange(value: string) {
+        setKeywordDiagnosa(value);
+
+        if (searchTimerRef.current) {
+            clearTimeout(searchTimerRef.current);
+        }
+
+        if (!isAddingDiagnosa) return;
+
+        searchTimerRef.current = setTimeout(() => {
+            fetchMasterDiagnosa(value);
+        }, 300);
+    }
+
+    function handleAddDiagnosa(item: MasterDiagnosaItem) {
+        if (!pasienId || !medisId) {
+            setDiagnosaError("medisId belum tersedia.");
+            return;
+        }
+
+        router.post(
+            `/dashboard/rawat_jalan/pasien/${pasienId}/asesmen_awal/keperawatan/diagnosa`,
+            {
+                medis_id: medisId,
+                diagnosa: item.name,
+                penyakit_id: item.id,
+                id_template: item.id_template || item.id,
+                is_hd: isHd,
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                only: ["keperawatan", "flash"],
+                onStart: () => setIsAddingPending(true),
+                onFinish: () => setIsAddingPending(false),
+                onSuccess: () => {
+                    setDiagnosaError("");
+                    setIsAddingDiagnosa(false);
+                    setKeywordDiagnosa("");
                 },
-                {
-                    preserveScroll: true,
-                    preserveState: true,
-                    only: ['keperawatan', 'flash'],
-                    onStart: () => setIsDeletingPending(true),
-                    onFinish: () => setIsDeletingPending(false),
-                    onError: () => {
-                        toast.add({ type: 'error', description: 'Gagal menghapus diagnosa keperawatan.' })
-                    },
+                onError: () => {
+                    setDiagnosaError("Gagal menambahkan diagnosa keperawatan.");
                 },
-            )
-        },
+            },
+        );
+    }
+
+    function handleDeleteDiagnosa(seqNo: number) {
+        if (!pasienId || !medisId) return;
+
+        router.post(
+            `/dashboard/rawat_jalan/pasien/${pasienId}/asesmen_awal/keperawatan/diagnosa/delete`,
+            {
+                medis_id: medisId,
+                seq_no: seqNo,
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                only: ["keperawatan", "flash"],
+                onStart: () => setIsDeletingPending(true),
+                onFinish: () => setIsDeletingPending(false),
+                onError: () => {
+                    toast.add({
+                        type: "error",
+                        description: "Gagal menghapus diagnosa keperawatan.",
+                    });
+                },
+            },
+        );
     }
 
     return (
@@ -144,10 +152,15 @@ export function TindakanDiagnosaSection({
                         Tindakan Keperawatan Mandiri &amp; Diagnosis Keperawatan
                     </CardTitle>
                     <span className="text-[11px] text-muted-foreground">
-                        {isFetching ? 'Memuat...' : `${diagnosaList.length} Diagnosa`}
+                        {`${diagnosaList.length} Diagnosa`}
                     </span>
                 </div>
-                <Button type="button" variant="ghost" size="icon-xs" aria-label="Toggle Tindakan & Diagnosa">
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label="Toggle Tindakan & Diagnosa"
+                >
                     <ChevronUp className="size-4 text-muted-foreground" />
                 </Button>
             </CardHeader>
@@ -155,27 +168,47 @@ export function TindakanDiagnosaSection({
             <CardContent className="grid grid-cols-1 divide-y p-0 lg:grid-cols-2 lg:divide-x lg:divide-y-0">
                 {/* Kiri: Tindakan Keperawatan Mandiri */}
                 <div className="space-y-3 p-3">
-                    <span className="block text-xs font-medium text-foreground">Tindakan keperawatan mandiri</span>
+                    <span className="block text-xs font-medium text-foreground">
+                        Tindakan keperawatan mandiri
+                    </span>
 
                     <div className="space-y-1.5">
-                        <Label htmlFor="uraian-tindakan" className="text-xs font-medium">
+                        <Label
+                            htmlFor="uraian-tindakan"
+                            className="text-xs font-medium"
+                        >
                             Uraian tindakan
                         </Label>
                         <Textarea
                             id="uraian-tindakan"
-                            value={tindakanMandiri}
-                            onChange={(e) => setTindakanMandiri(e.target.value)}
-                            placeholder={isFetching ? 'Memuat tindakan...' : 'Anamnesa'}
+                            value={tindakan.tindakanMandiri}
+                            onChange={(e) =>
+                                onChange((prev) => ({
+                                    ...prev,
+                                    tindakanMandiri: e.target.value,
+                                }))
+                            }
+                            placeholder="Anamnesa"
                             className="min-h-20 text-xs"
                         />
                     </div>
 
                     <div className="space-y-1.5">
-                        <Label htmlFor="catatan-masalah" className="text-xs font-medium">
+                        <Label
+                            htmlFor="catatan-masalah"
+                            className="text-xs font-medium"
+                        >
                             Catatan masalah keperawatan
                         </Label>
                         <Input
                             id="catatan-masalah"
+                            value={tindakan.catatanMasalah}
+                            onChange={(e) =>
+                                onChange((prev) => ({
+                                    ...prev,
+                                    catatanMasalah: e.target.value,
+                                }))
+                            }
                             placeholder="Catatan tambahan masalah keperawatan"
                             className="h-8 text-xs"
                         />
@@ -185,13 +218,12 @@ export function TindakanDiagnosaSection({
                 {/* Kanan: Diagnosis Keperawatan */}
                 <div className="space-y-3 p-3">
                     <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-medium text-foreground">Diagnosis keperawatan</span>
+                        <span className="text-xs font-medium text-foreground">
+                            Diagnosis keperawatan
+                        </span>
                         <button
                             type="button"
-                            onClick={() => {
-                                setIsAddingDiagnosa((prev) => !prev)
-                                setDiagnosaError('')
-                            }}
+                            onClick={handleToggleAddDiagnosa}
                             className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium text-primary hover:underline"
                         >
                             {isAddingDiagnosa ? (
@@ -212,11 +244,17 @@ export function TindakanDiagnosaSection({
                         <div className="space-y-2 rounded-md border p-2.5">
                             <Input
                                 value={keywordDiagnosa}
-                                onChange={(e) => setKeywordDiagnosa(e.target.value)}
+                                onChange={(e) =>
+                                    handleKeywordDiagnosaChange(e.target.value)
+                                }
                                 placeholder="Cari kode atau nama diagnosa keperawatan..."
                                 className="h-8 text-xs"
                             />
-                            {diagnosaError && <p className="text-[11px] text-destructive">{diagnosaError}</p>}
+                            {diagnosaError && (
+                                <p className="text-[11px] text-destructive">
+                                    {diagnosaError}
+                                </p>
+                            )}
                             <div className="max-h-40 overflow-y-auto rounded-md border">
                                 {isFetchingMaster ? (
                                     <p className="p-2 text-center text-[11px] text-muted-foreground">
@@ -231,11 +269,15 @@ export function TindakanDiagnosaSection({
                                         <button
                                             key={item.id}
                                             type="button"
-                                            disabled={addDiagnosaMutation.isPending}
-                                            onClick={() => addDiagnosaMutation.mutate(item)}
+                                            disabled={isAddingPending}
+                                            onClick={() =>
+                                                handleAddDiagnosa(item)
+                                            }
                                             className="flex w-full cursor-pointer items-center justify-between gap-2 border-b px-2.5 py-1.5 text-left text-xs last:border-b-0 hover:bg-muted/60"
                                         >
-                                            <span className="font-medium">{item.name}</span>
+                                            <span className="font-medium">
+                                                {item.name}
+                                            </span>
                                             <span className="shrink-0 text-[11px] text-muted-foreground">
                                                 {item.kode_diagnosa || item.id}
                                             </span>
@@ -255,7 +297,9 @@ export function TindakanDiagnosaSection({
                                 <TableHead className="h-8 px-2 text-xs font-medium text-muted-foreground">
                                     Diagnosis
                                 </TableHead>
-                                {diagnosaList.length > 0 && <TableHead className="h-8 w-8 px-1" />}
+                                {diagnosaList.length > 0 && (
+                                    <TableHead className="h-8 w-8 px-1" />
+                                )}
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -265,14 +309,20 @@ export function TindakanDiagnosaSection({
                                         <TableCell className="px-2 py-2 text-xs font-medium">
                                             {item.penyakit_id || item.seq_no}
                                         </TableCell>
-                                        <TableCell className="px-2 py-2 text-xs">{item.diagnosa}</TableCell>
+                                        <TableCell className="px-2 py-2 text-xs">
+                                            {item.diagnosa}
+                                        </TableCell>
                                         <TableCell className="px-1 py-1">
                                             <Button
                                                 type="button"
                                                 variant="ghost"
                                                 size="icon-xs"
-                                                disabled={deleteDiagnosaMutation.isPending}
-                                                onClick={() => deleteDiagnosaMutation.mutate(item.seq_no)}
+                                                disabled={isDeletingPending}
+                                                onClick={() =>
+                                                    handleDeleteDiagnosa(
+                                                        item.seq_no,
+                                                    )
+                                                }
                                                 aria-label={`Hapus ${item.diagnosa}`}
                                             >
                                                 <Trash2 className="size-3.5 text-destructive" />
@@ -282,8 +332,12 @@ export function TindakanDiagnosaSection({
                                 ))
                             ) : (
                                 <TableRow className="hover:bg-transparent">
-                                    <TableCell colSpan={2} className="py-5 text-center text-xs text-muted-foreground">
-                                        Belum ada diagnosis keperawatan yang dipilih
+                                    <TableCell
+                                        colSpan={2}
+                                        className="py-5 text-center text-xs text-muted-foreground"
+                                    >
+                                        Belum ada diagnosis keperawatan yang
+                                        dipilih
                                     </TableCell>
                                 </TableRow>
                             )}
@@ -292,5 +346,5 @@ export function TindakanDiagnosaSection({
                 </div>
             </CardContent>
         </Card>
-    )
+    );
 }
