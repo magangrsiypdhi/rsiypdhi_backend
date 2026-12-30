@@ -39,16 +39,16 @@ export default function TindakanBilling() {
     return (
         <div className="space-y-3 p-px text-xs">
             {/* CARD 1: TINDAKAN POLIKLINIK & BILLING - 1 LAPISAN */}
-            <Card className="gap-3 p-3 shadow-none">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                    <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Card size="sm">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+                    <CardTitle className="flex items-center gap-2">
                         <Receipt className="size-4 shrink-0 text-primary" />
                         <span>Tindakan Poliklinik &amp; Billing</span>
                     </CardTitle>
                     <CardAction>
                         <Badge
                             variant="outline"
-                            className="font-mono text-[11px] text-primary"
+                            className="font-mono text-2xs text-primary"
                         >
                             {state.tindakanList.length} Tindakan
                         </Badge>
@@ -57,7 +57,7 @@ export default function TindakanBilling() {
 
                 <Separator />
 
-                <CardContent className="space-y-3 p-0">
+                <CardContent className="space-y-3">
                     <div className="grid grid-cols-1 gap-2.5 md:grid-cols-12">
                         <div className="flex flex-col gap-1 md:col-span-2">
                             <Label
@@ -179,8 +179,8 @@ export default function TindakanBilling() {
                                                     variant="outline"
                                                     className={
                                                         tnd.mode === "Cito"
-                                                            ? "border-destructive/25 font-mono text-[10px] text-destructive"
-                                                            : "font-mono text-[10px] text-primary"
+                                                            ? "border-destructive/25 font-mono text-2xs text-destructive"
+                                                            : "font-mono text-2xs text-primary"
                                                     }
                                                 >
                                                     {tnd.mode}

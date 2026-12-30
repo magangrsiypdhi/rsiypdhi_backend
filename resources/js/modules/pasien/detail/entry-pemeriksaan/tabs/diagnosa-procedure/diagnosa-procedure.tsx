@@ -265,22 +265,22 @@ export default function DiagnosaProsedur() {
     return (
         <div className="space-y-3 p-px text-xs">
             {/* CARD 1: ASSESMENT / DIAGNOSA (ICD-10) - 1 LAPISAN */}
-            <Card className="gap-3 p-3 shadow-none">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                    <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Card size="sm">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+                    <CardTitle className="flex items-center gap-2">
                         <Stethoscope className="size-4 shrink-0 text-primary" />
                         <span>Assesment / Diagnosa (ICD-10)</span>
                     </CardTitle>
                     <CardAction className="flex items-center gap-2">
                         <Badge
                             variant="outline"
-                            className="font-mono text-[11px] text-primary"
+                            className="font-mono text-2xs text-primary"
                         >
                             {diagnosaList.length} Diagnosa
                         </Badge>
                         <Badge
                             variant="outline"
-                            className="font-mono text-[11px] text-primary"
+                            className="font-mono text-2xs text-primary"
                         >
                             SOAP · A
                         </Badge>
@@ -289,7 +289,7 @@ export default function DiagnosaProsedur() {
 
                 <Separator />
 
-                <CardContent className="space-y-3 p-0">
+                <CardContent className="space-y-3">
                     <div className="grid grid-cols-1 gap-2.5 md:grid-cols-12">
                         <div className="flex flex-col gap-1 md:col-span-2">
                             <Label
@@ -331,7 +331,7 @@ export default function DiagnosaProsedur() {
                                         />
                                         <Label
                                             htmlFor="status-kasus-baru"
-                                            className="cursor-pointer text-[11px] font-normal"
+                                            className="cursor-pointer text-2xs font-normal"
                                         >
                                             Kasus Baru
                                         </Label>
@@ -344,7 +344,7 @@ export default function DiagnosaProsedur() {
                                         />
                                         <Label
                                             htmlFor="status-kasus-lama"
-                                            className="cursor-pointer text-[11px] font-normal"
+                                            className="cursor-pointer text-2xs font-normal"
                                         >
                                             Kasus Lama
                                         </Label>
@@ -385,7 +385,7 @@ export default function DiagnosaProsedur() {
                                     />
                                     <Label
                                         htmlFor="jenis-diagnosa-primer"
-                                        className="cursor-pointer text-[11px] font-normal"
+                                        className="cursor-pointer text-2xs font-normal"
                                     >
                                         Primer
                                     </Label>
@@ -398,7 +398,7 @@ export default function DiagnosaProsedur() {
                                     />
                                     <Label
                                         htmlFor="jenis-diagnosa-sekunder"
-                                        className="cursor-pointer text-[11px] font-normal"
+                                        className="cursor-pointer text-2xs font-normal"
                                     >
                                         Sekunder
                                     </Label>
@@ -411,7 +411,7 @@ export default function DiagnosaProsedur() {
                                     />
                                     <Label
                                         htmlFor="jenis-diagnosa-banding"
-                                        className="cursor-pointer text-[11px] font-normal"
+                                        className="cursor-pointer text-2xs font-normal"
                                     >
                                         {isPoliRehab ? "Fungsi" : "Banding"}
                                     </Label>
@@ -472,8 +472,8 @@ export default function DiagnosaProsedur() {
                                                     }
                                                     className={
                                                         dx.jenis === "primer"
-                                                            ? "bg-primary text-[10px]"
-                                                            : "text-[10px]"
+                                                            ? "bg-primary text-2xs"
+                                                            : "text-2xs"
                                                     }
                                                 >
                                                     {dx.jenis_label}
@@ -524,9 +524,9 @@ export default function DiagnosaProsedur() {
             </Card>
 
             {/* CARD 2: PROSEDUR MEDIS / TATA LAKSANA KFR (ICD-9 CM) - 1 LAPISAN */}
-            <Card className="gap-3 p-3 shadow-none">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                    <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Card size="sm">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+                    <CardTitle className="flex items-center gap-2">
                         <FileCheck2 className="size-4 shrink-0 text-primary" />
                         <span>
                             {isPoliRehab
@@ -537,7 +537,7 @@ export default function DiagnosaProsedur() {
                     <CardAction>
                         <Badge
                             variant="outline"
-                            className="font-mono text-[11px] text-primary"
+                            className="font-mono text-2xs text-primary"
                         >
                             {prosedurList.length} Prosedur
                         </Badge>
@@ -546,7 +546,7 @@ export default function DiagnosaProsedur() {
 
                 <Separator />
 
-                <CardContent className="space-y-3 p-0">
+                <CardContent className="space-y-3">
                     <div className="grid grid-cols-1 gap-2.5 md:grid-cols-12">
                         <div className="flex flex-col gap-1 md:col-span-2">
                             <Label

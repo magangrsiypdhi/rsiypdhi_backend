@@ -32,7 +32,7 @@ export function createSkdpOfflineColumns({
             cell: (info) => (
                 <div className="flex flex-col gap-0.5 font-mono text-xs whitespace-nowrap">
                     <span className="font-medium text-foreground">{info.getValue()}</span>
-                    <span className="text-[11px] text-muted-foreground">{info.row.original.jamKontrol}</span>
+                    <span className="text-2xs text-muted-foreground">{info.row.original.jamKontrol}</span>
                 </div>
             ),
         }),
@@ -44,7 +44,7 @@ export function createSkdpOfflineColumns({
                 return (
                     <div className="flex items-center gap-1.5 whitespace-nowrap">
                         <span className="font-mono text-xs font-semibold text-foreground">{info.getValue()}</span>
-                        <span className="inline-flex items-center rounded-md border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[10px] leading-none font-semibold text-primary">
+                        <span className="inline-flex items-center rounded-md border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-2xs leading-none font-semibold text-primary">
                             {kodeOff}
                         </span>
                     </div>

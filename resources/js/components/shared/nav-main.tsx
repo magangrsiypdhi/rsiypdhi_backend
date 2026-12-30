@@ -68,7 +68,7 @@ function NavTreeItem({ item, depth }: NavTreeItemProps) {
                 <SidebarMenuItem>
                     <SidebarMenuButton isActive={isActive} tooltip={item.title} render={renderMenuLink(item.url)}>
                         {item.icon}
-                        <span className="text-[13.5px] tracking-tighter text-sidebar-foreground">{item.title}</span>
+                        <span className="text-xs font-medium text-sidebar-foreground">{item.title}</span>
                     </SidebarMenuButton>
                 </SidebarMenuItem>
             )
@@ -77,7 +77,7 @@ function NavTreeItem({ item, depth }: NavTreeItemProps) {
         return (
             <SidebarMenuSubItem>
                 <SidebarMenuSubButton isActive={isActive} render={renderMenuLink(item.url)}>
-                    <span className="text-[13.5px] tracking-tighter text-foreground">{item.title}</span>
+                    <span className="text-xs font-normal text-foreground">{item.title}</span>
                 </SidebarMenuSubButton>
             </SidebarMenuSubItem>
         )
@@ -86,7 +86,7 @@ function NavTreeItem({ item, depth }: NavTreeItemProps) {
     const triggerContent = (
         <>
             {depth === 0 ? item.icon : null}
-            <span className="text-[13.5px] tracking-tighter text-sidebar-foreground">{item.title}</span>
+            <span className="text-xs font-medium text-sidebar-foreground">{item.title}</span>
             <ChevronRightIcon
                 className={cn(
                     'ml-auto size-4 shrink-0 text-sidebar-foreground transition-transform duration-200',
@@ -126,7 +126,7 @@ function NavTreeItem({ item, depth }: NavTreeItemProps) {
 export function NavMain({ items }: { items: NavItem[] }) {
     return (
         <SidebarGroup>
-            <SidebarGroupLabel className="text-[13.5px] tracking-tighter text-sidebar-foreground/60">Menu Utama</SidebarGroupLabel>
+            <SidebarGroupLabel className="text-2xs font-semibold uppercase tracking-wide text-sidebar-foreground/60">Menu Utama</SidebarGroupLabel>
             <SidebarMenu>
                 {items.map((item) => (
                     <NavTreeItem key={getItemKey(item)} item={item} depth={0} />

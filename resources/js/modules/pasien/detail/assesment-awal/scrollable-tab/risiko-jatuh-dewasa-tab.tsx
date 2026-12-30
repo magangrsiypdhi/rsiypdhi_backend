@@ -20,10 +20,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { flaccGroups, nipsGroups, wongBakerOptions } from "./consts";
 import {
     buildAutoLangkahPencegahan,
-    getCalculatedNyeriScore,
-    getHumptyDumptyEducation,
+    calcNyeriScore,
+    calcSkriningGiziScore,
+    getHumptyDumptyLangkah,
     getNutritionAssessment,
-    getSkriningGiziScore,
 } from "./mappers";
 import { PengkajianNutrisiResikoJatuhHdModal } from "./pengkajian-nutrisi-resiko-jatuh-hd";
 import { PeresepanHdModal } from "./peresepan-hd";
@@ -70,11 +70,11 @@ function NyeriDanEdukasiFields({
     const [modalNyeriOpen, setModalNyeriOpen] = useState(false);
 
     const computedNyeri = useMemo(
-        () => getCalculatedNyeriScore(nyeriEdukasi),
+        () => calcNyeriScore(nyeriEdukasi),
         [nyeriEdukasi],
     );
 
-    function handleKeluhanChange(value: string) {
+    function selectKeluhanNyeri(value: string) {
         const nextValue = value === "Ada Nyeri" ? "Ada Nyeri" : "Tidak Nyeri";
         onChange((prev) => ({
             ...prev,
@@ -84,9 +84,9 @@ function NyeriDanEdukasiFields({
         setModalNyeriOpen(nextValue === "Ada Nyeri");
     }
 
-    function handleTerapkanSkor() {
+    function applySkorNyeri() {
         onChange((prev) => {
-            const nextComputed = getCalculatedNyeriScore(prev);
+            const nextComputed = calcNyeriScore(prev);
             return {
                 ...prev,
                 skorNyeri: nextComputed.score,
@@ -109,7 +109,7 @@ function NyeriDanEdukasiFields({
                     </span>
                     <Badge
                         variant="outline"
-                        className="rounded-md px-2 py-0.5 text-[11px] font-medium text-primary"
+                        className="rounded-md px-2 py-0.5 text-2xs font-medium text-primary"
                     >
                         Skor {nyeriEdukasi.skorNyeri}
                     </Badge>
@@ -118,7 +118,7 @@ function NyeriDanEdukasiFields({
                 <Dialog open={modalNyeriOpen} onOpenChange={setModalNyeriOpen}>
                     <Tabs
                         value={nyeriEdukasi.keluhanNyeri}
-                        onValueChange={handleKeluhanChange}
+                        onValueChange={selectKeluhanNyeri}
                         className="shrink-0"
                     >
                         <TabsList>
@@ -235,9 +235,9 @@ function NyeriDanEdukasiFields({
                                                 {group.title}
                                             </p>
                                             <div className="space-y-1.5">
-                                                {group.options.map((opt) => (
+                                                {group.options.map((option) => (
                                                     <button
-                                                        key={opt.value}
+                                                        key={option.value}
                                                         type="button"
                                                         onClick={() =>
                                                             onChange(
@@ -246,7 +246,7 @@ function NyeriDanEdukasiFields({
                                                                     flacc: {
                                                                         ...prev.flacc,
                                                                         [group.key]:
-                                                                            opt.value,
+                                                                            option.value,
                                                                     },
                                                                 }),
                                                             )
@@ -254,12 +254,12 @@ function NyeriDanEdukasiFields({
                                                         className={`w-full cursor-pointer rounded-md border px-2.5 py-1.5 text-left text-xs transition-colors ${
                                                             nyeriEdukasi.flacc[
                                                                 group.key
-                                                            ] === opt.value
+                                                            ] === option.value
                                                                 ? "border-primary bg-primary text-primary-foreground"
                                                                 : "text-foreground hover:bg-muted/50"
                                                         }`}
                                                     >
-                                                        {opt.label}
+                                                        {option.label}
                                                     </button>
                                                 ))}
                                             </div>
@@ -280,9 +280,9 @@ function NyeriDanEdukasiFields({
                                                 {group.title}
                                             </p>
                                             <div className="flex flex-wrap gap-1.5">
-                                                {group.options.map((opt) => (
+                                                {group.options.map((option) => (
                                                     <button
-                                                        key={opt.value}
+                                                        key={option.value}
                                                         type="button"
                                                         onClick={() =>
                                                             onChange(
@@ -291,7 +291,7 @@ function NyeriDanEdukasiFields({
                                                                     nips: {
                                                                         ...prev.nips,
                                                                         [group.key]:
-                                                                            opt.value,
+                                                                            option.value,
                                                                     },
                                                                 }),
                                                             )
@@ -299,12 +299,12 @@ function NyeriDanEdukasiFields({
                                                         className={`cursor-pointer rounded-md border px-2.5 py-1.5 text-left text-xs transition-colors ${
                                                             nyeriEdukasi.nips[
                                                                 group.key
-                                                            ] === opt.value
+                                                            ] === option.value
                                                                 ? "border-primary bg-primary text-primary-foreground"
                                                                 : "text-foreground hover:bg-muted/50"
                                                         }`}
                                                     >
-                                                        {opt.label}
+                                                        {option.label}
                                                     </button>
                                                 ))}
                                             </div>
@@ -324,7 +324,7 @@ function NyeriDanEdukasiFields({
                             </Button>
                             <Button
                                 type="button"
-                                onClick={handleTerapkanSkor}
+                                onClick={applySkorNyeri}
                             >
                                 Terapkan Skor
                             </Button>
@@ -401,13 +401,13 @@ export function RisikoJatuhDewasaSection({
     canSimpanResikoTinggi,
 }: RisikoJatuhDewasaSectionProps) {
     const isGiziDewasa = umur === "dewasa";
-    const skorGizi = getSkriningGiziScore(skriningGizi, isGiziDewasa);
+    const skorGizi = calcSkriningGiziScore(skriningGizi, isGiziDewasa);
     const hasilSkriningGizi = getNutritionAssessment(isGiziDewasa, skorGizi);
 
     const isBerisikoJatuh =
         risikoJatuh.pegangPenopang || risikoJatuh.berjalanTidakSeimbang;
 
-    function handleToggleRisikoJatuh(
+    function toggleRisikoJatuh(
         field: "pegangPenopang" | "berjalanTidakSeimbang",
         checked: boolean,
     ) {
@@ -421,7 +421,7 @@ export function RisikoJatuhDewasaSection({
         });
     }
 
-    function handleHumptyDumptyScoreChange(score: ">=12" | "<12") {
+    function selectHumptyDumptyScore(score: ">=12" | "<12") {
         onRisikoJatuhChange((prev) => {
             const next = { ...prev, humptyDumptyScore: score };
             return {
@@ -486,11 +486,11 @@ export function RisikoJatuhDewasaSection({
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             {/* KIRI: RISIKO JATUH / ASESMEN HD */}
             {poliId === "hd" ? (
-                <Card className="flex min-w-0 flex-col gap-0 py-0 shadow-none">
-                    <CardHeader className="flex flex-row items-center justify-between gap-2 px-3 py-2.5">
+                <Card size="sm" className="flex min-w-0 flex-col gap-0 py-0">
+                    <CardHeader className="flex flex-row items-center justify-between gap-2 border-b py-2.5">
                         <div className="flex items-center gap-2">
                             <Activity className="size-4 shrink-0 text-muted-foreground" />
-                            <CardTitle className="text-sm font-medium">
+                            <CardTitle>
                                 Asesmen Hemodialisis
                             </CardTitle>
                         </div>
@@ -534,18 +534,18 @@ export function RisikoJatuhDewasaSection({
                     </CardContent>
                 </Card>
             ) : umur === "anak" ? (
-                <Card className="flex min-w-0 flex-col gap-0 py-0 shadow-none">
-                    <CardHeader className="flex flex-row items-center justify-between gap-2 px-3 py-2.5">
+                <Card size="sm" className="flex min-w-0 flex-col gap-0 py-0">
+                    <CardHeader className="flex flex-row items-center justify-between gap-2 border-b py-2.5">
                         <div className="flex items-center gap-2">
                             <ShieldAlert className="size-4 shrink-0 text-muted-foreground" />
-                            <CardTitle className="text-sm font-medium">
+                            <CardTitle>
                                 Risiko Jatuh Anak · Humpty Dumpty
                             </CardTitle>
                         </div>
 
                         <Badge
                             variant="outline"
-                            className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium ${
+                            className={`shrink-0 rounded-md px-2 py-0.5 text-2xs font-medium ${
                                 risikoJatuh.humptyDumptyScore === ""
                                     ? "text-warning"
                                     : risikoJatuh.humptyDumptyScore === ">=12"
@@ -572,9 +572,7 @@ export function RisikoJatuhDewasaSection({
                                         type="button"
                                         variant="outline"
                                         onClick={() =>
-                                            handleHumptyDumptyScoreChange(
-                                                ">=12",
-                                            )
+                                            selectHumptyDumptyScore(">=12")
                                         }
                                         className={`h-8 justify-start rounded-lg px-3 text-xs font-medium ${
                                             risikoJatuh.humptyDumptyScore ===
@@ -589,7 +587,7 @@ export function RisikoJatuhDewasaSection({
                                         type="button"
                                         variant="outline"
                                         onClick={() =>
-                                            handleHumptyDumptyScoreChange("<12")
+                                            selectHumptyDumptyScore("<12")
                                         }
                                         className={`h-8 justify-start rounded-lg px-3 text-xs font-medium ${
                                             risikoJatuh.humptyDumptyScore ===
@@ -601,7 +599,7 @@ export function RisikoJatuhDewasaSection({
                                         Skor &lt; 12 (Risiko Rendah)
                                     </Button>
                                 </div>
-                                <p className="text-[11px] text-muted-foreground">
+                                <p className="text-2xs text-muted-foreground">
                                     Risiko tinggi: skor ≥ 12 · Risiko rendah:
                                     skor &lt; 12
                                 </p>
@@ -612,13 +610,13 @@ export function RisikoJatuhDewasaSection({
                                     Kesimpulan risiko jatuh anak
                                 </p>
                                 {risikoJatuh.humptyDumptyScore === "" ? (
-                                    <p className="text-[11px] text-muted-foreground">
+                                    <p className="text-2xs text-muted-foreground">
                                         Pilih kategori skor untuk menentukan
                                         langkah pencegahan.
                                     </p>
                                 ) : (
-                                    <p className="whitespace-pre-line text-[11px] leading-relaxed text-muted-foreground">
-                                        {getHumptyDumptyEducation(
+                                    <p className="whitespace-pre-line text-2xs leading-relaxed text-muted-foreground">
+                                        {getHumptyDumptyLangkah(
                                             risikoJatuh.humptyDumptyScore ===
                                                 ">=12",
                                         )}
@@ -634,18 +632,18 @@ export function RisikoJatuhDewasaSection({
                     </CardContent>
                 </Card>
             ) : (
-                <Card className="flex min-w-0 flex-col gap-0 py-0 shadow-none">
-                    <CardHeader className="flex flex-row items-center justify-between gap-2 px-3 py-2.5">
+                <Card size="sm" className="flex min-w-0 flex-col gap-0 py-0">
+                    <CardHeader className="flex flex-row items-center justify-between gap-2 border-b py-2.5">
                         <div className="flex items-center gap-2">
                             <ShieldAlert className="size-4 shrink-0 text-muted-foreground" />
-                            <CardTitle className="text-sm font-medium">
+                            <CardTitle>
                                 Risiko Jatuh Dewasa
                             </CardTitle>
                         </div>
 
                         <Badge
                             variant="outline"
-                            className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium ${
+                            className={`shrink-0 rounded-md px-2 py-0.5 text-2xs font-medium ${
                                 isBerisikoJatuh
                                     ? "text-destructive"
                                     : "text-primary"
@@ -661,10 +659,10 @@ export function RisikoJatuhDewasaSection({
                                 <Checkbox
                                     id="rj-penopang"
                                     checked={risikoJatuh.pegangPenopang}
-                                    onCheckedChange={(v) =>
-                                        handleToggleRisikoJatuh(
+                                    onCheckedChange={(checked) =>
+                                        toggleRisikoJatuh(
                                             "pegangPenopang",
-                                            v === true,
+                                            checked === true,
                                         )
                                     }
                                     className="mt-0.5 cursor-pointer"
@@ -683,10 +681,10 @@ export function RisikoJatuhDewasaSection({
                                 <Checkbox
                                     id="rj-seimbang"
                                     checked={risikoJatuh.berjalanTidakSeimbang}
-                                    onCheckedChange={(v) =>
-                                        handleToggleRisikoJatuh(
+                                    onCheckedChange={(checked) =>
+                                        toggleRisikoJatuh(
                                             "berjalanTidakSeimbang",
-                                            v === true,
+                                            checked === true,
                                         )
                                     }
                                     className="mt-0.5 cursor-pointer"
@@ -711,11 +709,11 @@ export function RisikoJatuhDewasaSection({
             )}
 
             {/* KANAN: SKRINING GIZI */}
-            <Card className="flex min-w-0 flex-col gap-0 py-0 shadow-none">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 px-3 py-2.5">
+            <Card size="sm" className="flex min-w-0 flex-col gap-0 py-0">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 border-b py-2.5">
                     <div className="flex items-center gap-2">
                         <Stethoscope className="size-4 shrink-0 text-muted-foreground" />
-                        <CardTitle className="text-sm font-medium">
+                        <CardTitle>
                             {isGiziDewasa
                                 ? "Skrining Gizi pada Dewasa"
                                 : "Skrining Gizi Anak"}
@@ -724,7 +722,7 @@ export function RisikoJatuhDewasaSection({
 
                     <Badge
                         variant="outline"
-                        className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium text-primary"
+                        className="shrink-0 rounded-md px-2 py-0.5 text-2xs font-medium text-primary"
                     >
                         Skor: {skorGizi}
                     </Badge>
@@ -761,13 +759,13 @@ export function RisikoJatuhDewasaSection({
                                 <p className="text-xs font-medium text-foreground">
                                     {hasilSkriningGizi.status}
                                 </p>
-                                <p className="text-[11px] text-muted-foreground">
+                                <p className="text-2xs text-muted-foreground">
                                     {hasilSkriningGizi.conclusion}
                                 </p>
                             </div>
                             <Badge
                                 variant="outline"
-                                className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium ${giziRiskBadgeClass}`}
+                                className={`shrink-0 rounded-md px-2 py-0.5 text-2xs font-medium ${giziRiskBadgeClass}`}
                             >
                                 {giziRiskLabel}
                             </Badge>

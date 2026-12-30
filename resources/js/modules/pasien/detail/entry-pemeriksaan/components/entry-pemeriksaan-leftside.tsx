@@ -359,7 +359,7 @@ export default function EntryPemeriksaanLeftside({
     return (
         <div className="flex h-full flex-col gap-2">
             {/* DAFTAR BAGIAN PENGISIAN & RINGKASAN */}
-            <Card className="flex h-full min-h-0 flex-1 flex-col gap-0 overflow-hidden py-0 shadow-none">
+            <Card className="flex h-full min-h-0 flex-1 flex-col gap-0 overflow-hidden py-0">
                 <ScrollArea className="min-h-0 flex-1">
                     <div className="flex flex-col p-1.5">
                         {bagianPengisianTabs.map((tab) => {
@@ -397,7 +397,7 @@ export default function EntryPemeriksaanLeftside({
                                             <Icon className="size-3.5" />
                                         </ItemMedia>
                                         <ItemContent className="min-w-0">
-                                            <ItemTitle className="truncate text-sm leading-none font-normal tracking-tight">
+                                            <ItemTitle className="truncate text-xs leading-none">
                                                 {tab.label}
                                             </ItemTitle>
                                         </ItemContent>

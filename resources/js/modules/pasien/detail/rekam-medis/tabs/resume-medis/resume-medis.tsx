@@ -19,7 +19,7 @@ export default function ResumeMedis() {
             {/* KOLOM KIRI */}
             <div className="flex min-w-0 flex-col gap-3">
                 {/* Card Pemeriksaan & SOAP */}
-                <Card className="gap-0 overflow-hidden py-0 shadow-none bg-muted/20">
+                <Card className="gap-0 overflow-hidden py-0 bg-muted/20">
                     <CardHeader className="flex flex-row items-start justify-between gap-2 px-2 py-2">
                         <div className="flex items-start gap-2.5">
                             <Stethoscope className="mt-1 size-4 shrink-0 text-muted-foreground" />
@@ -92,7 +92,7 @@ export default function ResumeMedis() {
                 </Card>
 
                 {/* Card Tindakan Medis */}
-                <Card className="gap-0 overflow-hidden py-0 shadow-none bg-muted/20">
+                <Card className="gap-0 overflow-hidden py-0 bg-muted/20">
                     <CardHeader className="flex flex-row items-center gap-2.5 px-2 py-2">
                         <Activity className="size-4 shrink-0 text-muted-foreground" />
                         <CardTitle className="text-sm font-semibold">Tindakan Medis</CardTitle>
@@ -123,7 +123,7 @@ export default function ResumeMedis() {
                 </Card>
 
                 {/* Card e Resep */}
-                <Card className="gap-0 overflow-hidden py-0 shadow-none bg-muted/20">
+                <Card className="gap-0 overflow-hidden py-0 bg-muted/20">
                     <CardHeader className="flex flex-row items-center gap-2.5 px-2 py-2">
                         <Pill className="size-4 shrink-0 text-muted-foreground" />
                         <CardTitle className="text-sm font-semibold">e Resep</CardTitle>
@@ -145,7 +145,7 @@ export default function ResumeMedis() {
             {/* KOLOM KANAN */}
             <div className="flex min-w-0 flex-col gap-3">
                 {/* Card Catatan Penting */}
-                <Card className="gap-0 overflow-hidden border-destructive/25 py-0 shadow-none bg-muted/20">
+                <Card className="gap-0 overflow-hidden border-destructive/25 py-0 bg-muted/20">
                     <CardHeader className="flex flex-row items-center gap-2.5 px-2 py-2">
                         <AlertTriangle className="size-4 shrink-0 text-destructive" />
                         <CardTitle className="text-sm font-semibold text-destructive">Catatan Penting</CardTitle>
@@ -159,14 +159,14 @@ export default function ResumeMedis() {
                 </Card>
 
                 {/* Card Diagnosis */}
-                <Card className="gap-0 overflow-hidden py-0 shadow-none bg-muted/20">
+                <Card className="gap-0 overflow-hidden py-0 bg-muted/20">
                     <CardHeader className="flex flex-row items-center justify-between gap-2 px-2 py-2">
                         <CardTitle className="text-sm font-semibold">Diagnosis</CardTitle>
                         <div className="flex items-center gap-1.5">
-                            <Badge variant="outline" className="rounded-md text-[11px] font-medium">
+                            <Badge variant="outline" className="rounded-md text-2xs font-medium">
                                 Dokter
                             </Badge>
-                            <Badge variant="secondary" className="rounded-md text-[11px] font-medium">
+                            <Badge variant="secondary" className="rounded-md text-2xs font-medium">
                                 Coding
                             </Badge>
                         </div>
@@ -181,7 +181,7 @@ export default function ResumeMedis() {
                                 <Badge
                                     variant="secondary"
                                     className={cn(
-                                        'h-5 shrink-0 rounded-md px-1.5 font-mono text-[11px] font-semibold',
+                                        'h-5 shrink-0 rounded-md px-1.5 font-mono text-2xs font-semibold',
                                         diag.urutan === 1
                                             ? 'bg-primary/15 text-primary'
                                             : 'bg-muted text-muted-foreground',
@@ -198,14 +198,14 @@ export default function ResumeMedis() {
                 </Card>
 
                 {/* Card Prosedur (ICD 9) */}
-                <Card className="gap-0 overflow-hidden py-0 shadow-none bg-muted/20">
+                <Card className="gap-0 overflow-hidden py-0 bg-muted/20">
                     <CardHeader className="flex flex-row items-center justify-between gap-2 px-2 py-2">
                         <CardTitle className="text-sm font-semibold">Prosedur (ICD 9)</CardTitle>
                         <div className="flex items-center gap-1.5">
-                            <Badge variant="outline" className="rounded-md text-[11px] font-medium">
+                            <Badge variant="outline" className="rounded-md text-2xs font-medium">
                                 Dokter
                             </Badge>
-                            <Badge variant="secondary" className="rounded-md text-[11px] font-medium">
+                            <Badge variant="secondary" className="rounded-md text-2xs font-medium">
                                 Coding
                             </Badge>
                         </div>
@@ -216,7 +216,7 @@ export default function ResumeMedis() {
                             <span className="font-medium text-foreground">{prosedurData.nama}</span>
                             <Badge
                                 variant="secondary"
-                                className="rounded-md bg-muted font-mono text-[11px] font-semibold text-muted-foreground"
+                                className="rounded-md bg-muted font-mono text-2xs font-semibold text-muted-foreground"
                             >
                                 {prosedurData.kode}
                             </Badge>
@@ -225,7 +225,7 @@ export default function ResumeMedis() {
                 </Card>
 
                 {/* Card SEP & Tarif */}
-                <Card className="gap-0 overflow-hidden py-0 shadow-none bg-muted/20">
+                <Card className="gap-0 overflow-hidden py-0 bg-muted/20">
                     <CardHeader className="px-2 py-2">
                         <CardTitle className="font-mono text-xs font-semibold tracking-tight text-foreground">
                             SEP: {sepData.nomor}
@@ -234,13 +234,13 @@ export default function ResumeMedis() {
 
                     <CardContent className="grid grid-cols-1 gap-2 p-2 sm:grid-cols-2">
                         <div className="rounded-lg border bg-muted/50 p-3">
-                            <p className="text-[11px] text-muted-foreground">Tarif Rumah Sakit</p>
-                            <p className="mt-0.5 text-sm font-bold text-foreground">{sepData.tarifRs}</p>
+                            <p className="text-2xs text-muted-foreground">Tarif Rumah Sakit</p>
+                            <p className="mt-0.5 text-sm font-semibold text-foreground">{sepData.tarifRs}</p>
                         </div>
 
                         <div className="rounded-lg border border-destructive/25 bg-destructive/10 p-3">
-                            <p className="text-[11px] text-destructive/80">Tarif InaCBG&apos;s</p>
-                            <p className="mt-0.5 text-sm font-bold text-destructive">{sepData.tarifInaCbg}</p>
+                            <p className="text-2xs text-destructive/80">Tarif InaCBG&apos;s</p>
+                            <p className="mt-0.5 text-sm font-semibold text-destructive">{sepData.tarifInaCbg}</p>
                         </div>
                     </CardContent>
                 </Card>

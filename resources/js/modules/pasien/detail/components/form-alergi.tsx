@@ -209,7 +209,7 @@ export function FormAlergi({ value, onChange }: FormAlergiProps) {
                                     }
                                     className="h-8 bg-background text-xs"
                                 />
-                                <p className="text-[10px] text-muted-foreground">Masukkan nama pemicu alergi.</p>
+                                <p className="text-2xs text-muted-foreground">Masukkan nama pemicu alergi.</p>
                             </div>
                         </section>
 

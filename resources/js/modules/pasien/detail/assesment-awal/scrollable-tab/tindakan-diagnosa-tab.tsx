@@ -15,6 +15,7 @@ import {
 } from "~/components/ui/table";
 import { Textarea } from "~/components/ui/textarea";
 import { toast } from "~/components/ui/toast";
+import { SEARCH_DEBOUNCE_MS } from "./mappers";
 import type {
     DiagnosaItem,
     MasterDiagnosaItem,
@@ -29,8 +30,8 @@ type TindakanDiagnosaSectionProps = {
     onChange: (
         updater: (prev: TindakanKeperawatanState) => TindakanKeperawatanState,
     ) => void;
-    diagnosaList: DiagnosaItem[];
-    masterDiagnosaList: MasterDiagnosaItem[];
+    diagnosa: DiagnosaItem[];
+    diagnosaOptions: MasterDiagnosaItem[];
 };
 
 export function TindakanDiagnosaSection({
@@ -39,8 +40,8 @@ export function TindakanDiagnosaSection({
     isHd = false,
     tindakan,
     onChange,
-    diagnosaList,
-    masterDiagnosaList,
+    diagnosa,
+    diagnosaOptions,
 }: TindakanDiagnosaSectionProps) {
     const [isAddingDiagnosa, setIsAddingDiagnosa] = useState(false);
     const [keywordDiagnosa, setKeywordDiagnosa] = useState("");
@@ -59,7 +60,7 @@ export function TindakanDiagnosaSection({
         });
     }
 
-    function handleToggleAddDiagnosa() {
+    function toggleDiagnosaPicker() {
         const nextOpen = !isAddingDiagnosa;
         setIsAddingDiagnosa(nextOpen);
         setDiagnosaError("");
@@ -71,7 +72,7 @@ export function TindakanDiagnosaSection({
         }
     }
 
-    function handleKeywordDiagnosaChange(value: string) {
+    function searchMasterDiagnosa(value: string) {
         setKeywordDiagnosa(value);
 
         if (searchTimerRef.current) {
@@ -82,10 +83,10 @@ export function TindakanDiagnosaSection({
 
         searchTimerRef.current = setTimeout(() => {
             fetchMasterDiagnosa(value);
-        }, 300);
+        }, SEARCH_DEBOUNCE_MS);
     }
 
-    function handleAddDiagnosa(item: MasterDiagnosaItem) {
+    function addDiagnosa(item: MasterDiagnosaItem) {
         if (!pasienId || !medisId) {
             setDiagnosaError("medisId belum tersedia.");
             return;
@@ -118,7 +119,7 @@ export function TindakanDiagnosaSection({
         );
     }
 
-    function handleDeleteDiagnosa(seqNo: number) {
+    function deleteDiagnosa(seqNo: number) {
         if (!pasienId || !medisId) return;
 
         router.post(
@@ -144,15 +145,15 @@ export function TindakanDiagnosaSection({
     }
 
     return (
-        <Card className="gap-0 py-0 shadow-none">
-            <CardHeader className="flex flex-row items-center justify-between gap-2 px-3 py-2.5">
+        <Card size="sm" className="gap-0 py-0">
+            <CardHeader className="flex flex-row items-center justify-between gap-2 border-b py-2.5">
                 <div className="flex flex-wrap items-center gap-2">
                     <ClipboardCheck className="size-4 shrink-0 text-muted-foreground" />
-                    <CardTitle className="text-sm font-medium">
+                    <CardTitle>
                         Tindakan Keperawatan Mandiri &amp; Diagnosis Keperawatan
                     </CardTitle>
-                    <span className="text-[11px] text-muted-foreground">
-                        {`${diagnosaList.length} Diagnosa`}
+                    <span className="text-2xs text-muted-foreground">
+                        {`${diagnosa.length} Diagnosa`}
                     </span>
                 </div>
                 <Button
@@ -223,8 +224,8 @@ export function TindakanDiagnosaSection({
                         </span>
                         <button
                             type="button"
-                            onClick={handleToggleAddDiagnosa}
-                            className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium text-primary hover:underline"
+                            onClick={toggleDiagnosaPicker}
+                            className="inline-flex cursor-pointer items-center gap-1 text-2xs font-medium text-primary hover:underline"
                         >
                             {isAddingDiagnosa ? (
                                 <>
@@ -245,40 +246,38 @@ export function TindakanDiagnosaSection({
                             <Input
                                 value={keywordDiagnosa}
                                 onChange={(e) =>
-                                    handleKeywordDiagnosaChange(e.target.value)
+                                    searchMasterDiagnosa(e.target.value)
                                 }
                                 placeholder="Cari kode atau nama diagnosa keperawatan..."
                                 className="h-8 text-xs"
                             />
                             {diagnosaError && (
-                                <p className="text-[11px] text-destructive">
+                                <p className="text-2xs text-destructive">
                                     {diagnosaError}
                                 </p>
                             )}
                             <div className="max-h-40 overflow-y-auto rounded-md border">
                                 {isFetchingMaster ? (
-                                    <p className="p-2 text-center text-[11px] text-muted-foreground">
+                                    <p className="p-2 text-center text-2xs text-muted-foreground">
                                         Mencari master diagnosa...
                                     </p>
-                                ) : masterDiagnosaList.length === 0 ? (
-                                    <p className="p-2 text-center text-[11px] text-muted-foreground">
+                                ) : diagnosaOptions.length === 0 ? (
+                                    <p className="p-2 text-center text-2xs text-muted-foreground">
                                         Diagnosa tidak ditemukan
                                     </p>
                                 ) : (
-                                    masterDiagnosaList.map((item) => (
+                                    diagnosaOptions.map((item) => (
                                         <button
                                             key={item.id}
                                             type="button"
                                             disabled={isAddingPending}
-                                            onClick={() =>
-                                                handleAddDiagnosa(item)
-                                            }
+                                            onClick={() => addDiagnosa(item)}
                                             className="flex w-full cursor-pointer items-center justify-between gap-2 border-b px-2.5 py-1.5 text-left text-xs last:border-b-0 hover:bg-muted/60"
                                         >
                                             <span className="font-medium">
                                                 {item.name}
                                             </span>
-                                            <span className="shrink-0 text-[11px] text-muted-foreground">
+                                            <span className="shrink-0 text-2xs text-muted-foreground">
                                                 {item.kode_diagnosa || item.id}
                                             </span>
                                         </button>
@@ -297,14 +296,14 @@ export function TindakanDiagnosaSection({
                                 <TableHead className="h-8 px-2 text-xs font-medium text-muted-foreground">
                                     Diagnosis
                                 </TableHead>
-                                {diagnosaList.length > 0 && (
+                                {diagnosa.length > 0 && (
                                     <TableHead className="h-8 w-8 px-1" />
                                 )}
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {diagnosaList.length > 0 ? (
-                                diagnosaList.map((item) => (
+                            {diagnosa.length > 0 ? (
+                                diagnosa.map((item) => (
                                     <TableRow key={item.seq_no}>
                                         <TableCell className="px-2 py-2 text-xs font-medium">
                                             {item.penyakit_id || item.seq_no}
@@ -319,9 +318,7 @@ export function TindakanDiagnosaSection({
                                                 size="icon-xs"
                                                 disabled={isDeletingPending}
                                                 onClick={() =>
-                                                    handleDeleteDiagnosa(
-                                                        item.seq_no,
-                                                    )
+                                                    deleteDiagnosa(item.seq_no)
                                                 }
                                                 aria-label={`Hapus ${item.diagnosa}`}
                                             >

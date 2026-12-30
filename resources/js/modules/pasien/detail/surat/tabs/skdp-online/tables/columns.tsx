@@ -67,7 +67,7 @@ export const columns = columnHelper.columns([
             return (
                 <span
                     className={cn(
-                        'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap',
+                        'inline-flex items-center rounded-full border px-2.5 py-0.5 text-2xs font-medium whitespace-nowrap',
                         isTerbit
                             ? 'border-primary/25 bg-primary/10 text-primary'
                             : 'border-info/25 bg-info/10 text-info',

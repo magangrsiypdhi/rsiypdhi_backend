@@ -79,7 +79,7 @@ const ACTION_BUTTONS = [
 function Info({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
     return (
         <div>
-            <span className="text-[11px] text-muted-foreground">{label}: </span>
+            <span className="text-2xs text-muted-foreground">{label}: </span>
             <span className={cn('font-medium text-foreground', className)}>{children}</span>
         </div>
     )
@@ -90,14 +90,14 @@ export default function KesehatanJiwa() {
         <ScrollArea className="min-h-0 flex-1">
             <div className="grid grid-cols-1 gap-3 text-xs lg:grid-cols-12 p-px">
                 {/* KOLOM KIRI: CARD FORMULIR (1 LAPISAN) */}
-                <Card className="gap-3  p-3 shadow-none lg:col-span-6">
-                    <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                        <CardTitle className="flex items-center gap-2 text-sm font-medium">
+                <Card size="sm" className="lg:col-span-6">
+                    <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+                        <CardTitle className="flex items-center gap-2">
                             <CalendarClock className="size-4 shrink-0 text-primary" />
                             <span>Jadwal Kontrol</span>
                         </CardTitle>
                         <CardAction>
-                            <Badge variant="outline" className="font-mono text-[11px] text-primary">
+                            <Badge variant="outline" className="font-mono text-2xs text-primary">
                                 Kesehatan Jiwa
                             </Badge>
                         </CardAction>
@@ -105,7 +105,7 @@ export default function KesehatanJiwa() {
 
                     <Separator />
 
-                    <CardContent className="space-y-2.5 p-0">
+                    <CardContent className="space-y-2.5">
                         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                             <div className="flex flex-col gap-1">
                                 <Label htmlFor="jiwa-kontrol-poliklinik" className="text-xs font-medium">
@@ -235,20 +235,20 @@ export default function KesehatanJiwa() {
 
                 {/* KOLOM KANAN: CARD PRATINJAU (1 LAPISAN) & TOMBOL AKSI */}
                 <div className="flex flex-col justify-between gap-3 lg:col-span-6">
-                    <Card className="flex-1 gap-3  p-3 shadow-none">
-                        <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 p-0">
+                    <Card size="sm" className="flex-1">
+                        <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
                             <div className="flex items-start gap-2">
                                 <FileText className="mt-0.5 size-4 shrink-0 text-primary" />
                                 <div className="space-y-0.5">
-                                    <CardTitle className="text-sm font-medium">Pratinjau Kesehatan Jiwa</CardTitle>
-                                    <CardDescription className="text-[11px]">
+                                    <CardTitle>Pratinjau Kesehatan Jiwa</CardTitle>
+                                    <CardDescription className="text-2xs">
                                         {DEFAULT_KONTROL.poliklinik} · {formatTanggal(DEFAULT_KONTROL.tanggal)}{' '}
                                         {DEFAULT_KONTROL.jam}
                                     </CardDescription>
                                 </div>
                             </div>
                             <CardAction>
-                                <Badge variant="outline" className="font-mono text-[11px] text-primary">
+                                <Badge variant="outline" className="font-mono text-2xs text-primary">
                                     {DEFAULT_KETERANGAN.nomerSurat || DEFAULT_KETERANGAN_PASIEN.namaNoRm}
                                 </Badge>
                             </CardAction>
@@ -256,7 +256,7 @@ export default function KesehatanJiwa() {
 
                         <Separator />
 
-                        <CardContent className="space-y-3 p-0 leading-relaxed">
+                        <CardContent className="space-y-3 leading-relaxed">
                             {/* Section Kontrol & Dokter */}
                             <div className="space-y-1.5">
                                 <div className="flex items-center gap-1.5 font-semibold text-foreground">
@@ -279,7 +279,7 @@ export default function KesehatanJiwa() {
 
                             {/* Section Diagnosa */}
                             <div>
-                                <p className="text-[11px] font-semibold text-muted-foreground">Diagnosa</p>
+                                <p className="text-2xs font-semibold text-muted-foreground">Diagnosa</p>
                                 <p className="mt-0.5 whitespace-pre-line leading-relaxed text-foreground">
                                     {DEFAULT_KETERANGAN.diagnosa || 'Belum diisi'}
                                 </p>
@@ -289,7 +289,7 @@ export default function KesehatanJiwa() {
 
                             {/* Section Hasil Pemeriksaan */}
                             <div>
-                                <p className="text-[11px] font-semibold text-muted-foreground">Hasil Pemeriksaan</p>
+                                <p className="text-2xs font-semibold text-muted-foreground">Hasil Pemeriksaan</p>
                                 <p className="mt-0.5 whitespace-pre-line leading-relaxed text-muted-foreground">
                                     {DEFAULT_KETERANGAN.hasilPemeriksaan || 'Belum diisi'}
                                 </p>
@@ -299,7 +299,7 @@ export default function KesehatanJiwa() {
 
                             {/* Section Keperluan */}
                             <div>
-                                <p className="text-[11px] font-semibold text-muted-foreground">Keperluan</p>
+                                <p className="text-2xs font-semibold text-muted-foreground">Keperluan</p>
                                 <p className="mt-0.5 whitespace-pre-line text-muted-foreground">
                                     {DEFAULT_KETERANGAN.keperluan || 'Belum diisi'}
                                 </p>

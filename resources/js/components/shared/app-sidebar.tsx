@@ -191,11 +191,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                                     className="size-6 object-contain"
                                 />
                             </div>
-                            <div className="grid flex-1 text-left text-[12px] leading-tight text-sidebar-foreground">
-                                <span className="truncate font-medium">
+                            <div className="grid flex-1 text-left text-xs leading-tight text-sidebar-foreground">
+                                <span className="truncate font-semibold">
                                     RSIY PDHI
                                 </span>
-                                <span className="truncate text-xs">SIMRS</span>
+                                <span className="truncate text-2xs font-normal text-sidebar-foreground/75">
+                                    SIMRS
+                                </span>
                             </div>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -218,7 +220,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                             ) : (
                                 <MoonIcon className="size-4 text-sidebar-foreground" />
                             )}
-                            <span className="text-[13.5px] tracking-tighter text-sidebar-foreground">
+                            <span className="text-xs font-medium text-sidebar-foreground">
                                 {isDark ? "Mode Terang" : "Mode Gelap"}
                             </span>
                         </SidebarMenuButton>

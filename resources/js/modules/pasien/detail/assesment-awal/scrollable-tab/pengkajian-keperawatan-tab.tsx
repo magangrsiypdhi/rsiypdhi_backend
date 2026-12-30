@@ -81,11 +81,11 @@ export function PengkajianKeperawatanSection({
 
     const [isAddingAlergi, setIsAddingAlergi] = useState(false);
     const [alergiJenis, setAlergiJenis] = useState<AlergiJenis>("Obat");
-    const [alergiNama, setAlergiNama] = useState("");
-    const [alergiPemicu, setAlergiPemicu] = useState("");
-    const [alergiKet, setAlergiKet] = useState("");
+    const [alergiReaksiDraft, setAlergiReaksiDraft] = useState("");
+    const [alergiReaksi, setAlergiReaksi] = useState("");
+    const [alergiKeterangan, setAlergiKeterangan] = useState("");
 
-    function handleTarikSubjektifTerakhir() {
+    function fetchLatestSubjektif() {
         if (!pasienId || !medisId) return;
 
         if (!drId) {
@@ -125,12 +125,12 @@ export function PengkajianKeperawatanSection({
                     ...prev,
                     keluhanUtama: latest.keluhan_utama || prev.keluhanUtama,
                     riwayatSekarang: latest.rps || prev.riwayatSekarang,
-                    rpdList: latest.rpd_list?.length
+                    riwayatDahulu: latest.rpd_list?.length
                         ? latest.rpd_list
-                        : prev.rpdList,
-                    rpkList: latest.rpk_list?.length
+                        : prev.riwayatDahulu,
+                    riwayatKeluarga: latest.rpk_list?.length
                         ? latest.rpk_list
-                        : prev.rpkList,
+                        : prev.riwayatKeluarga,
                     informasiLain: latest.informasi_lain || prev.informasiLain,
                 }));
 
@@ -148,13 +148,13 @@ export function PengkajianKeperawatanSection({
         });
     }
 
-    function handleSimpanRpd() {
+    function addRiwayatDahulu() {
         if (!rpdPenyakit.trim()) return;
 
         onChange((prev) => ({
             ...prev,
-            rpdList: [
-                ...prev.rpdList,
+            riwayatDahulu: [
+                ...prev.riwayatDahulu,
                 {
                     id: generateLocalId(),
                     penyakit: rpdPenyakit.trim(),
@@ -167,13 +167,13 @@ export function PengkajianKeperawatanSection({
         setIsAddingRpd(false);
     }
 
-    function handleSimpanRpk() {
+    function addRiwayatKeluarga() {
         if (!rpkPenyakit.trim()) return;
 
         onChange((prev) => ({
             ...prev,
-            rpkList: [
-                ...prev.rpkList,
+            riwayatKeluarga: [
+                ...prev.riwayatKeluarga,
                 {
                     id: generateLocalId(),
                     penyakit: rpkPenyakit.trim(),
@@ -186,26 +186,26 @@ export function PengkajianKeperawatanSection({
         setIsAddingRpk(false);
     }
 
-    function handleSimpanAlergi() {
-        if (!alergiNama.trim()) return;
+    function addAlergi() {
+        if (!alergiReaksiDraft.trim()) return;
 
         onChange((prev) => ({
             ...prev,
-            alergiList: [
-                ...prev.alergiList,
+            alergi: [
+                ...prev.alergi,
                 {
                     id: generateLocalId(),
                     jenisAlergi: alergiJenis,
-                    pemicu: alergiNama.trim(),
-                    reaksi: alergiPemicu.trim(),
-                    keterangan: alergiKet.trim(),
+                    pemicu: alergiReaksiDraft.trim(),
+                    reaksi: alergiReaksi.trim(),
+                    keterangan: alergiKeterangan.trim(),
                 },
             ],
         }));
         setAlergiJenis("Obat");
-        setAlergiNama("");
-        setAlergiPemicu("");
-        setAlergiKet("");
+        setAlergiReaksiDraft("");
+        setAlergiReaksi("");
+        setAlergiKeterangan("");
         setIsAddingAlergi(false);
     }
 
@@ -215,11 +215,11 @@ export function PengkajianKeperawatanSection({
         )?.[0] ?? "Autoanamnesis";
 
     return (
-        <Card className="gap-0 py-0 shadow-none">
-            <CardHeader className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5">
+        <Card size="sm" className="gap-0 py-0">
+            <CardHeader className="flex flex-wrap items-center justify-between gap-2 border-b py-2.5">
                 <div className="flex items-center gap-2">
                     <ClipboardCheck className="size-4 shrink-0 text-muted-foreground" />
-                    <CardTitle className="text-sm font-medium">
+                    <CardTitle>
                         Pengkajian Keperawatan &amp; Riwayat Alergi
                     </CardTitle>
                 </div>
@@ -272,7 +272,7 @@ export function PengkajianKeperawatanSection({
                         variant="outline"
                         size="xs"
                         disabled={isPullingLatest || !drId}
-                        onClick={handleTarikSubjektifTerakhir}
+                        onClick={fetchLatestSubjektif}
                         className="h-7 shrink-0 border-primary px-2.5 text-xs font-medium text-primary"
                     >
                         {isPullingLatest ? "Menarik..." : "Subjektif terakhir"}
@@ -302,7 +302,7 @@ export function PengkajianKeperawatanSection({
                                 }))
                             }
                             placeholder="Keluhan utama pasien"
-                            className="min-h-20 resize-y text-xs leading-relaxed shadow-none"
+                            className="min-h-20 resize-y text-xs leading-relaxed"
                         />
                     </div>
 
@@ -325,7 +325,7 @@ export function PengkajianKeperawatanSection({
                                 }))
                             }
                             placeholder="Kronologi keluhan saat ini"
-                            className="min-h-20 resize-y text-xs leading-relaxed shadow-none"
+                            className="min-h-20 resize-y text-xs leading-relaxed"
                         />
                     </div>
                 </div>
@@ -423,7 +423,7 @@ export function PengkajianKeperawatanSection({
                                         <Button
                                             type="button"
                                             disabled={!rpdPenyakit.trim()}
-                                            onClick={handleSimpanRpd}
+                                            onClick={addRiwayatDahulu}
                                         >
                                             Simpan Riwayat
                                         </Button>
@@ -442,14 +442,14 @@ export function PengkajianKeperawatanSection({
                                         <TableHead className="h-9 px-3 text-xs font-semibold">
                                             Keterangan
                                         </TableHead>
-                                        {pengkajian.rpdList.length > 0 && (
+                                        {pengkajian.riwayatDahulu.length > 0 && (
                                             <TableHead className="h-9 w-10 px-2" />
                                         )}
                                     </TableRow>
                                 </TableHeader>
 
                                 <TableBody>
-                                    {pengkajian.rpdList.length === 0 ? (
+                                    {pengkajian.riwayatDahulu.length === 0 ? (
                                         <TableRow className="hover:bg-transparent">
                                             <TableCell
                                                 colSpan={2}
@@ -460,7 +460,7 @@ export function PengkajianKeperawatanSection({
                                             </TableCell>
                                         </TableRow>
                                     ) : (
-                                        pengkajian.rpdList.map((item) => (
+                                        pengkajian.riwayatDahulu.map((item) => (
                                             <TableRow key={item.id}>
                                                 <TableCell className="px-3 py-2 text-xs font-medium">
                                                     {item.penyakit}
@@ -477,8 +477,8 @@ export function PengkajianKeperawatanSection({
                                                             onChange(
                                                                 (prev) => ({
                                                                     ...prev,
-                                                                    rpdList:
-                                                                        prev.rpdList.filter(
+                                                                    riwayatDahulu:
+                                                                        prev.riwayatDahulu.filter(
                                                                             (
                                                                                 r,
                                                                             ) =>
@@ -592,7 +592,7 @@ export function PengkajianKeperawatanSection({
                                         <Button
                                             type="button"
                                             disabled={!rpkPenyakit.trim()}
-                                            onClick={handleSimpanRpk}
+                                            onClick={addRiwayatKeluarga}
                                         >
                                             Simpan Riwayat
                                         </Button>
@@ -611,14 +611,14 @@ export function PengkajianKeperawatanSection({
                                         <TableHead className="h-9 px-3 text-xs font-semibold">
                                             Keterangan
                                         </TableHead>
-                                        {pengkajian.rpkList.length > 0 && (
+                                        {pengkajian.riwayatKeluarga.length > 0 && (
                                             <TableHead className="h-9 w-10 px-2" />
                                         )}
                                     </TableRow>
                                 </TableHeader>
 
                                 <TableBody>
-                                    {pengkajian.rpkList.length === 0 ? (
+                                    {pengkajian.riwayatKeluarga.length === 0 ? (
                                         <TableRow className="hover:bg-transparent">
                                             <TableCell
                                                 colSpan={2}
@@ -629,7 +629,7 @@ export function PengkajianKeperawatanSection({
                                             </TableCell>
                                         </TableRow>
                                     ) : (
-                                        pengkajian.rpkList.map((item) => (
+                                        pengkajian.riwayatKeluarga.map((item) => (
                                             <TableRow key={item.id}>
                                                 <TableCell className="px-3 py-2 text-xs font-medium">
                                                     {item.penyakit}
@@ -646,8 +646,8 @@ export function PengkajianKeperawatanSection({
                                                             onChange(
                                                                 (prev) => ({
                                                                     ...prev,
-                                                                    rpkList:
-                                                                        prev.rpkList.filter(
+                                                                    riwayatKeluarga:
+                                                                        prev.riwayatKeluarga.filter(
                                                                             (
                                                                                 r,
                                                                             ) =>
@@ -686,9 +686,9 @@ export function PengkajianKeperawatanSection({
                                     setIsAddingAlergi(open);
                                     if (!open) {
                                         setAlergiJenis("Obat");
-                                        setAlergiNama("");
-                                        setAlergiPemicu("");
-                                        setAlergiKet("");
+                                        setAlergiReaksiDraft("");
+                                        setAlergiReaksi("");
+                                        setAlergiKeterangan("");
                                     }
                                 }}
                             >
@@ -762,9 +762,9 @@ export function PengkajianKeperawatanSection({
 
                                             <Input
                                                 id="alergi-pemicu"
-                                                value={alergiNama}
+                                                value={alergiReaksiDraft}
                                                 onChange={(e) =>
-                                                    setAlergiNama(
+                                                    setAlergiReaksiDraft(
                                                         e.target.value,
                                                     )
                                                 }
@@ -781,9 +781,9 @@ export function PengkajianKeperawatanSection({
                                             <Textarea
                                                 id="alergi-reaksi"
                                                 rows={3}
-                                                value={alergiPemicu}
+                                                value={alergiReaksi}
                                                 onChange={(e) =>
-                                                    setAlergiPemicu(
+                                                    setAlergiReaksi(
                                                         e.target.value,
                                                     )
                                                 }
@@ -799,9 +799,9 @@ export function PengkajianKeperawatanSection({
                                             <Textarea
                                                 id="alergi-keterangan"
                                                 rows={3}
-                                                value={alergiKet}
+                                                value={alergiKeterangan}
                                                 onChange={(e) =>
-                                                    setAlergiKet(e.target.value)
+                                                    setAlergiKeterangan(e.target.value)
                                                 }
                                                 placeholder="Keterangan tambahan..."
                                             />
@@ -821,8 +821,8 @@ export function PengkajianKeperawatanSection({
                                         />
                                         <Button
                                             type="button"
-                                            disabled={!alergiNama.trim()}
-                                            onClick={handleSimpanAlergi}
+                                            disabled={!alergiReaksiDraft.trim()}
+                                            onClick={addAlergi}
                                         >
                                             Simpan Alergi
                                         </Button>
@@ -844,14 +844,14 @@ export function PengkajianKeperawatanSection({
                                         <TableHead className="h-9 px-3 text-xs font-semibold">
                                             Keterangan
                                         </TableHead>
-                                        {pengkajian.alergiList.length > 0 && (
+                                        {pengkajian.alergi.length > 0 && (
                                             <TableHead className="h-9 w-10 px-2" />
                                         )}
                                     </TableRow>
                                 </TableHeader>
 
                                 <TableBody>
-                                    {pengkajian.alergiList.length === 0 ? (
+                                    {pengkajian.alergi.length === 0 ? (
                                         <TableRow className="hover:bg-transparent">
                                             <TableCell
                                                 colSpan={4}
@@ -862,7 +862,7 @@ export function PengkajianKeperawatanSection({
                                             </TableCell>
                                         </TableRow>
                                     ) : (
-                                        pengkajian.alergiList.map((item) => (
+                                        pengkajian.alergi.map((item) => (
                                             <TableRow key={item.id}>
                                                 <TableCell className="px-3 py-2 text-xs font-medium">
                                                     {item.jenisAlergi || "-"}
@@ -885,8 +885,8 @@ export function PengkajianKeperawatanSection({
                                                             onChange(
                                                                 (prev) => ({
                                                                     ...prev,
-                                                                    alergiList:
-                                                                        prev.alergiList.filter(
+                                                                    alergi:
+                                                                        prev.alergi.filter(
                                                                             (
                                                                                 r,
                                                                             ) =>
@@ -929,7 +929,7 @@ export function PengkajianKeperawatanSection({
                                 }))
                             }
                             placeholder="Tuliskan informasi lain..."
-                            className="min-h-20 resize-y text-xs leading-relaxed shadow-none"
+                            className="min-h-20 resize-y text-xs leading-relaxed"
                         />
                     </div>
                 </div>
@@ -1010,7 +1010,7 @@ export function PengkajianKeperawatanSection({
                                             }))
                                         }
                                         placeholder="Keterangan kondisi atau ADL"
-                                        className="h-7 min-w-44 flex-1 text-xs shadow-none"
+                                        className="h-7 min-w-44 flex-1 text-xs"
                                     />
                                 )}
                             </div>

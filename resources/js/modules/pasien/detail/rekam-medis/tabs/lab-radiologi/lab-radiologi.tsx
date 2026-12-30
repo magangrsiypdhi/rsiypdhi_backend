@@ -11,11 +11,11 @@ export default function LabRadiologi() {
         <ScrollArea className="min-h-0 flex-1">
             <div className="grid grid-cols-1 gap-3 text-xs lg:grid-cols-3 p-px">
                 {/* KOLOM 1: LABORATORIUM */}
-                <Card className="min-w-0 gap-3 p-3 shadow-none">
-                    <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0 pb-1">
+                <Card size="sm" className="min-w-0">
+                    <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-1">
                         <CardTitle className="flex items-center gap-2 text-sm">
                             <span>Laboratorium</span>
-                            <Badge variant="outline" className="font-mono text-[11px] text-primary">
+                            <Badge variant="outline" className="font-mono text-2xs text-primary">
                                 {laboratoriumData.length}
                             </Badge>
                         </CardTitle>
@@ -25,7 +25,7 @@ export default function LabRadiologi() {
                                 variant="outline"
                                 size="xs"
                                 onClick={() => window.print()}
-                                className="h-7 bg-background px-2.5 text-[11px] font-medium text-primary"
+                                className="h-7 bg-background px-2.5 text-2xs font-medium text-primary"
                             >
                                 Cetak Hasil Lab
                             </Button>
@@ -39,10 +39,10 @@ export default function LabRadiologi() {
                                 <p className="font-semibold text-foreground">
                                     {index + 1}. {item.nama}
                                 </p>
-                                <div className="space-y-1 text-[11px] text-muted-foreground">
+                                <div className="space-y-1 text-2xs text-muted-foreground">
                                     <div>
                                         <span className="font-semibold text-foreground">HASIL: </span>
-                                        <div className="mt-0.5 space-y-0.5 font-mono text-[11px] text-foreground">
+                                        <div className="mt-0.5 space-y-0.5 font-mono text-2xs text-foreground">
                                             {item.hasilLines.map((line) => (
                                                 <p key={line}>{line}</p>
                                             ))}
@@ -63,11 +63,11 @@ export default function LabRadiologi() {
                 </Card>
 
                 {/* KOLOM 2: RADIOLOGI */}
-                <Card className="min-w-0 gap-3 p-3 shadow-none">
-                    <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0 pb-1">
-                        <CardTitle className="flex items-center gap-2 text-sm font-medium">
+                <Card size="sm" className="min-w-0">
+                    <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-1">
+                        <CardTitle className="flex items-center gap-2">
                             <span>Radiologi</span>
-                            <Badge variant="outline" className="font-mono text-[11px] text-primary">
+                            <Badge variant="outline" className="font-mono text-2xs text-primary">
                                 {radiologiData.length}
                             </Badge>
                         </CardTitle>
@@ -76,7 +76,7 @@ export default function LabRadiologi() {
                                 type="button"
                                 variant="outline"
                                 size="xs"
-                                className="h-7 bg-background px-2.5 text-[11px] font-medium text-primary"
+                                className="h-7 bg-background px-2.5 text-2xs font-medium text-primary"
                             >
                                 Lihat PACS
                             </Button>
@@ -90,7 +90,7 @@ export default function LabRadiologi() {
                                 <p className="font-semibold text-foreground">
                                     {index + 1}. {item.nama}
                                 </p>
-                                <div className="space-y-1 text-[11px] text-muted-foreground">
+                                <div className="space-y-1 text-2xs text-muted-foreground">
                                     <div>
                                         <span className="font-semibold text-foreground">HASIL: </span>
                                         <p className="mt-0.5 whitespace-pre-line text-foreground">{item.hasil}</p>
@@ -112,11 +112,11 @@ export default function LabRadiologi() {
                 </Card>
 
                 {/* KOLOM 3: PENUNJANG LAIN */}
-                <Card className="min-w-0 gap-3 p-3 shadow-none">
-                    <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0 pb-1">
+                <Card size="sm" className="min-w-0">
+                    <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-1">
                         <CardTitle className="flex items-center gap-2 text-sm">
                             <span>Penunjang Lain</span>
-                            <Badge variant="outline" className="font-mono text-[11px] text-primary">
+                            <Badge variant="outline" className="font-mono text-2xs text-primary">
                                 {penunjangLainData.length}
                             </Badge>
                         </CardTitle>
@@ -125,7 +125,7 @@ export default function LabRadiologi() {
                                 type="button"
                                 variant="outline"
                                 size="xs"
-                                className="h-7 bg-background px-2.5 text-[11px] font-medium text-foreground"
+                                className="h-7 bg-background px-2.5 text-2xs font-medium text-foreground"
                             >
                                 Riwayat Penunjang
                             </Button>
@@ -139,7 +139,7 @@ export default function LabRadiologi() {
                                 <p className="font-semibold text-foreground">
                                     {index + 1}. {item.nama}
                                 </p>
-                                <div className="space-y-1 text-[11px] text-muted-foreground">
+                                <div className="space-y-1 text-2xs text-muted-foreground">
                                     <div>
                                         <span className="font-semibold text-foreground">KESIMPULAN: </span>
                                         <p className="mt-0.5 whitespace-pre-line text-foreground">{item.kesimpulan}</p>

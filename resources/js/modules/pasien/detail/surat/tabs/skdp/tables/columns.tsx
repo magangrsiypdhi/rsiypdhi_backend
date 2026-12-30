@@ -34,7 +34,7 @@ export function createSkdpColumns({
             cell: (info) => (
                 <div className="flex flex-col gap-0.5 font-mono text-xs whitespace-nowrap">
                     <span className="font-medium text-foreground">{info.getValue()}</span>
-                    <span className="text-[11px] text-muted-foreground">{info.row.original.jamKontrol}</span>
+                    <span className="text-2xs text-muted-foreground">{info.row.original.jamKontrol}</span>
                 </div>
             ),
         }),
@@ -46,7 +46,7 @@ export function createSkdpColumns({
                 return (
                     <div className="flex flex-col items-start gap-1 whitespace-nowrap">
                         <span className="font-mono text-xs font-semibold text-foreground">{info.getValue()}</span>
-                        <span className="inline-flex items-center rounded-md border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[10px] leading-none font-semibold text-primary">
+                        <span className="inline-flex items-center rounded-md border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-2xs leading-none font-semibold text-primary">
                             {kodeSk}
                         </span>
                     </div>
@@ -109,15 +109,15 @@ export function createSkdpColumns({
                             <span
                                 className={
                                     isTerkirim
-                                        ? 'inline-flex items-center gap-1 rounded-md border border-primary/25 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary'
-                                        : 'inline-flex items-center gap-1 rounded-md border border-warning/25 bg-warning/10 px-2 py-0.5 text-[11px] font-medium text-warning'
+                                        ? 'inline-flex items-center gap-1 rounded-md border border-primary/25 bg-primary/10 px-2 py-0.5 text-2xs font-medium text-primary'
+                                        : 'inline-flex items-center gap-1 rounded-md border border-warning/25 bg-warning/10 px-2 py-0.5 text-2xs font-medium text-warning'
                                 }
                             >
                                 {isTerkirim && <Check className="size-3 shrink-0" />}
                                 <span>{item.statusBpjs}</span>
                             </span>
 
-                            <div className="w-36 rounded-md border border-primary/25 bg-primary/10 px-2 py-1 text-center font-mono text-[10px] leading-tight text-primary">
+                            <div className="w-36 rounded-md border border-primary/25 bg-primary/10 px-2 py-1 text-center font-mono text-2xs leading-tight text-primary">
                                 <p className="font-medium break-all">{item.noSep}</p>
                                 <p className="mt-0.5 text-primary/80">{item.tanggalSep}</p>
                             </div>

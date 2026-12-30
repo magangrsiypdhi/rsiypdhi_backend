@@ -35,7 +35,7 @@ export function AsesmenLanjutanSection({
     isSubAsesmenEnabled,
 }: AsesmenLanjutanSectionProps) {
     return (
-        <Card className="gap-0 py-0 shadow-none">
+        <Card size="sm" className="gap-0 py-0">
             <CardContent className="space-y-3 p-3">
                 <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
@@ -43,7 +43,7 @@ export function AsesmenLanjutanSection({
                             Formulir sub-asesmen spesialis
                         </span>
                         {!isSubAsesmenEnabled && (
-                            <span className="text-[11px] text-muted-foreground">
+                            <span className="text-2xs text-muted-foreground">
                                 Simpan asesmen terlebih dahulu untuk mengaktifkan
                             </span>
                         )}
@@ -99,7 +99,7 @@ export function AsesmenLanjutanSection({
                         >
                             Langkah pencegahan risiko jatuh
                         </Label>
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-2xs text-muted-foreground">
                             Terisi otomatis saat risiko dipilih
                         </span>
                     </div>
@@ -120,7 +120,7 @@ export function AsesmenLanjutanSection({
                 <Separator />
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-2xs text-muted-foreground">
                         Pastikan keluhan utama, riwayat penyakit sekarang, dan
                         skrining risiko telah terisi sebelum menyimpan.
                     </p>

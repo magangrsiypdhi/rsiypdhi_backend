@@ -323,18 +323,18 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
             }
 
             {/* SUBJEKTIF */}
-            <Card className="gap-0 py-0 shadow-none">
-                <CardHeader className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5">
+            <Card size="sm" className="gap-0 py-0">
+                <CardHeader className="flex flex-wrap items-center justify-between gap-2 border-b py-2.5">
                     <div className="flex items-center gap-2">
                         <ClipboardList className="size-4 shrink-0 text-muted-foreground" />
-                        <CardTitle className="text-sm font-medium">
+                        <CardTitle>
                             Subyektif (Anamnesa)
                         </CardTitle>
                     </div>
 
                     <Badge
                         variant="outline"
-                        className="font-mono text-[11px] text-primary"
+                        className="font-mono text-2xs text-primary"
                     >
                         SOAP · S
                     </Badge>
@@ -362,7 +362,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                     })
                                 }
                                 placeholder="Keluhan utama pasien"
-                                className="min-h-20 resize-y text-xs leading-relaxed shadow-none"
+                                className="min-h-20 resize-y text-xs leading-relaxed"
                             />
                         </div>
 
@@ -385,7 +385,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                     })
                                 }
                                 placeholder="Kronologi keluhan saat ini"
-                                className="min-h-20 resize-y text-xs leading-relaxed shadow-none"
+                                className="min-h-20 resize-y text-xs leading-relaxed"
                             />
                         </div>
                     </div>
@@ -960,7 +960,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                     })
                                 }
                                 placeholder="Tuliskan informasi lain..."
-                                className="min-h-20 resize-y text-xs leading-relaxed shadow-none"
+                                className="min-h-20 resize-y text-xs leading-relaxed"
                             />
                         </div>
                     </div>
@@ -968,9 +968,9 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
             </Card>
 
             {/* OBJEKTIF */}
-            <Card className="gap-3 p-3.5 shadow-none">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                    <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Card size="sm">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+                    <CardTitle className="flex items-center gap-2">
                         <Stethoscope className="size-4 shrink-0 text-primary" />
                         <span>Obyektif (Pemeriksaan Fisik)</span>
                     </CardTitle>
@@ -989,7 +989,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
 
                         <Badge
                             variant="outline"
-                            className="font-mono text-[11px] text-primary"
+                            className="font-mono text-2xs text-primary"
                         >
                             SOAP · O
                         </Badge>
@@ -998,7 +998,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
 
                 <Separator />
 
-                <CardContent className="p-0">
+                <CardContent>
                     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                         {pemeriksaanFisikFields.map(({ name, label }) => (
                             <div key={name} className="space-y-1.5">

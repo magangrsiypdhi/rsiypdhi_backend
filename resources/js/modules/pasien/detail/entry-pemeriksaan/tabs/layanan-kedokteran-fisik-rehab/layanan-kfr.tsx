@@ -46,9 +46,9 @@ export default function LayananKfr() {
             }
 
             {/* LAYANAN KEDOKTERAN FISIK DAN REHABILITASI */}
-            <Card className="gap-3 p-3 shadow-none">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-                    <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Card size="sm">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+                    <CardTitle className="flex items-center gap-2">
                         <Accessibility className="size-4 shrink-0 text-primary" />
                         <span>Layanan Kedokteran Fisik dan Rehabilitasi</span>
                     </CardTitle>
@@ -56,7 +56,7 @@ export default function LayananKfr() {
                     <CardAction>
                         <Badge
                             variant="outline"
-                            className="font-mono text-[11px] text-primary"
+                            className="font-mono text-2xs text-primary"
                         >
                             KFR
                         </Badge>
@@ -65,7 +65,7 @@ export default function LayananKfr() {
 
                 <Separator />
 
-                <CardContent className="space-y-3 p-0">
+                <CardContent className="space-y-3">
                     {/* ANJURAN */}
                     <div className="flex flex-col gap-1">
                         <Label htmlFor="kfr-anjuran">Anjuran</Label>

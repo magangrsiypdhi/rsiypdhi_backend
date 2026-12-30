@@ -246,7 +246,7 @@ export default function SuratLeftSide({ searchParams, setSearchParams }: Props) 
     }
 
     return (
-        <Card className="flex h-full flex-col gap-0 overflow-hidden divide-y py-0 shadow-none">
+        <Card className="flex h-full min-h-0 flex-1 flex-col gap-0 divide-y overflow-hidden py-0">
             <ScrollArea className="min-h-0 flex-1">
                 <div className="flex flex-col gap-0.5 p-1.5">
                     {kunjunganTabs.map((tab) => {
@@ -281,7 +281,7 @@ export default function SuratLeftSide({ searchParams, setSearchParams }: Props) 
                                         <Icon className="size-3.5" />
                                     </ItemMedia>
                                     <ItemContent className="min-w-0 flex-1">
-                                        <ItemTitle className="truncate text-sm leading-none font-normal tracking-tight">
+                                        <ItemTitle className="truncate text-xs leading-none">
                                             {tab.label}
                                         </ItemTitle>
                                     </ItemContent>
@@ -318,7 +318,7 @@ export default function SuratLeftSide({ searchParams, setSearchParams }: Props) 
                                                         <ChildIcon className="size-3.5" />
                                                     </ItemMedia>
                                                     <ItemContent className="min-w-0">
-                                                        <ItemTitle className="truncate text-sm leading-none font-normal tracking-tight">
+                                                        <ItemTitle className="truncate text-xs leading-none">
                                                             {child.label}
                                                         </ItemTitle>
                                                     </ItemContent>

@@ -76,7 +76,7 @@ export const PatientBanner = memo(function PatientBanner() {
 
     if (!data?.patient) {
         return (
-            <Card className="gap-0 border-destructive/40 bg-destructive/5 py-3 shadow-none">
+            <Card className="gap-0 border-destructive/40 bg-destructive/5 py-3">
                 <CardContent className="px-3 text-xs text-destructive">
                     Data identitas pasien tidak ditemukan.
                 </CardContent>
@@ -107,7 +107,7 @@ export const PatientBanner = memo(function PatientBanner() {
         .toUpperCase();
 
     return (
-        <Card className="gap-0 py-2 shadow-none">
+        <Card className="gap-0 py-2">
             <CardContent className="flex flex-col justify-between gap-3 px-3 text-xs lg:flex-row lg:items-center">
                 {/* Avatar + BB/TB */}
                 <div className="flex shrink-0 flex-col items-center gap-1">
@@ -121,15 +121,15 @@ export const PatientBanner = memo(function PatientBanner() {
                                 {initials || "PS"}
                             </AvatarFallback>
                         </Avatar>
-                        <Badge className="absolute -bottom-1.5 left-1/2 h-4 -translate-x-1/2 px-1.5 text-[10px] text-primary-foreground">
+                        <Badge className="absolute -bottom-1.5 left-1/2 h-4 -translate-x-1/2 px-1.5 text-2xs text-primary-foreground">
                             {patient.religion}
                         </Badge>
                     </div>
                     <ButtonGroup className="mt-1">
-                        <ButtonGroupText className="h-5 px-1.5 text-[10px]">
+                        <ButtonGroupText className="h-5 px-1.5 text-2xs">
                             {patient.weight_kg}kg
                         </ButtonGroupText>
-                        <ButtonGroupText className="h-5 px-1.5 text-[10px]">
+                        <ButtonGroupText className="h-5 px-1.5 text-2xs">
                             {patient.height_cm}cm
                         </ButtonGroupText>
                     </ButtonGroup>
@@ -149,7 +149,7 @@ export const PatientBanner = memo(function PatientBanner() {
                         <div className="relative inline-flex items-center">
                             <Badge
                                 variant="destructive"
-                                className="h-5 cursor-pointer select-none px-1.5 text-[10px]"
+                                className="h-5 cursor-pointer select-none px-1.5 text-2xs"
                                 title={
                                     isTruncated
                                         ? "Klik 2 kali untuk detail alergi"
@@ -167,7 +167,7 @@ export const PatientBanner = memo(function PatientBanner() {
                             {showAllergyModal && isTruncated && (
                                 <div className="absolute left-full top-0 z-50 ml-2 w-64 rounded-md border bg-popover p-2.5 text-popover-foreground shadow-md">
                                     <div className="mb-1 flex items-center justify-between gap-2">
-                                        <span className="text-[11px] font-semibold text-destructive">
+                                        <span className="text-2xs font-semibold text-destructive">
                                             Detail Pemicu Alergi
                                         </span>
                                         <button
@@ -180,7 +180,7 @@ export const PatientBanner = memo(function PatientBanner() {
                                             ×
                                         </button>
                                     </div>
-                                    <p className="whitespace-normal break-words text-[11px] leading-relaxed">
+                                    <p className="whitespace-normal break-words text-2xs leading-relaxed">
                                         {fullAllergyText}
                                     </p>
                                 </div>

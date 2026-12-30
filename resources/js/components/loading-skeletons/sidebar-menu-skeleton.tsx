@@ -12,7 +12,7 @@ const SIDEBAR_SKELETON_ROWS = 6
 export function SidebarMenuSkeletonList() {
     return (
         <SidebarGroup aria-busy="true" aria-label="Memuat menu utama">
-            <SidebarGroupLabel className="text-[12px] text-sidebar-foreground">Menu Utama</SidebarGroupLabel>
+            <SidebarGroupLabel className="text-2xs font-semibold uppercase tracking-wide text-sidebar-foreground/60">Menu Utama</SidebarGroupLabel>
             <SidebarGroupContent>
                 <SidebarMenu>
                     {Array.from({ length: SIDEBAR_SKELETON_ROWS }).map((_, index) => (

@@ -40,9 +40,9 @@ export type HeaderPasienState = {
 export type PengkajianKeperawatanState = {
     keluhanUtama: string;
     riwayatSekarang: string;
-    rpdList: RiwayatItem[];
-    rpkList: RiwayatItem[];
-    alergiList: AlergiItem[];
+    riwayatDahulu: RiwayatItem[];
+    riwayatKeluarga: RiwayatItem[];
+    alergi: AlergiItem[];
     informasiLain: string;
     metodeAnamnesa: "Auto Anamnesa" | "Allo Anamnesa";
     sumberAnamnesa: string;

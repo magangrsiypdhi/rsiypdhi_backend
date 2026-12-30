@@ -22,7 +22,7 @@ export const columns = columnHelper.columns([
         cell: (info) => (
             <div className="flex items-center gap-1.5 whitespace-nowrap">
                 <span className="font-mono text-xs font-semibold text-foreground">{info.getValue()}</span>
-                <span className="inline-flex items-center rounded-md border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-primary">
+                <span className="inline-flex items-center rounded-md border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-2xs font-semibold leading-none text-primary">
                     {info.row.original.kodeSurat}
                 </span>
             </div>
