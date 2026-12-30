@@ -18,7 +18,7 @@ import {
 } from "~/components/ui/select";
 import { Separator } from "~/components/ui/separator";
 import { Textarea } from "~/components/ui/textarea";
-import { HARDCODED_PEMERIKSAAN_STATE } from "./mock-data";
+import { HARDCODED_PEMERIKSAAN_STATE } from "../persistance/mock-data";
 
 const SIFAT_PENYAKIT_OPTIONS = [
     { value: "akut", label: "Akut" },

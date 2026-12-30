@@ -26,7 +26,7 @@ import {
     TableHeader,
     TableRow,
 } from "~/components/ui/table";
-import { HARDCODED_PEMERIKSAAN_STATE } from "./mock-data";
+import { HARDCODED_PEMERIKSAAN_STATE } from "../persistance/mock-data";
 
 const MODE_TINDAKAN_OPTIONS = [
     { value: "Reguler", label: "Reguler" },

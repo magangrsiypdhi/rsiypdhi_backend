@@ -25,7 +25,7 @@ import {
 } from "~/components/ui/table";
 import { toast } from "~/components/ui/toast";
 import type { UserAuth } from "~/lib/types";
-import { HARDCODED_PEMERIKSAAN_STATE } from "../mock-data";
+import { HARDCODED_PEMERIKSAAN_STATE } from "../persistance/mock-data";
 import type {
     DiagnosaJenis,
     GetDiagnosaResponse,

@@ -29,7 +29,7 @@ import {
     TableHeader,
     TableRow,
 } from "~/components/ui/table";
-import { HARDCODED_PEMERIKSAAN_STATE } from "./mock-data";
+import { HARDCODED_PEMERIKSAAN_STATE } from "../persistance/mock-data";
 
 const PENUNJANG_ORDERS = [
     {

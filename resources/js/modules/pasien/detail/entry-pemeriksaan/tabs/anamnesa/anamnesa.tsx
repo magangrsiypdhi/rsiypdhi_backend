@@ -1,5 +1,4 @@
-import { router, usePage } from "@inertiajs/react";
-import { useForm } from "@tanstack/react-form";
+import { useForm, usePage } from "@inertiajs/react";
 import {
     ClipboardList,
     Hand,
@@ -11,7 +10,7 @@ import {
     Trash2,
     Users,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
@@ -51,12 +50,12 @@ import {
 } from "~/components/ui/table";
 import { Textarea } from "~/components/ui/textarea";
 import { toast } from "~/components/ui/toast";
+import { useParams, useSearchParams } from "~/lib/router";
 import type {
     AlergiJenis,
     AnamnesaFormValues,
     GetAnamnesaResponse,
 } from "./types";
-import { useParams, useSearchParams } from "~/lib/router";
 import { initialValues, mapAnamnesa, mapAnamnesaPayload } from "./utils";
 
 function generateId(): string {
@@ -107,57 +106,107 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
     const [alergen, setAlergen] = useState("");
     const [reaksi, setReaksi] = useState("");
     const [keterangan, setKeterangan] = useState("");
-    const [isPending, setIsPending] = useState(false);
 
-    const form = useForm({
-        defaultValues,
+    const [isAddingRpd, setIsAddingRpd] = useState(false);
+    const [rpdPenyakit, setRpdPenyakit] = useState("");
+    const [rpdKeterangan, setRpdKeterangan] = useState("");
 
-        onSubmit: async ({ value }) => {
-            const requestPayload = mapAnamnesaPayload(value);
+    const [isAddingRpk, setIsAddingRpk] = useState(false);
+    const [rpkPenyakit, setRpkPenyakit] = useState("");
+    const [rpkKeterangan, setRpkKeterangan] = useState("");
 
-            router.post(
-                `/dashboard/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/anamnesa?trx_id=${encodeURIComponent(trxId)}`,
-                requestPayload,
-                {
-                    preserveScroll: true,
-                    preserveState: true,
-                    only: ["anamnesa", "flash"],
-                    onStart: () => setIsPending(true),
-                    onFinish: () => setIsPending(false),
-                    onSuccess: () => {
-                        toast.add({
-                            type: "success",
-                            description: "Berhasil menyimpan anamnesa",
-                        });
-                    },
-                    onError: () => {
-                        toast.add({
-                            type: "error",
-                            description: "Gagal menyimpan anamnesa",
-                        });
-                    },
+    const endpointUrl = `/dashboard/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/anamnesa?trx_id=${encodeURIComponent(trxId)}`;
+
+    const { data, setData, post, processing, isDirty, transform, setDefaults } =
+        useForm<AnamnesaFormValues>(defaultValues);
+
+    // Transform payload sebelum dikirim oleh Inertia `post()`
+    transform((currentData) => mapAnamnesaPayload(currentData));
+
+    // Ref untuk auto-save saat unmount / pagehide
+    // Karena `data` dan `isDirty` dari Inertia reaktif, ref akan selalu ter-update
+    const dataRef = useRef(data);
+    dataRef.current = data;
+
+    const isDirtyRef = useRef(isDirty);
+    isDirtyRef.current = isDirty;
+
+    const urlRef = useRef(endpointUrl);
+    urlRef.current = endpointUrl;
+
+    useEffect(() => {
+        const autoSave = () => {
+            if (!isDirtyRef.current) return;
+
+            const requestPayload = mapAnamnesaPayload(dataRef.current);
+            const xsrfToken = document.cookie
+                .split("; ")
+                .find((row) => row.startsWith("XSRF-TOKEN="))
+                ?.split("=")[1];
+
+            void fetch(urlRef.current, {
+                method: "POST",
+                keepalive: true,
+                headers: {
+                    "Content-Type": "application/json",
+                    Accept: "application/json",
+                    ...(xsrfToken
+                        ? { "X-XSRF-TOKEN": decodeURIComponent(xsrfToken) }
+                        : {}),
                 },
-            );
-        },
-    });
+                body: JSON.stringify(requestPayload),
+            }).catch((err) => {
+                console.error("Gagal auto-save anamnesa saat cleanup:", err);
+            });
+        };
 
-    const handleIsiNormalStandar = () => {
-        form.setFieldValue("objektif.kepala", "Normocephal");
-        form.setFieldValue("objektif.leher", "Tidak ada pembesaran KGB");
-        form.setFieldValue("objektif.thorax", "Simetris");
-        form.setFieldValue("objektif.cor", "S1 S2 reguler");
-        form.setFieldValue(
-            "objektif.pulmo",
-            "Vesikuler, tidak ada ronki/wheezing",
-        );
-        form.setFieldValue("objektif.abdomen", "Supel, BU normal");
-        form.setFieldValue(
-            "objektif.ekstremitas",
-            "Akral hangat, CRT < 2 detik",
-        );
+        window.addEventListener("pagehide", autoSave);
+
+        return () => {
+            window.removeEventListener("pagehide", autoSave);
+            autoSave();
+        };
+    }, []);
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+
+        post(endpointUrl, {
+            preserveScroll: true,
+            preserveState: true,
+            only: ["anamnesa", "flash"],
+            onSuccess: () => {
+                setDefaults(); // reset isDirty menjadi false setelah berhasil simpan
+                toast.add({
+                    type: "success",
+                    description: "Berhasil menyimpan anamnesa",
+                });
+            },
+            onError: () => {
+                toast.add({
+                    type: "error",
+                    description: "Gagal menyimpan anamnesa",
+                });
+            },
+        });
     };
 
-    const alergiList = form.state.values.subjektif.alergiList;
+    const handleIsiNormalStandar = () => {
+        setData("objektif", {
+            ...data.objektif,
+            kepala: "Normocephal",
+            leher: "Tidak ada pembesaran KGB",
+            thorax: "Simetris",
+            cor: "S1 S2 reguler",
+            pulmo: "Vesikuler, tidak ada ronki/wheezing",
+            abdomen: "Supel, BU normal",
+            ekstremitas: "Akral hangat, CRT < 2 detik",
+        });
+    };
+
+    const alergiList = data.subjektif.alergiList;
+    const rpdList = data.subjektif.rpdList;
+    const rpkList = data.subjektif.rpkList;
 
     const resetAlergiDraft = () => {
         setJenisAlergi("Obat");
@@ -167,58 +216,47 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
     };
 
     const handleSimpanAlergi = () => {
-        if (!alergen.trim() || !reaksi.trim()) {
-            toast.add({
-                type: "error",
-                description: "Nama pemicu alergi dan reaksi wajib diisi",
-            });
+        if (!alergen.trim()) return;
 
-            return;
-        }
-
-        form.setFieldValue("subjektif.alergiList", [
-            ...alergiList,
-            {
-                id: generateId(),
-                jenis: jenisAlergi,
-                alergen: alergen.trim(),
-                reaksi: reaksi.trim(),
-                keterangan: keterangan.trim(),
-            },
-        ]);
+        setData("subjektif", {
+            ...data.subjektif,
+            alergiList: [
+                ...alergiList,
+                {
+                    id: generateId(),
+                    jenisAlergi,
+                    pemicu: alergen.trim(),
+                    reaksi: reaksi.trim(),
+                    keterangan: keterangan.trim(),
+                },
+            ],
+        });
 
         resetAlergiDraft();
         setAlergiOpen(false);
     };
 
     const handleHapusAlergi = (id: string) => {
-        form.setFieldValue(
-            "subjektif.alergiList",
-            alergiList.filter((item) => item.id !== id),
-        );
+        setData("subjektif", {
+            ...data.subjektif,
+            alergiList: alergiList.filter((item) => item.id !== id),
+        });
     };
-
-    const [isAddingRpd, setIsAddingRpd] = useState(false);
-    const [rpdPenyakit, setRpdPenyakit] = useState("");
-    const [rpdKeterangan, setRpdKeterangan] = useState("");
-    const [isAddingRpk, setIsAddingRpk] = useState(false);
-    const [rpkPenyakit, setRpkPenyakit] = useState("");
-    const [rpkKeterangan, setRpkKeterangan] = useState("");
-
-    const rpdList = form.state.values.subjektif.rpdList;
-    const rpkList = form.state.values.subjektif.rpkList;
 
     const handleSimpanRpd = () => {
         if (!rpdPenyakit.trim()) return;
 
-        form.setFieldValue("subjektif.rpdList", [
-            ...rpdList,
-            {
-                id: generateId(),
-                penyakit: rpdPenyakit.trim(),
-                keterangan: rpdKeterangan.trim(),
-            },
-        ]);
+        setData("subjektif", {
+            ...data.subjektif,
+            rpdList: [
+                ...rpdList,
+                {
+                    id: generateId(),
+                    penyakit: rpdPenyakit.trim(),
+                    keterangan: rpdKeterangan.trim(),
+                },
+            ],
+        });
 
         setRpdPenyakit("");
         setRpdKeterangan("");
@@ -226,23 +264,26 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
     };
 
     const handleHapusRpd = (id: string) => {
-        form.setFieldValue(
-            "subjektif.rpdList",
-            rpdList.filter((item) => item.id !== id),
-        );
+        setData("subjektif", {
+            ...data.subjektif,
+            rpdList: rpdList.filter((item) => item.id !== id),
+        });
     };
 
     const handleSimpanRpk = () => {
         if (!rpkPenyakit.trim()) return;
 
-        form.setFieldValue("subjektif.rpkList", [
-            ...rpkList,
-            {
-                id: generateId(),
-                penyakit: rpkPenyakit.trim(),
-                keterangan: rpkKeterangan.trim(),
-            },
-        ]);
+        setData("subjektif", {
+            ...data.subjektif,
+            rpkList: [
+                ...rpkList,
+                {
+                    id: generateId(),
+                    penyakit: rpkPenyakit.trim(),
+                    keterangan: rpkKeterangan.trim(),
+                },
+            ],
+        });
 
         setRpkPenyakit("");
         setRpkKeterangan("");
@@ -250,10 +291,10 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
     };
 
     const handleHapusRpk = (id: string) => {
-        form.setFieldValue(
-            "subjektif.rpkList",
-            rpkList.filter((item) => item.id !== id),
-        );
+        setData("subjektif", {
+            ...data.subjektif,
+            rpkList: rpkList.filter((item) => item.id !== id),
+        });
     };
 
     const pemeriksaanFisikFields = [
@@ -270,24 +311,19 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
     ] as const;
 
     return (
-        <form
-            className="space-y-3 p-px text-xs"
-            onSubmit={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                void form.handleSubmit();
-            }}
-        >
-            <div className="flex justify-end">
-                <Button
-                    type="submit"
-                    disabled={isPending}
-                    className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
-                >
-                    <Save className="size-4" />
-                    {isPending ? "Menyimpan..." : "Simpan Data"}
-                </Button>
-            </div>
+        <form className="space-y-3 p-px text-xs" onSubmit={handleSubmit}>
+            {
+                // <div className="flex justify-end">
+                //     <Button
+                //         type="submit"
+                //         disabled={processing}
+                //         className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
+                //     >
+                //         <Save className="size-4" />
+                //         {processing ? "Menyimpan..." : "Simpan Data"}
+                //     </Button>
+                // </div>
+            }
 
             {/* SUBJEKTIF */}
             <Card className="gap-0 py-0 shadow-none">
@@ -319,19 +355,17 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                 <span className="text-destructive">*</span>
                             </Label>
 
-                            <form.Field
-                                name="subjektif.keluhanUtama"
-                                children={(field) => (
-                                    <Textarea
-                                        id="anamnesa-keluhan-utama"
-                                        value={field.state.value}
-                                        onChange={(e) =>
-                                            field.handleChange(e.target.value)
-                                        }
-                                        placeholder="Keluhan utama pasien"
-                                        className="min-h-20 resize-y text-xs leading-relaxed shadow-none"
-                                    />
-                                )}
+                            <Textarea
+                                id="anamnesa-keluhan-utama"
+                                value={data.subjektif.keluhanUtama}
+                                onChange={(e) =>
+                                    setData("subjektif", {
+                                        ...data.subjektif,
+                                        keluhanUtama: e.target.value,
+                                    })
+                                }
+                                placeholder="Keluhan utama pasien"
+                                className="min-h-20 resize-y text-xs leading-relaxed shadow-none"
                             />
                         </div>
 
@@ -344,19 +378,17 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                 <span className="text-destructive">*</span>
                             </Label>
 
-                            <form.Field
-                                name="subjektif.rps"
-                                children={(field) => (
-                                    <Textarea
-                                        id="anamnesa-rps"
-                                        value={field.state.value}
-                                        onChange={(e) =>
-                                            field.handleChange(e.target.value)
-                                        }
-                                        placeholder="Kronologi keluhan saat ini"
-                                        className="min-h-20 resize-y text-xs leading-relaxed shadow-none"
-                                    />
-                                )}
+                            <Textarea
+                                id="anamnesa-rps"
+                                value={data.subjektif.rps}
+                                onChange={(e) =>
+                                    setData("subjektif", {
+                                        ...data.subjektif,
+                                        rps: e.target.value,
+                                    })
+                                }
+                                placeholder="Kronologi keluhan saat ini"
+                                className="min-h-20 resize-y text-xs leading-relaxed shadow-none"
                             />
                         </div>
                     </div>
@@ -896,6 +928,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                             <Button
                                                 type="button"
                                                 size="xs"
+                                                disabled={!alergen.trim()}
                                                 onClick={handleSimpanAlergi}
                                                 className="h-8 gap-1.5 bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
                                             >
@@ -930,7 +963,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                         {alergiList.length === 0 ? (
                                             <TableRow className="hover:bg-transparent">
                                                 <TableCell
-                                                    colSpan={3}
+                                                    colSpan={4}
                                                     className="h-16 px-3 text-center text-xs text-muted-foreground"
                                                 >
                                                     Tidak ada riwayat alergi
@@ -941,13 +974,17 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                             alergiList.map((item) => (
                                                 <TableRow key={item.id}>
                                                     <TableCell className="px-3 py-2 text-xs font-medium">
-                                                        {item.alergen}
+                                                        {item.jenisAlergi ||
+                                                            "-"}
                                                     </TableCell>
                                                     <TableCell className="px-3 py-2 text-xs">
-                                                        {item.reaksi || "-"}
+                                                        {item.pemicu || "-"}
                                                     </TableCell>
-                                                    <TableCell className="px-3 py-2 text-xs text-muted-foreground">
-                                                        {item.keterangan || "-"}
+                                                    <TableCell className="px-3 py-2 text-xs">
+                                                        {item.reaksi || "-"}:{" "}
+                                                        <span className="opacity-60">
+                                                            {item.keterangan}
+                                                        </span>
                                                     </TableCell>
                                                     <TableCell className="px-2 py-2 text-right">
                                                         <Button
@@ -959,7 +996,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                                                     item.id,
                                                                 )
                                                             }
-                                                            aria-label={`Hapus alergi ${item.alergen}`}
+                                                            aria-label={`Hapus alergi ${item.jenisAlergi}`}
                                                         >
                                                             <Trash2 className="size-3.5 text-destructive" />
                                                         </Button>
@@ -972,30 +1009,28 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                             </div>
                         </section>
 
-                        <form.Field
-                            name="subjektif.informasiLain"
-                            children={(field) => (
-                                <div className="space-y-2.5">
-                                    <Label
-                                        htmlFor="anamnesa-informasi-lain"
-                                        className="text-xs font-semibold text-foreground"
-                                    >
-                                        Informasi Lain
-                                    </Label>
+                        <div className="space-y-2.5">
+                            <Label
+                                htmlFor="anamnesa-informasi-lain"
+                                className="text-xs font-semibold text-foreground"
+                            >
+                                Informasi Lain
+                            </Label>
 
-                                    <Textarea
-                                        id="anamnesa-informasi-lain"
-                                        rows={3}
-                                        value={field.state.value}
-                                        onChange={(e) =>
-                                            field.handleChange(e.target.value)
-                                        }
-                                        placeholder="Tuliskan informasi lain..."
-                                        className="min-h-20 resize-y text-xs leading-relaxed shadow-none"
-                                    />
-                                </div>
-                            )}
-                        />
+                            <Textarea
+                                id="anamnesa-informasi-lain"
+                                rows={3}
+                                value={data.subjektif.informasiLain}
+                                onChange={(e) =>
+                                    setData("subjektif", {
+                                        ...data.subjektif,
+                                        informasiLain: e.target.value,
+                                    })
+                                }
+                                placeholder="Tuliskan informasi lain..."
+                                className="min-h-20 resize-y text-xs leading-relaxed shadow-none"
+                            />
+                        </div>
                     </div>
                 </CardContent>
             </Card>
@@ -1034,28 +1069,21 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                 <CardContent className="p-0">
                     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                         {pemeriksaanFisikFields.map(({ name, label }) => (
-                            <form.Field
-                                key={name}
-                                name={`objektif.${name}`}
-                                children={(field) => (
-                                    <div className="space-y-1.5">
-                                        <Label htmlFor={`pf-${name}`}>
-                                            {label}
-                                        </Label>
+                            <div key={name} className="space-y-1.5">
+                                <Label htmlFor={`pf-${name}`}>{label}</Label>
 
-                                        <Input
-                                            id={`pf-${name}`}
-                                            value={field.state.value}
-                                            onChange={(e) =>
-                                                field.handleChange(
-                                                    e.target.value,
-                                                )
-                                            }
-                                            placeholder="-"
-                                        />
-                                    </div>
-                                )}
-                            />
+                                <Input
+                                    id={`pf-${name}`}
+                                    value={data.objektif[name]}
+                                    onChange={(e) =>
+                                        setData("objektif", {
+                                            ...data.objektif,
+                                            [name]: e.target.value,
+                                        })
+                                    }
+                                    placeholder="-"
+                                />
+                            </div>
                         ))}
                     </div>
                 </CardContent>
