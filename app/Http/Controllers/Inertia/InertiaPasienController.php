@@ -90,36 +90,34 @@ class InertiaPasienController extends Controller
         $userAuth = $request->attributes->get('userAuth');
 
         $medisId = (string) ($request->query('medis_id') ?: $request->query('trx_id') ?: '');
-        $drId = (string) ($request->query('dr_id') ?: $userAuth->dokter?->dr_id ?: '');
+        $drId = $request->has('dr_id')
+            ? trim((string) $request->query('dr_id', ''))
+            : '';
 
         $page = max(1, (int) $request->query('page', 1));
         $perPage = min(100, max(1, (int) $request->query('per_page', 10)));
 
-        return Inertia::render('pasien/rekam-medis', [
-            'pasien_id' => $pasien_id,
-            // 'isMedisToday' => $this->bannerPasienService->isMedisDateToday($pasien_id, $medisId),
+        $banner = $this->bannerPasienService->getBannerData($pasien_id, $medisId);
+        $resolvedPasienId = (string) (data_get($banner, 'patient.pasien_id') ?: $pasien_id);
 
-            'banner' => fn () => $this->bannerPasienService->getBannerData(
-                $pasien_id,
-                $medisId,
-            ),
+        return Inertia::render('pasien/rekam-medis', [
+            'pasien_id' => $resolvedPasienId,
+            'banner' => fn () => $banner,
 
             'riwayatKunjungan' => fn () => $this->pasienService->getRiwayatKunjunganPasien([
                 'dr_id' => $drId,
-                'pasien_id' => $pasien_id,
+                'pasien_id' => $resolvedPasienId,
                 'page' => $page,
                 'per_page' => $perPage,
             ]),
 
-            'detailKunjungan' => Inertia::optional(function () use ($request, $pasien_id, $userAuth): ?array {
+            'detailKunjungan' => Inertia::optional(function () use ($request, $resolvedPasienId, $userAuth): ?array {
                 $trxId = trim((string) $request->query('trx_id', ''));
-                $rawat = trim((string) $request->query('rawat', ''));
+                $rawat = strtoupper(trim((string) $request->query('rawat', '')));
 
-                $drId = (string) (
-                    $request->query('dr_id')
-                    ?: $userAuth->dokter?->dr_id
-                    ?: ''
-                );
+                $drId = $request->has('dr_id')
+                    ? trim((string) $request->query('dr_id', ''))
+                    : (string) ($userAuth->dokter?->dr_id ?? '');
 
                 if ($trxId === '' || ! in_array($rawat, ['RJ', 'RI'], true)) {
                     return null;
@@ -127,7 +125,7 @@ class InertiaPasienController extends Controller
 
                 $detail = $this->pasienService->getDetailRiwayatKunjunganPasien([
                     'trx_id' => $trxId,
-                    'pasien_id' => $pasien_id,
+                    'pasien_id' => $resolvedPasienId,
                     'dr_id' => $drId,
                     'rawat' => $rawat,
                 ]);
@@ -137,12 +135,17 @@ class InertiaPasienController extends Controller
                     'trxId' => $trxId,
                 ]);
 
+                $radData = $this->pasienService->getRadiologi([
+                    'rawat' => $rawat,
+                    'trxId' => $trxId,
+                ]);
+
                 return [
                     'trx_id' => $trxId,
                     'detail' => $detail,
                     'penunjang' => [
                         'lab' => $labData['data'] ?? [],
-                        'radiologi' => $labData['data'] ?? [],
+                        'radiologi' => $radData['data'] ?? [],
                     ],
                 ];
             }),
@@ -165,7 +168,6 @@ class InertiaPasienController extends Controller
         return Inertia::render('pasien/assesment-awal', [
             'pasien_id' => $pasien_id,
             'medis_id' => $medisId,
-            // 'isMedisToday' => $this->bannerPasienService->isMedisDateToday($pasien_id, $medisId),
             'banner' => fn () => $banner,
             'keperawatan' => fn () => $medisId !== '' ? $this->asesmenAwalService->getDetailKeperawatan($pasien_id, $medisId) : null,
             'psikososial' => fn () => $medisId !== '' ? $this->asesmenAwalService->getDetailPsikososial($pasien_id, $medisId) : null,
@@ -176,11 +178,9 @@ class InertiaPasienController extends Controller
             'masterObat' => Inertia::optional(fn () => $this->asesmenAwalService->searchMasterObat(
                 trim((string) $request->query('obat_q', '')),
             )),
-
             'masterDiagnosa' => Inertia::optional(fn () => $this->asesmenAwalService->searchMasterDiagnosa(
                 trim((string) $request->query('diagnosa_q', '')),
             )),
-
             'latestSubjektif' => Inertia::optional(fn () => $this->asesmenAwalService->getLatestRiwayat(
                 $pasien_id,
                 (string) (
@@ -205,7 +205,6 @@ class InertiaPasienController extends Controller
         return Inertia::render('pasien/entry-pemeriksaan', [
             'pasien_id' => $pasien_id,
             'trx_id' => $trxId,
-            // 'isMedisToday' => $this->bannerPasienService->isMedisDateToday($pasien_id, $trxId),
             'banner' => fn () => $banner,
             'anamnesa' => fn () => $trxId !== '' ? $this->entryPemeriksaanService->getAnamnesa($trxId, $pasien_id) : null,
             'vitalSign' => fn () => $trxId !== '' ? $this->entryPemeriksaanService->getVitalSign($trxId) : null,
@@ -227,12 +226,6 @@ class InertiaPasienController extends Controller
 
         return Inertia::render('pasien/surat', [
             'pasien_id' => $pasien_id,
-            /*
-            'isMedisToday' => $this->bannerPasienService->isMedisDateToday(
-                $pasien_id,
-                (string) ($request->query('medis_id') ?: $request->query('trx_id') ?: ''),
-            ),
-            */
             'banner' => fn () => $this->bannerPasienService->getBannerData($pasien_id, $medisId),
         ]);
     }
