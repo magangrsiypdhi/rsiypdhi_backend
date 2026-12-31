@@ -92,7 +92,7 @@ export const legend = [
     { label: 'RI', className: 'bg-primary border-primary' },
     { label: 'RJ', className: 'bg-muted border-border' },
     { label: 'UGD', className: 'bg-destructive border-destructive' },
-    { label: 'Dokter Aktif', className: 'bg-warning/20 border-warning' },
+    { label: 'Dokter Aktif', className: 'bg-amber-300/60 border-amber-300' },
 ]
 
 export const stripe: Record<VisitType, string> = {

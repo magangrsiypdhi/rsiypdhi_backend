@@ -212,7 +212,7 @@ export function RiwayatKunjungan({
                             const isUgd = v.tempat.toUpperCase() === "UGD";
                             const stripeKey = isUgd ? "UGD" : v.rawat;
                             const isActiveDoctor =
-                                !!userAuth.dr_id && v.dr_id === userAuth.dr_id;
+                                myDrId !== "" && v.dr_id.trim() === myDrId;
 
                             return (
                                 <Fragment key={v.trxid || `${v.datetime}-${i}`}>
@@ -225,9 +225,8 @@ export function RiwayatKunjungan({
                                                 stripe[
                                                     stripeKey as keyof typeof stripe
                                                 ],
-                                                myDrId !== "" &&
-                                                v.dr_id?.trim() === myDrId
-                                                    ? "bg-warning/20 hover:bg-warning/20"
+                                                isActiveDoctor
+                                                    ? "bg-transparent"
                                                     : "hover:bg-muted/50",
                                             )}
                                         >
@@ -249,7 +248,13 @@ export function RiwayatKunjungan({
                                                                 ? " (KONSUL)"
                                                                 : ""}
                                                         </ItemTitle>
-                                                        <ItemDescription className="text-muted-foreground">
+                                                        <ItemDescription
+                                                            className={cn(
+                                                                "text-muted-foreground",
+                                                                isActiveDoctor &&
+                                                                    "inline-block rounded bg-amber-300/60 px-1.5 py-0.5 text-foreground",
+                                                            )}
+                                                        >
                                                             {v.nmdokter}
                                                         </ItemDescription>
                                                     </div>
