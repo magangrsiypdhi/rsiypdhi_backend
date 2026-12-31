@@ -188,28 +188,6 @@ class EntryPemeriksaanSubmitTest extends TestCase
             $table->string('ITER')->nullable();
         });
 
-        Schema::create('rs.RS_ANTRI_RESEP_DETAIL', function (Blueprint $table): void {
-            $table->increments('ID');
-            $table->string('RESEP_ID');
-            $table->string('KDOBAT');
-            $table->string('NAMA')->nullable();
-            $table->string('JUMLAH')->nullable();
-            $table->string('ATURAN_PAKAI')->nullable();
-            $table->string('CATATAN')->nullable();
-            $table->string('AKTIF')->nullable();
-            $table->string('MODIBY')->nullable();
-            $table->string('MODIDATE')->nullable();
-            $table->text('DESKRIPSI')->nullable();
-            $table->string('RAWAT')->nullable();
-            $table->string('DR_ID')->nullable();
-            $table->string('POLI_ID')->nullable();
-            $table->string('JENIS_OBAT')->nullable();
-            $table->integer('NO_RACIK')->nullable();
-            $table->string('SNO')->nullable();
-            $table->string('TIPE_RACIK')->nullable();
-            $table->integer('IDANTRI')->nullable();
-        });
-
         Schema::create('rs.RS_MASTER_ITEM', function (Blueprint $table): void {
             $table->string('ITEM_CODE')->primary();
             $table->string('ITEM_NAME');
@@ -343,31 +321,47 @@ class EntryPemeriksaanSubmitTest extends TestCase
         $this->assertDatabaseHas('rs.RS_TRACKING_PETUGAS', ['MEDIS_ID' => 'TRX-1', 'KETERANGAN' => 'PENGISIAN ERM']);
     }
 
-    public function test_save_and_delete_resep_item_and_block_when_processed(): void
+    public function test_resep_detail_operations_are_disabled_when_table_is_missing(): void
     {
         $service = app(EntryPemeriksaanService::class);
 
-        $saved = $service->saveResepItem('TRX-2', 'PAT-2', 'DR-1', 'USR-1', 'PO01', 'Poli Dalam', 'RJ', [
-            'kode_obat' => 'OBT-1',
-            'nama_obat' => 'Paracetamol 500mg',
-            'jumlah' => '10',
-            'aturan_pakai' => '3x1',
-            'catatan' => 'Sesudah makan',
-        ]);
+        $this->assertSame([], $service->getResep('TRX-2')['items']);
 
-        $this->assertSame('inserted', $saved['action']);
-        $list = $service->getResep('TRX-2');
-        $this->assertCount(1, $list['items']);
+        $operations = [
+            fn () => $service->saveResepItem(
+                'TRX-2',
+                'PAT-2',
+                'DR-1',
+                'USR-1',
+                'PO01',
+                'Poli Dalam',
+                'RJ',
+                ['kode_obat' => 'OBT-1', 'nama_obat' => 'Paracetamol 500mg'],
+            ),
+            fn () => $service->deleteResepItem('TRX-2', 1),
+            fn () => $service->deleteAllResep('TRX-2'),
+            fn () => $service->copyResep(
+                'TRX-1',
+                'TRX-2',
+                'PAT-2',
+                'DR-1',
+                'USR-1',
+                'PO01',
+                'Poli Dalam',
+            ),
+        ];
 
-        $service->deleteResepItem('TRX-2', $saved['id'], 'PAT-2', 'DR-1', 'USR-1', 'Poli Dalam', 'RJ');
-        $this->assertCount(0, $service->getResep('TRX-2')['items']);
-
-        DB::table('rs.RS_ANTRI_RESEP')->where('RESEP_ID', 'TRX-2')->update(['PROSES' => 1]);
-        $this->expectException(InvalidArgumentException::class);
-        $service->saveResepItem('TRX-2', 'PAT-2', 'DR-1', 'USR-1', 'PO01', 'Poli Dalam', 'RJ', [
-            'kode_obat' => 'OBT-2',
-            'nama_obat' => 'Amoxicillin',
-        ]);
+        foreach ($operations as $operation) {
+            try {
+                $operation();
+                $this->fail('Operasi detail resep seharusnya dinonaktifkan.');
+            } catch (InvalidArgumentException $exception) {
+                $this->assertStringContainsString(
+                    'RS_ANTRI_RESEP_DETAIL belum tersedia',
+                    $exception->getMessage(),
+                );
+            }
+        }
     }
 
     public function test_save_and_delete_tindakan_billing(): void

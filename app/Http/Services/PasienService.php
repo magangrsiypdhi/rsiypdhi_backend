@@ -53,8 +53,6 @@ class PasienService
         $page = (int) ($params['page'] ?? 1);
         $perPage = (int) ($params['per_page'] ?? 10);
 
-        // Filter belum lengkap (perawat belum memilih tanggal/dokter/poli):
-        // kembalikan daftar kosong agar halaman tetap terbuka dengan filter pemilihannya.
         if ($tanggal === '' || $poliId === '' || $drId === '') {
             return [
                 'data' => collect(),
@@ -67,7 +65,6 @@ class PasienService
             ];
         }
 
-        // 1. Cek aturan poli tanpa check-in
         $paramTanpaCheckIn =
             (string) (DB::table('rs.RS_PARAM')
                 ->where('PARAM_CODE', 'POLI_TANPA_CHECK_IN')
@@ -75,7 +72,6 @@ class PasienService
 
         $isPoliTanpaCheckIn = str_contains($paramTanpaCheckIn, $poliId);
 
-        // 2. Cek aturan wajib asesmen dokter
         $checkAss = DB::table('rs.RS_DOKTER_JADWAL')
             ->where('hari', (int) date('w', (int) strtotime($tanggal)))
             ->where('DR_ID', $drId)
@@ -83,7 +79,6 @@ class PasienService
 
         $wajibAsesmen = ! is_null($checkAss) && (int) $checkAss !== 1;
 
-        // 3. Bangun query utuh langsung per status
         $query = match ($status) {
             'belum' => $this->pasienhelper->queryBelumPeriksa(
                 $tanggal,
@@ -157,7 +152,6 @@ class PasienService
                 self::RIWAYAT_KUNJUNGAN_YEARS,
             ]);
 
-        // UN-USED TABLE NOT EXIST
         $queryRI = DB::table('rs.RS_PASIEN_OPNAME AS B')
             ->leftJoin('rs.RS_KAMAR AS D1', 'B.KAMAR_ID', '=', 'D1.KAMAR_ID')
             ->select([
@@ -368,12 +362,235 @@ class PasienService
         ];
     }
 
-    /**
-     * Tarif RS (jumlah komponen klaim) dan tarif INA-CBG untuk satu kunjungan.
-     *
-     * @param  array{trx_id?: string}  $params
-     * @return array{nomor_sep: string|null, tarif_rumah_sakit: string|null, tarif_cbg: string|null}|null
-     */
+    public function copyDiagnosa(array $params): array
+    {
+        $sourceTrxId = trim((string) ($params['source_trx_id'] ?? ''));
+        $targetTrxId = trim((string) ($params['target_trx_id'] ?? ''));
+        $pasienId = trim((string) ($params['pasien_id'] ?? ''));
+        $drId = trim((string) ($params['dr_id'] ?? ''));
+        $userId = trim((string) ($params['user_id'] ?? ''));
+        $perawatan = strtoupper(trim((string) ($params['perawatan'] ?? 'RJ')));
+        $diagnosaType = $perawatan === 'RJ' ? 2 : 1;
+        $now = now()->format('Y-m-d H:i:s');
+
+        $sources = DB::table('rs.RS_DIAGNOSA_DOKTER')
+            ->select(['PENYAKIT_ID', 'DIAGNOSA', 'PS'])
+            ->where('DIAGNOSA_ID', $sourceTrxId)
+            ->where('ACTIVE', 1)
+            ->get();
+
+        if ($sources->isEmpty()) {
+            return ['status' => false, 'copied' => 0];
+        }
+
+        $copied = 0;
+
+        DB::transaction(function () use (
+            $sources,
+            $targetTrxId,
+            $pasienId,
+            $drId,
+            $userId,
+            $diagnosaType,
+            $now,
+            &$copied,
+        ) {
+            DB::table('rs.RS_DIAGNOSA_DOKTER')
+                ->where('DIAGNOSA_ID', $targetTrxId)
+                ->update(['ACTIVE' => 0]);
+
+            DB::table('rs.RS_DIAGNOSA')
+                ->where('DIAGNOSA_ID', $targetTrxId)
+                ->update(['ACTIVE' => 0]);
+
+            $noSeq = (int) (DB::table('rs.RS_DIAGNOSA')
+                ->where('DIAGNOSA_ID', $targetTrxId)
+                ->max('SEQ_NO') ?? 0);
+
+            foreach ($sources as $index => $row) {
+                $diagnosa = trim((string) ($row->DIAGNOSA ?? ''));
+                if ($diagnosa === '' || $diagnosa === '....') {
+                    continue;
+                }
+
+                $noSeq++;
+                $ps = $index === 0 ? 1 : 0;
+
+                DB::table('rs.RS_DIAGNOSA')->insert([
+                    'DIAGNOSA_ID' => $targetTrxId,
+                    'SEQ_NO' => $noSeq,
+                    'DIAGNOSA' => $diagnosa,
+                    'DIAGNOSA_TYPE' => $diagnosaType,
+                    'DR_ID' => $drId,
+                    'DT_DIAGNOSA' => $now,
+                    'MODIBY' => $userId,
+                    'MODIDATE' => DB::raw('GETDATE()'),
+                    'PS' => $ps,
+                    'APPROVED' => 0,
+                    'ACTIVE' => 1,
+                    'STATUS_COPY' => 1,
+                ]);
+
+                DB::table('rs.RS_DIAGNOSA_DOKTER')->insert([
+                    'DIAGNOSA_ID' => $targetTrxId,
+                    'SEQ_NO' => $noSeq,
+                    'DIAGNOSA' => $diagnosa,
+                    'DIAGNOSA_TYPE' => $diagnosaType,
+                    'DR_ID' => $drId,
+                    'DT_DIAGNOSA' => $now,
+                    'MODIBY' => $userId,
+                    'MODIDATE' => DB::raw('GETDATE()'),
+                    'PS' => $ps,
+                    'APPROVED' => 0,
+                    'ACTIVE' => 1,
+                ]);
+
+                $copied++;
+            }
+
+            DB::table('rs.RS_MEDICAL_RECORD')
+                ->where('DIAGNOSA_ID', $targetTrxId)
+                ->delete();
+
+            $intSeqNo = (int) (DB::table('rs.RS_MEDICAL_RECORD')
+                ->where('PASIEN_ID', $pasienId)
+                ->max('SEQ_NO') ?? 0) + 1;
+
+            foreach ($sources as $row) {
+                $diagnosa = trim((string) ($row->DIAGNOSA ?? ''));
+                if ($diagnosa === '' || $diagnosa === '....') {
+                    continue;
+                }
+
+                DB::table('rs.RS_MEDICAL_RECORD')->insert([
+                    'PASIEN_ID' => $pasienId,
+                    'SEQ_NO' => $intSeqNo,
+                    'DATA_MEDIS' => $diagnosa,
+                    'DT_RECORD' => $now,
+                    'DR_ID' => $drId,
+                    'MODIBY' => $userId,
+                    'MODIDATE' => DB::raw('GETDATE()'),
+                    'DIAGNOSA_ID' => $targetTrxId,
+                    'SEQ_NO1' => $intSeqNo,
+                ]);
+
+                $intSeqNo++;
+            }
+        });
+
+        return ['status' => $copied > 0, 'copied' => $copied];
+    }
+
+    public function copyProcedure(array $params): array
+    {
+        $sourceTrxId = trim((string) ($params['source_trx_id'] ?? ''));
+        $targetTrxId = trim((string) ($params['target_trx_id'] ?? ''));
+        $drId = trim((string) ($params['dr_id'] ?? ''));
+        $inputProcedures = array_values(array_filter(
+            array_map(static fn ($nama) => trim((string) $nama), (array) ($params['procedures'] ?? [])),
+            static fn ($nama) => $nama !== '',
+        ));
+
+        if ($inputProcedures === [] && $sourceTrxId !== '') {
+            $inputProcedures = DB::table('rs.RS_PROCEDURE_PASIEN_DOKTER')
+                ->where('TRX_ID', $sourceTrxId)
+                ->where('ACTIVE', 1)
+                ->pluck('NAMA')
+                ->map(static fn ($nama) => trim((string) $nama))
+                ->filter(static fn ($nama) => $nama !== '')
+                ->values()
+                ->all();
+        }
+
+        if ($inputProcedures === []) {
+            return ['status' => false, 'copied' => 0];
+        }
+
+        DB::transaction(function () use ($targetTrxId, $drId, $inputProcedures) {
+            DB::table('rs.RS_PROCEDURE_PASIEN_DOKTER')
+                ->where('TRX_ID', $targetTrxId)
+                ->update(['ACTIVE' => 0]);
+
+            DB::table('rs.RS_PROCEDURE_PASIEN')
+                ->where('TRX_ID', $targetTrxId)
+                ->update(['ACTIVE' => 0]);
+
+            foreach ($inputProcedures as $nama) {
+                DB::table('rs.RS_PROCEDURE_PASIEN_DOKTER')->insert([
+                    'TRX_ID' => $targetTrxId,
+                    'MODIBY' => $drId,
+                    'MODIDATE' => DB::raw('GETDATE()'),
+                    'NAMA' => $nama,
+                    'ACTIVE' => 1,
+                ]);
+            }
+        });
+
+        return ['status' => true, 'copied' => count($inputProcedures)];
+    }
+
+    public function copySubjektif(array $params): array
+    {
+        $sourceTrxId = trim((string) ($params['source_trx_id'] ?? ''));
+        $targetTrxId = trim((string) ($params['target_trx_id'] ?? ''));
+        $drId = trim((string) ($params['dr_id'] ?? ''));
+        $userId = trim((string) ($params['user_id'] ?? $drId));
+        $subjektif = trim((string) ($params['subjektif'] ?? ''));
+
+        if ($subjektif === '' && $sourceTrxId !== '') {
+            $subjektif = trim((string) (DB::table('rs.RS_PERIKSA')
+                ->where('TRX_ID', $sourceTrxId)
+                ->value('PEMERIKSAAN') ?? ''));
+        }
+
+        if ($targetTrxId === '' || $subjektif === '') {
+            return ['status' => false, 'subjektif' => ''];
+        }
+
+        DB::table('rs.RS_PERIKSA')->updateOrInsert(
+            ['TRX_ID' => $targetTrxId],
+            [
+                'DR_ID' => $drId,
+                'PEMERIKSAAN' => $subjektif,
+                'MODIBY' => $userId,
+                'MODIDATE' => DB::raw('GETDATE()'),
+            ],
+        );
+
+        return ['status' => true, 'subjektif' => $subjektif];
+    }
+
+    public function copyObjektif(array $params): array
+    {
+        $sourceTrxId = trim((string) ($params['source_trx_id'] ?? ''));
+        $targetTrxId = trim((string) ($params['target_trx_id'] ?? ''));
+        $drId = trim((string) ($params['dr_id'] ?? ''));
+        $userId = trim((string) ($params['user_id'] ?? $drId));
+        $objektif = trim((string) ($params['objektif'] ?? ''));
+
+        if ($objektif === '' && $sourceTrxId !== '') {
+            $objektif = trim((string) (DB::table('rs.RS_PERIKSA')
+                ->where('TRX_ID', $sourceTrxId)
+                ->value('PEMERIKSAAN') ?? ''));
+        }
+
+        if ($targetTrxId === '' || $objektif === '') {
+            return ['status' => false, 'objektif' => ''];
+        }
+
+        DB::table('rs.RS_PERIKSA')->updateOrInsert(
+            ['TRX_ID' => $targetTrxId],
+            [
+                'DR_ID' => $drId,
+                'PEMERIKSAAN' => $objektif,
+                'MODIBY' => $userId,
+                'MODIDATE' => DB::raw('GETDATE()'),
+            ],
+        );
+
+        return ['status' => true, 'objektif' => $objektif];
+    }
+
     public function getTarifKunjungan(array $params): ?array
     {
         $trxId = trim((string) ($params['trx_id'] ?? ''));
@@ -435,8 +652,8 @@ class PasienService
 
         return [
             'nomor_sep' => $row->nomor_sep !== null
-                    ? trim((string) $row->nomor_sep)
-                    : null,
+                ? trim((string) $row->nomor_sep)
+                : null,
             'tarif_rumah_sakit' => $row->tarif_rumah_sakit,
             'tarif_cbg' => $row->tarif_cbg,
         ];
@@ -454,7 +671,6 @@ class PasienService
 
         $trxColumn = $rawat === 'RI' ? 'Q.OPNAME_ID' : 'Q.MEDIS_ID';
 
-        // _HARDCODED PERAWAT_NAME
         $rows = DB::table('rs.RS_RADIOLOGI AS P')
             ->join($detailTable, 'P.RADIO_ID', '=', 'Q.DETAIL_CODE')
             ->leftJoin('rs.RS_DOKTER AS DR', 'Q.DR_ID', '=', 'DR.DR_ID')
@@ -490,7 +706,6 @@ class PasienService
 
         $trxColumn = $rawat === 'RI' ? 'Q.OPNAME_ID' : 'Q.MEDIS_ID';
 
-        // _HARDCODED PERAWAT_NAME
         $rows = DB::table('rs.RS_LAB_ITEM AS P')
             ->join($detailTable, 'P.LAB_CODE', '=', 'Q.DETAIL_CODE')
             ->leftJoin('rs.RS_DOKTER AS DR', 'Q.DR_ID', '=', 'DR.DR_ID')
@@ -513,11 +728,6 @@ class PasienService
         return ['data' => $rows->toArray()];
     }
 
-    /**
-     * Ambil daftar pemeriksaan penunjang lain (echocardiography) berdasarkan transaksi.
-     *
-     * @return array<int, object>
-     */
     private function getPenunjangLain(string $trxId): array
     {
         return DB::table('rs.RS_PERIKSA_ECHO AS A')
