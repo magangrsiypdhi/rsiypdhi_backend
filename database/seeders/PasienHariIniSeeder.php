@@ -506,12 +506,13 @@ class PasienHariIniSeeder extends Seeder
     ): void {
         $keluhan = $patient['keluhan'];
         $diagnosa = $patient['diagnosa']['nama'];
+        $planing = 'Terapi medikamentosa, edukasi dan kontrol sesuai keluhan';
 
         $this->upsert(
             'rs.RS_PERIKSA',
             ['trx_id' => $medisId],
             [
-                'pemeriksaan' => 'Pemeriksaan umum',
+                'pemeriksaan' => DrAlip2Seeder::buatTeksPemeriksaan($patient, $planing),
                 'dt_periksa' => $datetime
                     ->copy()
                     ->addMinutes(15)
@@ -534,7 +535,7 @@ class PasienHariIniSeeder extends Seeder
                     "Pemeriksaan Lain: -\r\n".
                     'Status Mental: Compos mentis, kooperatif',
                 'assesment' => $diagnosa,
-                'planing' => 'Terapi medikamentosa, edukasi dan kontrol sesuai keluhan',
+                'planing' => $planing,
                 'tensi' => '120/80',
                 'suhu' => '36.8',
                 'nadi' => '80',

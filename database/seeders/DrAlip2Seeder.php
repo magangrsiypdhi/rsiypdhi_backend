@@ -884,6 +884,59 @@ class DrAlip2Seeder extends Seeder
         );
     }
 
+    /**
+     * Susun isi kolom PEMERIKSAAN gaya catatan SOAP lengkap untuk uji UI.
+     *
+     * @param  array<string, mixed>  $patient
+     */
+    public static function buatTeksPemeriksaan(array $patient, string $planing): string
+    {
+        $keluhan = (string) $patient['keluhan'];
+        $diagnosa = (string) $patient['diagnosa']['nama'];
+        $masalah = $patient['masalah_medis'] ?? null;
+
+        return implode("\r\n", [
+            '- Subyektif: Keluhan Utama: '.$keluhan,
+            'Riwayat Penyakit Sekarang: '.$keluhan,
+            'Riwayat Penyakit Dahulu: '.$patient['riwayat_dahulu'],
+            'Riwayat Penyakit Keluarga: '.$patient['riwayat_keluarga'],
+            'Informasi Lain: '.$patient['informasi_lain'],
+            '',
+            '- Obyektif: Kepala: Normocephal',
+            'Leher: Tidak ada pembesaran KGB',
+            'Thorax: Simetris',
+            'Cor: S1 S2 reguler',
+            'Pulmo: Vesikuler, tidak ada ronki/wheezing',
+            'Abdomen: Supel, BU normal',
+            'Ekstremitas: Akral hangat, CRT < 2 detik',
+            'Status Lokalis: -',
+            'Pemeriksaan Lain: -',
+            'Status Mental: Compos mentis, kooperatif',
+            '',
+            '  * Vital Signs:',
+            'TD: 120/80 mmHg',
+            'N: 80 x/menit',
+            'RR: 20 x/menit',
+            'S: 36.8 °C',
+            'Nyeri: 0',
+            'BB: '.$patient['berat'].' KG',
+            'TB: '.$patient['tinggi'].' CM',
+            'LK: 40 CM',
+            'SPO2: 98 %',
+            '',
+            '- Assesment:',
+            'Diagnosa dokter:',
+            '° '.$diagnosa,
+            '',
+            '- Planing/ Terapi: '.$planing,
+            '',
+            '- Permasalahan Medis:',
+            '° '.($masalah['nama'] ?? $diagnosa),
+            '',
+            '- Sasaran: '.($masalah['sasaran'] ?? 'Gejala dan keluhan membaik setelah terapi.'),
+        ]);
+    }
+
     private function seedPeriksa(
         string $medisId,
         array $patient,
@@ -892,12 +945,13 @@ class DrAlip2Seeder extends Seeder
     ): void {
         $keluhan = $patient['keluhan'];
         $diagnosa = $patient['diagnosa']['nama'];
+        $planing = 'Terapi medikamentosa dan edukasi';
 
         $this->upsert(
             'rs.RS_PERIKSA',
             ['trx_id' => $medisId],
             [
-                'pemeriksaan' => 'Pemeriksaan umum',
+                'pemeriksaan' => self::buatTeksPemeriksaan($patient, $planing),
                 'dt_periksa' => $datetime
                     ->copy()
                     ->addMinutes(15)
@@ -920,7 +974,7 @@ class DrAlip2Seeder extends Seeder
                     "Pemeriksaan Lain: -\r\n".
                     'Status Mental: Compos mentis, kooperatif',
                 'assesment' => $diagnosa,
-                'planing' => 'Terapi medikamentosa dan edukasi',
+                'planing' => $planing,
                 'tensi' => '120/80',
                 'suhu' => '36.8',
                 'nadi' => '80',
@@ -1267,15 +1321,40 @@ class DrAlip2Seeder extends Seeder
     }
 
     /**
-     * Lengkapi kolom REHAB_* pada rs.RS_PERIKSA untuk kunjungan uji (ALIP%)
-     * yang dibuat sebelum kolom rehab ikut di-seed.
+     * Sinkronkan rs.RS_PERIKSA untuk semua kunjungan uji (ALIP%) yang sudah
+     * diperiksa, termasuk kunjungan lama yang dibuat sebelum isi pemeriksaan
+     * lengkap dan kolom rehab di-seed.
      */
     public function backfillPemeriksaan(): void
     {
-        DB::table('rs.RS_PERIKSA')
-            ->where('trx_id', 'LIKE', 'ALIP%')
-            ->whereNull('rehab_anjuran')
-            ->update(self::REHAB_PERIKSA);
+        $visits = DB::table('rs.RS_PASIEN_MEDIS AS A')
+            ->where('A.pasien_id', 'LIKE', 'ALIP%')
+            ->whereExists(function ($query): void {
+                $query->select(DB::raw(1))
+                    ->from('rs.RS_PERIKSA AS B')
+                    ->whereColumn('B.TRX_ID', 'A.MEDIS_ID');
+            })
+            ->get([
+                'A.MEDIS_ID as medis_id',
+                'A.PASIEN_ID as pasien_id',
+                'A.DR_ID as dr_id',
+                'A.DATETIME_MEDIS as datetime_medis',
+            ]);
+
+        foreach ($visits as $visit) {
+            $patient = self::PATIENTS[$visit->pasien_id] ?? null;
+
+            if ($patient === null) {
+                continue;
+            }
+
+            $this->seedPeriksa(
+                (string) $visit->medis_id,
+                $patient,
+                Carbon::parse($visit->datetime_medis),
+                (string) $visit->dr_id,
+            );
+        }
     }
 
     private function seedPenunjang(
