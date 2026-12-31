@@ -16,50 +16,57 @@ const toastVariantStyles: Record<
     {
         root: string
         description: string
+        iconWrap: string
         icon: string
         action: string
         close: string
     }
 > = {
     default: {
-        root: 'border bg-popover text-popover-foreground',
+        root: 'border-border bg-popover text-popover-foreground',
         description: 'text-muted-foreground',
+        iconWrap: 'bg-muted',
         icon: 'text-foreground',
         action: 'border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground',
         close: 'text-muted-foreground hover:bg-accent hover:text-foreground',
     },
     success: {
-        root: 'border-primary/80 bg-primary text-primary-foreground',
-        description: 'text-primary-foreground/85',
-        icon: 'text-primary-foreground',
-        action: 'border-primary-foreground/30 bg-primary-foreground/15 text-primary-foreground hover:bg-primary-foreground/25',
-        close: 'text-primary-foreground/80 hover:bg-primary-foreground/15 hover:text-primary-foreground',
+        root: 'border-primary/30 bg-popover text-popover-foreground',
+        description: 'text-muted-foreground',
+        iconWrap: 'bg-primary/10',
+        icon: 'text-primary',
+        action: 'border-primary/30 bg-background text-primary hover:bg-primary/10',
+        close: 'text-muted-foreground hover:bg-muted hover:text-foreground',
     },
     info: {
-        root: 'border-info/40 bg-popover text-popover-foreground',
+        root: 'border-info/30 bg-popover text-popover-foreground',
         description: 'text-muted-foreground',
+        iconWrap: 'bg-info/10',
         icon: 'text-info',
-        action: 'border-info/30 bg-background text-foreground hover:bg-info/10',
-        close: 'text-muted-foreground hover:bg-info/10 hover:text-foreground',
+        action: 'border-info/30 bg-background text-info hover:bg-info/10',
+        close: 'text-muted-foreground hover:bg-muted hover:text-foreground',
     },
     warning: {
-        root: 'border-warning/40 bg-popover text-popover-foreground',
+        root: 'border-warning/30 bg-popover text-popover-foreground',
         description: 'text-muted-foreground',
+        iconWrap: 'bg-warning/10',
         icon: 'text-warning',
-        action: 'border-warning/30 bg-background text-foreground hover:bg-warning/10',
-        close: 'text-muted-foreground hover:bg-warning/10 hover:text-foreground',
+        action: 'border-warning/30 bg-background text-warning hover:bg-warning/10',
+        close: 'text-muted-foreground hover:bg-muted hover:text-foreground',
     },
     error: {
-        root: 'border-destructive/80 bg-destructive text-destructive-foreground',
-        description: 'text-destructive-foreground/85',
-        icon: 'text-destructive-foreground',
-        action: 'border-destructive-foreground/30 bg-destructive-foreground/15 text-destructive-foreground hover:bg-destructive-foreground/25',
-        close: 'text-destructive-foreground/80 hover:bg-destructive-foreground/15 hover:text-destructive-foreground',
+        root: 'border-destructive/30 bg-popover text-popover-foreground',
+        description: 'text-muted-foreground',
+        iconWrap: 'bg-destructive/10',
+        icon: 'text-destructive',
+        action: 'border-destructive/30 bg-background text-destructive hover:bg-destructive/10',
+        close: 'text-muted-foreground hover:bg-muted hover:text-foreground',
     },
     loading: {
-        root: 'border-border bg-muted text-muted-foreground',
-        description: 'text-muted-foreground/80',
-        icon: 'text-foreground',
+        root: 'border-border bg-popover text-popover-foreground',
+        description: 'text-muted-foreground',
+        iconWrap: 'bg-muted',
+        icon: 'text-muted-foreground',
         action: 'border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground',
         close: 'text-muted-foreground hover:bg-accent hover:text-foreground',
     },
@@ -110,7 +117,7 @@ function Toast({ className, variant, toast: toastItem, ...props }: ToastProps) {
                 data-variant={resolvedVariant}
                 toast={toastItem}
                 className={cn(
-                    'group/toast pointer-events-auto absolute top-0 right-0 z-[calc(1000-var(--toast-index))] w-full origin-top rounded-md border shadow-lg will-change-transform outline-none select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                    'group/toast pointer-events-auto absolute top-0 right-0 z-[calc(1000-var(--toast-index))] w-full origin-top rounded-lg border shadow-md ring-1 ring-foreground/5 will-change-transform outline-none select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
                     styles.root,
                     '[--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc(var(--toast-offset-y)+calc(var(--toast-index)*var(--gap))+var(--toast-swipe-movement-y))] [--peek:0.75rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))]',
                     'h-(--height) [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)+(var(--toast-index)*var(--peek))+((var(--shrink)*var(--height)))))_scale(var(--scale))] [transition:transform_500ms_cubic-bezier(0.22,1,0.36,1),opacity_500ms,height_150ms]',
@@ -139,7 +146,7 @@ function ToastContent({ className, ...props }: ToastPrimitive.Content.Props) {
         <ToastPrimitive.Content
             data-slot="toast-content"
             className={cn(
-                'flex h-full items-center gap-3 overflow-hidden p-4 transition-opacity duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] data-behind:opacity-0 data-expanded:opacity-100',
+                'flex h-full items-center gap-2.5 overflow-hidden px-3.5 py-2.5 transition-opacity duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] data-behind:opacity-0 data-expanded:opacity-100',
                 className,
             )}
             {...props}
@@ -148,7 +155,7 @@ function ToastContent({ className, ...props }: ToastPrimitive.Content.Props) {
 }
 
 function ToastTitle({ className, ...props }: ToastPrimitive.Title.Props) {
-    return <ToastPrimitive.Title data-slot="toast-title" className={cn('text-sm font-medium', className)} {...props} />
+    return <ToastPrimitive.Title data-slot="toast-title" className={cn('text-xs font-semibold leading-snug', className)} {...props} />
 }
 
 function ToastDescription({ className, ...props }: ToastPrimitive.Description.Props) {
@@ -157,7 +164,7 @@ function ToastDescription({ className, ...props }: ToastPrimitive.Description.Pr
     return (
         <ToastPrimitive.Description
             data-slot="toast-description"
-            className={cn('text-sm', toastVariantStyles[variant].description, className)}
+            className={cn('text-xs leading-relaxed', toastVariantStyles[variant].description, className)}
             {...props}
         />
     )
@@ -223,7 +230,11 @@ function ToastIcon({ type }: { type: string | undefined }) {
     return (
         <span
             data-slot="toast-icon"
-            className={cn("shrink-0 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4", toastVariantStyles[variant].icon)}
+            className={cn(
+                "flex size-7 shrink-0 items-center justify-center rounded-md [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
+                toastVariantStyles[variant].iconWrap,
+                toastVariantStyles[variant].icon,
+            )}
         >
             {icon}
         </span>
