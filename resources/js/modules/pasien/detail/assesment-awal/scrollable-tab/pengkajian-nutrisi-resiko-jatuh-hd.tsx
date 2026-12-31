@@ -1,4 +1,3 @@
-import { Plus, Save, ShieldAlert, Stethoscope, Trash2 } from 'lucide-react'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '~/components/ui/dialog'
@@ -85,7 +84,7 @@ export function PengkajianNutrisiResikoJatuhHdModal() {
                     <section className="grid gap-1.5 p-2.5">
                         <div className="flex items-center justify-between gap-2 border-b pb-1.5">
                             <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                                <Stethoscope className="size-3.5 shrink-0 text-primary" />
+                                
                                 <span>Pengkajian Nutrisi</span>
                             </div>
                             <Badge
@@ -166,7 +165,7 @@ export function PengkajianNutrisiResikoJatuhHdModal() {
                                 size="xs"
                                 className="h-7 gap-1 bg-primary px-2.5 text-xs font-medium text-primary-foreground hover:bg-primary/90"
                             >
-                                <Plus className="size-3.5" />
+                                
                                 Tambah
                             </Button>
                         </div>
@@ -191,10 +190,10 @@ export function PengkajianNutrisiResikoJatuhHdModal() {
                                                 <Button
                                                     type="button"
                                                     variant="ghost"
-                                                    size="icon-xs"
+                                                    size="xs"
                                                     aria-label="Hapus intervensi"
                                                 >
-                                                    <Trash2 className="size-3 text-muted-foreground hover:text-destructive" />
+                                                    Hapus
                                                 </Button>
                                             </TableCell>
                                         </TableRow>
@@ -209,7 +208,7 @@ export function PengkajianNutrisiResikoJatuhHdModal() {
                 <section className="grid min-h-0 grid-rows-[auto_1fr_auto] gap-1.5 p-2.5">
                     <div className="flex items-center justify-between gap-2 border-b pb-1.5">
                         <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                            <ShieldAlert className="size-3.5 shrink-0 text-primary" />
+                            
                             <span>Resiko Jatuh Asesmen HD</span>
                         </div>
                         <Badge

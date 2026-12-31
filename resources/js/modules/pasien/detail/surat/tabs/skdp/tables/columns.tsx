@@ -1,5 +1,4 @@
 import { createColumnHelper } from '@tanstack/react-table'
-import { Check, Printer, Trash2 } from 'lucide-react'
 import { Button } from '~/components/ui/button'
 import { type DataTableFeatures } from './table-features'
 
@@ -113,7 +112,6 @@ export function createSkdpColumns({
                                         : 'inline-flex items-center gap-1 rounded-md border border-warning/25 bg-warning/10 px-2 py-0.5 text-2xs font-medium text-warning'
                                 }
                             >
-                                {isTerkirim && <Check className="size-3 shrink-0" />}
                                 <span>{item.statusBpjs}</span>
                             </span>
 
@@ -126,21 +124,21 @@ export function createSkdpColumns({
                         <div className="flex flex-col gap-1">
                             <Button
                                 type="button"
-                                size="icon-xs"
+                                size="xs"
                                 onClick={() => onCetak?.(item)}
                                 aria-label={`Cetak SKDP ${item.noSurat}`}
                                 className="size-6 bg-info text-info-foreground hover:bg-info/90"
                             >
-                                <Printer className="size-3.5" />
+                                Cetak
                             </Button>
                             <Button
                                 type="button"
-                                size="icon-xs"
+                                size="xs"
                                 onClick={() => onHapus?.(item)}
                                 aria-label={`Hapus SKDP ${item.noSurat}`}
                                 className="size-6 bg-destructive text-destructive-foreground hover:bg-destructive/90"
                             >
-                                <Trash2 className="size-3.5" />
+                                Hapus
                             </Button>
                         </div>
                     </div>

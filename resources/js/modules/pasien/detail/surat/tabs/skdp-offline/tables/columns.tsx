@@ -1,5 +1,4 @@
 import { createColumnHelper } from '@tanstack/react-table'
-import { Printer, Trash2 } from 'lucide-react'
 import { Button } from '~/components/ui/button'
 import { type DataTableFeatures } from './table-features'
 
@@ -112,21 +111,21 @@ export function createSkdpOfflineColumns({
                     <div className="flex flex-col gap-1 whitespace-nowrap">
                         <Button
                             type="button"
-                            size="icon-xs"
+                            size="xs"
                             onClick={() => onCetak?.(item)}
                             aria-label={`Cetak SKDP Offline ${item.noSurat}`}
                             className="size-6 bg-info text-info-foreground hover:bg-info/90"
                         >
-                            <Printer className="size-3.5" />
+                            Cetak
                         </Button>
                         <Button
                             type="button"
-                            size="icon-xs"
+                            size="xs"
                             onClick={() => onHapus?.(item)}
                             aria-label={`Hapus SKDP Offline ${item.noSurat}`}
                             className="size-6 bg-destructive text-destructive-foreground hover:bg-destructive/90"
                         >
-                            <Trash2 className="size-3.5" />
+                            Hapus
                         </Button>
                     </div>
                 )

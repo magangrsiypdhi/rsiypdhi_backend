@@ -1,5 +1,4 @@
 import { router } from "@inertiajs/react";
-import { ChevronUp, ClipboardCheck, Plus, Trash2, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
@@ -148,7 +147,7 @@ export function TindakanDiagnosaSection({
         <Card size="sm" className="gap-0 py-0">
             <CardHeader className="flex flex-row items-center justify-between gap-2 border-b py-2.5">
                 <div className="flex flex-wrap items-center gap-2">
-                    <ClipboardCheck className="size-4 shrink-0 text-muted-foreground" />
+                    
                     <CardTitle>
                         Tindakan Keperawatan Mandiri &amp; Diagnosis Keperawatan
                     </CardTitle>
@@ -162,7 +161,7 @@ export function TindakanDiagnosaSection({
                     size="icon-xs"
                     aria-label="Toggle Tindakan & Diagnosa"
                 >
-                    <ChevronUp className="size-4 text-muted-foreground" />
+                    ^
                 </Button>
             </CardHeader>
 
@@ -229,12 +228,12 @@ export function TindakanDiagnosaSection({
                         >
                             {isAddingDiagnosa ? (
                                 <>
-                                    <X className="size-3" />
+                                    
                                     Tutup
                                 </>
                             ) : (
                                 <>
-                                    <Plus className="size-3" />
+                                    
                                     Tambah
                                 </>
                             )}
@@ -315,14 +314,14 @@ export function TindakanDiagnosaSection({
                                             <Button
                                                 type="button"
                                                 variant="ghost"
-                                                size="icon-xs"
+                                                size="xs"
                                                 disabled={isDeletingPending}
                                                 onClick={() =>
                                                     deleteDiagnosa(item.seq_no)
                                                 }
                                                 aria-label={`Hapus ${item.diagnosa}`}
                                             >
-                                                <Trash2 className="size-3.5 text-destructive" />
+                                                Hapus
                                             </Button>
                                         </TableCell>
                                     </TableRow>

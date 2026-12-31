@@ -1,11 +1,4 @@
 import { useForm, usePage } from "@inertiajs/react";
-import {
-    ClipboardList,
-    Plus,
-    Sparkles,
-    Stethoscope,
-    Trash2,
-} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useEntryPemeriksaan } from "../../context/entry-pemeriksaan-context";
 import { Badge } from "~/components/ui/badge";
@@ -350,7 +343,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
             <Card size="sm" className="gap-0 py-0">
                 <CardHeader className="flex flex-wrap items-center justify-between gap-2 border-b py-2.5">
                     <div className="flex items-center gap-2">
-                        <ClipboardList className="size-4 shrink-0 text-muted-foreground" />
+                        
                         <CardTitle>
                             Subyektif (Anamnesa)
                         </CardTitle>
@@ -444,7 +437,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                             />
                                         }
                                     >
-                                        <Plus className="size-3.5" />
+                                        
                                         <span>Tambah</span>
                                     </DialogTrigger>
 
@@ -557,7 +550,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                                         <Button
                                                             type="button"
                                                             variant="ghost"
-                                                            size="icon-xs"
+                                                            size="xs"
                                                             onClick={() =>
                                                                 handleHapusRpd(
                                                                     item.id,
@@ -565,7 +558,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                                             }
                                                             aria-label={`Hapus riwayat ${item.penyakit}`}
                                                         >
-                                                            <Trash2 className="size-3.5 text-destructive" />
+                                                            Hapus
                                                         </Button>
                                                     </TableCell>
                                                 </TableRow>
@@ -604,7 +597,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                             />
                                         }
                                     >
-                                        <Plus className="size-3.5" />
+                                        
                                         <span>Tambah</span>
                                     </DialogTrigger>
 
@@ -717,7 +710,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                                         <Button
                                                             type="button"
                                                             variant="ghost"
-                                                            size="icon-xs"
+                                                            size="xs"
                                                             onClick={() =>
                                                                 handleHapusRpk(
                                                                     item.id,
@@ -725,7 +718,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                                             }
                                                             aria-label={`Hapus riwayat keluarga ${item.penyakit}`}
                                                         >
-                                                            <Trash2 className="size-3.5 text-destructive" />
+                                                            Hapus
                                                         </Button>
                                                     </TableCell>
                                                 </TableRow>
@@ -766,7 +759,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                             />
                                         }
                                     >
-                                        <Plus className="size-3.5" />
+                                        
                                         <span>Tambah</span>
                                     </DialogTrigger>
 
@@ -946,7 +939,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                                         <Button
                                                             type="button"
                                                             variant="ghost"
-                                                            size="icon-xs"
+                                                            size="xs"
                                                             onClick={() =>
                                                                 handleHapusAlergi(
                                                                     item.id,
@@ -954,7 +947,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                                                             }
                                                             aria-label={`Hapus alergi ${item.jenisAlergi}`}
                                                         >
-                                                            <Trash2 className="size-3.5 text-destructive" />
+                                                            Hapus
                                                         </Button>
                                                     </TableCell>
                                                 </TableRow>
@@ -995,7 +988,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
             <Card size="sm">
                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
                     <CardTitle className="flex items-center gap-2">
-                        <Stethoscope className="size-4 shrink-0 text-primary" />
+                        
                         <span>Obyektif (Pemeriksaan Fisik)</span>
                     </CardTitle>
 
@@ -1007,7 +1000,7 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
                             className="h-7 gap-1 px-2.5 text-xs"
                             onClick={handleIsiNormalStandar}
                         >
-                            <Sparkles className="size-3 text-primary" />
+                            
                             <span>Isi Normal Standar</span>
                         </Button>
 

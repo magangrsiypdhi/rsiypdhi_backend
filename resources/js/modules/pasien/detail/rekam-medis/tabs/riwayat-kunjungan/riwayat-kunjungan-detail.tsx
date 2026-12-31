@@ -1,6 +1,5 @@
 import { Separator } from "@base-ui/react";
 import { router, usePage } from "@inertiajs/react";
-import { Loader2 } from "lucide-react";
 import {
     useCallback,
     useEffect,
@@ -272,7 +271,7 @@ export default function RenderRiwayatPasienDetail(
     if (isError || !detail) {
         return (
             <Card className="flex flex-col items-start gap-2 rounded-md border-destructive/25 p-3">
-                <p className="text-destructive text-sm">
+                <p className="text-xs text-destructive">
                     Gagal memuat detail kunjungan.
                 </p>
                 <Button
@@ -281,10 +280,7 @@ export default function RenderRiwayatPasienDetail(
                     onClick={loadDetail}
                     disabled={isFetching}
                 >
-                    {isFetching && (
-                        <Loader2 className="mr-2 size-3 animate-spin" />
-                    )}
-                    Coba lagi
+                    {isFetching ? "Memuat..." : "Coba lagi"}
                 </Button>
             </Card>
         );
@@ -322,7 +318,7 @@ export default function RenderRiwayatPasienDetail(
             {/* Indikator refetch di background */}
             {isFetching && (
                 <div className="flex items-center gap-1.5 text-muted-foreground text-xs">
-                    <Loader2 className="size-3 animate-spin" />
+                    
                     Memperbarui data...
                 </div>
             )}

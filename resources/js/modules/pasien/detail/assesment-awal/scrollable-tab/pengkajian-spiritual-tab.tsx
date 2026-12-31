@@ -1,4 +1,3 @@
-import { ChevronUp, HeartHandshake } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { Checkbox } from "~/components/ui/checkbox";
@@ -36,7 +35,7 @@ export function PengkajianSpiritualSection({
         <Card size="sm" className="gap-0 py-0">
             <CardHeader className="flex flex-row items-center justify-between gap-2 border-b py-2.5">
                 <div className="flex flex-wrap items-center gap-2">
-                    <HeartHandshake className="size-4 shrink-0 text-muted-foreground" />
+                    
                     <CardTitle>
                         Pengkajian spiritual
                     </CardTitle>
@@ -50,7 +49,7 @@ export function PengkajianSpiritualSection({
                     size="icon-xs"
                     aria-label="Toggle Pengkajian Spiritual"
                 >
-                    <ChevronUp className="size-4 text-muted-foreground" />
+                    ^
                 </Button>
             </CardHeader>
 

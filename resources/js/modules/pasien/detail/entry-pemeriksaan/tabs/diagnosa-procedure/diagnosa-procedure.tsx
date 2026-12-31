@@ -1,5 +1,4 @@
 import { router, usePage } from "@inertiajs/react";
-import { FileCheck2, Plus, Stethoscope, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useParams, useSearchParams } from "~/lib/router";
 import { Badge } from "~/components/ui/badge";
@@ -268,7 +267,7 @@ export default function DiagnosaProsedur() {
             <Card size="sm">
                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
                     <CardTitle className="flex items-center gap-2">
-                        <Stethoscope className="size-4 shrink-0 text-primary" />
+                        
                         <span>Assesment / Diagnosa (ICD-10)</span>
                     </CardTitle>
                     <CardAction className="flex items-center gap-2">
@@ -427,7 +426,7 @@ export default function DiagnosaProsedur() {
                                 onClick={() => void handleAddDiagnosa()}
                                 className="h-8 w-full gap-1 bg-primary text-xs font-medium text-primary-foreground hover:bg-primary/90"
                             >
-                                <Plus className="size-3.5" />
+                                
                                 <span>
                                     {isAddingDiagnosa
                                         ? "Menyimpan..."
@@ -489,7 +488,7 @@ export default function DiagnosaProsedur() {
                                                 <Button
                                                     type="button"
                                                     variant="ghost"
-                                                    size="icon-xs"
+                                                    size="xs"
                                                     disabled={
                                                         deletingDiagnosa ===
                                                         dx.diagnosa
@@ -502,7 +501,7 @@ export default function DiagnosaProsedur() {
                                                     aria-label={`Hapus diagnosa ${dx.diagnosa}`}
                                                     className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                                                 >
-                                                    <Trash2 className="size-3.5" />
+                                                    Hapus
                                                 </Button>
                                             </TableCell>
                                         </TableRow>
@@ -527,7 +526,7 @@ export default function DiagnosaProsedur() {
             <Card size="sm">
                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
                     <CardTitle className="flex items-center gap-2">
-                        <FileCheck2 className="size-4 shrink-0 text-primary" />
+                        
                         <span>
                             {isPoliRehab
                                 ? "Tata Laksana KFR (ICD-9 CM)"
@@ -590,7 +589,7 @@ export default function DiagnosaProsedur() {
                                 onClick={() => void handleAddProsedur()}
                                 className="h-8 w-full gap-1 bg-primary text-xs font-medium text-primary-foreground hover:bg-primary/90"
                             >
-                                <Plus className="size-3.5" />
+                                
                                 <span>
                                     {isAddingProsedur
                                         ? "Menyimpan..."
@@ -631,7 +630,7 @@ export default function DiagnosaProsedur() {
                                                 <Button
                                                     type="button"
                                                     variant="ghost"
-                                                    size="icon-xs"
+                                                    size="xs"
                                                     disabled={
                                                         deletingProsedurId ===
                                                         proc.id
@@ -644,7 +643,7 @@ export default function DiagnosaProsedur() {
                                                     aria-label={`Hapus prosedur ${proc.nama}`}
                                                     className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                                                 >
-                                                    <Trash2 className="size-3.5" />
+                                                    Hapus
                                                 </Button>
                                             </TableCell>
                                         </TableRow>

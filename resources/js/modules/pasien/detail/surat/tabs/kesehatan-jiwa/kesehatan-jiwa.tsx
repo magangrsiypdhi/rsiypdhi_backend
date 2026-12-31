@@ -1,4 +1,3 @@
-import { CalendarClock, ClipboardList, FileText, FlaskConical, Printer, RefreshCw, Save, Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
@@ -45,33 +44,21 @@ const DEFAULT_KETERANGAN: KesehatanJiwaKeteranganState = {
 const ACTION_BUTTONS = [
     {
         label: 'Simpan',
-        icon: Save,
-        iconClass: 'text-primary',
     },
     {
         label: 'Cetak Surat',
-        icon: Printer,
-        iconClass: 'text-primary',
     },
     {
         label: 'Cetak Kontrol Rehab',
-        icon: Printer,
-        iconClass: 'text-primary',
     },
     {
         label: 'Cek Lab',
-        icon: FlaskConical,
-        iconClass: 'text-primary',
     },
     {
         label: 'Refresh',
-        icon: RefreshCw,
-        iconClass: 'text-muted-foreground',
     },
     {
         label: 'Hapus Pendaftaran',
-        icon: Trash2,
-        iconClass: 'text-destructive',
         className: 'border-destructive/25 font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive',
     },
 ] as const
@@ -93,7 +80,7 @@ export default function KesehatanJiwa() {
                 <Card size="sm" className="lg:col-span-6">
                     <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
                         <CardTitle className="flex items-center gap-2">
-                            <CalendarClock className="size-4 shrink-0 text-primary" />
+                            
                             <span>Jadwal Kontrol</span>
                         </CardTitle>
                         <CardAction>
@@ -174,7 +161,7 @@ export default function KesehatanJiwa() {
                         <Separator />
 
                         <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                            <ClipboardList className="size-3.5 shrink-0 text-primary" />
+                            
                             <span>Keterangan Kesehatan Jiwa</span>
                         </div>
 
@@ -238,7 +225,7 @@ export default function KesehatanJiwa() {
                     <Card size="sm" className="flex-1">
                         <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
                             <div className="flex items-start gap-2">
-                                <FileText className="mt-0.5 size-4 shrink-0 text-primary" />
+                                
                                 <div className="space-y-0.5">
                                     <CardTitle>Pratinjau Kesehatan Jiwa</CardTitle>
                                     <CardDescription className="text-2xs">
@@ -260,7 +247,7 @@ export default function KesehatanJiwa() {
                             {/* Section Kontrol & Dokter */}
                             <div className="space-y-1.5">
                                 <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                                    <CalendarClock className="size-3.5 shrink-0 text-primary" />
+                                    
                                     <span>Kontrol &amp; Dokter</span>
                                 </div>
                                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -308,14 +295,13 @@ export default function KesehatanJiwa() {
                     </Card>
 
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                        {ACTION_BUTTONS.map(({ label, icon: Icon, iconClass }) => (
+                        {ACTION_BUTTONS.map(({ label }) => (
                             <Button
                                 key={label}
                                 type="button"
                                 variant="outline"
                                 className={cn('h-14 flex-col gap-1  text-xs font-medium')}
                             >
-                                <Icon className={cn('size-4', iconClass)} />
                                 <span className="text-center leading-tight">{label}</span>
                             </Button>
                         ))}

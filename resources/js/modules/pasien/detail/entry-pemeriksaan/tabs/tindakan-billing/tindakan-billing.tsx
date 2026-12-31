@@ -1,5 +1,4 @@
 import { router } from "@inertiajs/react";
-import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
@@ -232,7 +231,7 @@ export default function TindakanBilling() {
                                 onClick={handleTambah}
                                 className="h-8 w-full gap-1 bg-primary text-xs font-medium text-primary-foreground hover:bg-primary/90"
                             >
-                                <Plus className="size-3.5" />
+                                
                                 <span>
                                     {isSaving ? "Menyimpan..." : "Tindakan"}
                                 </span>
@@ -292,7 +291,7 @@ export default function TindakanBilling() {
                                                 <Button
                                                     type="button"
                                                     variant="ghost"
-                                                    size="icon-xs"
+                                                    size="xs"
                                                     onClick={() =>
                                                         handleHapus(
                                                             tnd.kodeTindakan,
@@ -301,7 +300,7 @@ export default function TindakanBilling() {
                                                     aria-label={`Hapus tindakan ${tnd.namaTindakan}`}
                                                     className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                                                 >
-                                                    <Trash2 className="size-3.5" />
+                                                    Hapus
                                                 </Button>
                                             </TableCell>
                                         </TableRow>

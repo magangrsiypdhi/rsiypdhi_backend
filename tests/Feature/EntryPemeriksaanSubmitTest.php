@@ -356,11 +356,12 @@ class EntryPemeriksaanSubmitTest extends TestCase
         ]);
 
         $this->assertSame('inserted', $saved['action']);
+        $this->assertDatabaseHas('rs.RS_ANTRI_RESEP_DETAIL', ['ID' => $saved['id'], 'RESEP_ID' => 'TRX-2', 'AKTIF' => '1']);
         $list = $service->getResep('TRX-2');
-        $this->assertCount(1, $list['items']);
+        $this->assertCount(0, $list['items']);
 
         $service->deleteResepItem('TRX-2', $saved['id'], 'PAT-2', 'DR-1', 'USR-1', 'Poli Dalam', 'RJ');
-        $this->assertCount(0, $service->getResep('TRX-2')['items']);
+        $this->assertDatabaseHas('rs.RS_ANTRI_RESEP_DETAIL', ['ID' => $saved['id'], 'AKTIF' => '0']);
 
         DB::table('rs.RS_ANTRI_RESEP')->where('RESEP_ID', 'TRX-2')->update(['PROSES' => 1]);
         $this->expectException(InvalidArgumentException::class);

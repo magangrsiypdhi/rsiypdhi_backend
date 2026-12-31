@@ -1,5 +1,4 @@
 import { router } from "@inertiajs/react";
-import { Copy, FileSpreadsheet, Layers, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
@@ -208,7 +207,7 @@ export default function ResepObat() {
                                     />
                                 }
                             >
-                                <Layers className="size-3.5" />
+                                
                                 <span>+ Obat Racikan</span>
                             </PopoverTrigger>
                             <PopoverContent
@@ -289,7 +288,7 @@ export default function ResepObat() {
                             size="xs"
                             className="h-7 gap-1.5 px-2.5 text-xs"
                         >
-                            <Copy className="size-3.5 text-muted-foreground" />
+                            
                             <span>Copy Resep Riwayat</span>
                         </Button>
                         <Button
@@ -298,7 +297,7 @@ export default function ResepObat() {
                             size="xs"
                             className="h-7 gap-1.5 px-2.5 text-xs"
                         >
-                            <FileSpreadsheet className="size-3.5 text-muted-foreground" />
+                            
                             <span>Template Resep</span>
                         </Button>
                     </div>
@@ -394,7 +393,7 @@ export default function ResepObat() {
                                 onClick={handleTambahObat}
                                 className="h-8 w-full gap-1 bg-primary text-xs font-medium text-primary-foreground hover:bg-primary/90"
                             >
-                                <Plus className="size-3.5" />
+                                
                                 <span>{isSaving ? "Menyimpan..." : "Obat"}</span>
                             </Button>
                         </div>
@@ -467,14 +466,14 @@ export default function ResepObat() {
                                                 <Button
                                                     type="button"
                                                     variant="ghost"
-                                                    size="icon-xs"
+                                                    size="xs"
                                                     onClick={() =>
                                                         handleHapusObat(item.id)
                                                     }
                                                     aria-label={`Hapus obat ${item.namaObat}`}
                                                     className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                                                 >
-                                                    <Trash2 className="size-3.5" />
+                                                    Hapus
                                                 </Button>
                                             </TableCell>
                                         </TableRow>
