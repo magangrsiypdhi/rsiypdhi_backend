@@ -1,5 +1,6 @@
 import { Separator } from "@base-ui/react";
 import { router, usePage } from "@inertiajs/react";
+import { Copy, Loader2, Printer } from "lucide-react";
 import {
     useCallback,
     useEffect,
@@ -29,6 +30,13 @@ type RenderRiwayatPasienDetailProps = {
     pasienId: string;
     trxId: string;
     rawat: string;
+    isCopying?: boolean;
+    onGunakanSubjektif: (trxId: string, pemeriksaan: PemeriksaanRsPeriksa) => void;
+    onGunakanObjektif: (trxId: string, pemeriksaan: PemeriksaanRsPeriksa) => void;
+    onGunakanDiagnosa: (trxId: string) => void;
+    onGunakanProcedure: (trxId: string, procedures: string[]) => void;
+    onCetakLaboratorium?: (trxId: string) => void;
+    onCetakRadiologi?: (trxId: string) => void;
 };
 
 const isRsPeriksa = (p: PemeriksaanResult): p is PemeriksaanRsPeriksa =>
@@ -48,7 +56,7 @@ const hasValue = (value: unknown) =>
     value !== null && value !== undefined && value !== "";
 
 const formatTarif = (value: string | number | null | undefined) => {
-    if (value === null || value === undefined || value === "") return "-";
+    if (value === null || value === undefined || value === "") return "0";
 
     const amount = Number(value);
 
@@ -63,7 +71,7 @@ function Empty({ text = "Tidak ada data" }: { text?: string }) {
     return <p className="text-muted-foreground italic">{text}</p>;
 }
 
-const COLLAPSED_MAX_HEIGHT = 96; // 96px (setara max-h-24)
+const COLLAPSED_MAX_HEIGHT = 96;
 
 const dokterBadgeClass =
     "border-yellow-400 bg-yellow-100 text-yellow-800 dark:border-yellow-500/30 dark:bg-yellow-500/15 dark:text-yellow-300";
@@ -74,6 +82,7 @@ type SectionProps = {
     tone?: "default" | "danger";
     className?: string;
     defaultExpanded?: boolean;
+    actions?: ReactNode;
     children: ReactNode;
 };
 
@@ -83,6 +92,7 @@ function Section({
     tone = "default",
     className,
     defaultExpanded = false,
+    actions,
     children,
 }: SectionProps) {
     const danger = tone === "danger";
@@ -131,14 +141,17 @@ function Section({
                     {title}
                 </CardTitle>
 
-                {count !== undefined && (
-                    <Badge
-                        variant="outline"
-                        className="font-mono text-2xs text-primary"
-                    >
-                        {count}
-                    </Badge>
-                )}
+                <div className="flex items-center gap-1.5">
+                    {actions}
+                    {count !== undefined && (
+                        <Badge
+                            variant="outline"
+                            className="font-mono text-2xs text-primary"
+                        >
+                            {count}
+                        </Badge>
+                    )}
+                </div>
             </CardHeader>
 
             <Separator className={cn(danger && "bg-destructive/20")} />
@@ -315,7 +328,6 @@ export default function RenderRiwayatPasienDetail(
 
     return (
         <div className="space-y-2">
-            {/* Indikator refetch di background */}
             {isFetching && (
                 <div className="flex items-center gap-1.5 text-muted-foreground text-xs">
                     
@@ -324,8 +336,48 @@ export default function RenderRiwayatPasienDetail(
             )}
 
             <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
-                {/* Baris 1: Pemeriksaan (Full width) */}
-                <Section title="Pemeriksaan" className="lg:col-span-2">
+                <Section
+                    title="Pemeriksaan"
+                    className="lg:col-span-2"
+                    actions={
+                        rsPeriksa ? (
+                            <>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-6 px-2 text-2xs"
+                                    disabled={props.isCopying}
+                                    onClick={() =>
+                                        props.onGunakanSubjektif(
+                                            props.trxId,
+                                            rsPeriksa,
+                                        )
+                                    }
+                                >
+                                    <Copy className="mr-1 size-3" />
+                                    Gunakan Subjektif
+                                </Button>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-6 px-2 text-2xs"
+                                    disabled={props.isCopying}
+                                    onClick={() =>
+                                        props.onGunakanObjektif(
+                                            props.trxId,
+                                            rsPeriksa,
+                                        )
+                                    }
+                                >
+                                    <Copy className="mr-1 size-3" />
+                                    Gunakan Objektif
+                                </Button>
+                            </>
+                        ) : null
+                    }
+                >
                     {rsPeriksa ? (
                         <>
                             {rsPeriksa.name && (
@@ -353,7 +405,6 @@ export default function RenderRiwayatPasienDetail(
                     )}
                 </Section>
 
-                {/* Baris 2: Alergi | Catatan Pasien */}
                 <Section title="Alergi" tone="danger" count={alergiList.length}>
                     {alergiList.length === 0 ? (
                         <Empty text="Tidak ada data alergi" />
@@ -406,8 +457,27 @@ export default function RenderRiwayatPasienDetail(
                     <RecordList items={catatan_pasien} />
                 </Section>
 
-                {/* Baris 3: Diagnosa | Prosedur */}
-                <Section title="Diagnosa" count={totalDiagnosa}>
+                <Section
+                    title="Diagnosa"
+                    count={totalDiagnosa}
+                    actions={
+                        diagnosa.dokter.length > 0 ? (
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className="h-6 px-2 text-2xs"
+                                disabled={props.isCopying}
+                                onClick={() =>
+                                    props.onGunakanDiagnosa(props.trxId)
+                                }
+                            >
+                                <Copy className="mr-1 size-3" />
+                                Gunakan Diagnosa
+                            </Button>
+                        ) : null
+                    }
+                >
                     {totalDiagnosa === 0 ? (
                         <Empty />
                     ) : (
@@ -418,7 +488,7 @@ export default function RenderRiwayatPasienDetail(
                                     className="flex flex-wrap items-baseline justify-between gap-1.5"
                                 >
                                     <p>
-                                        {index + 1}. {d.diagnosa ?? "-"}
+                                        {index + 1}. {d.diagnosa ?? "Tidak ada"}
                                     </p>
                                     <Badge
                                         variant="outline"
@@ -436,7 +506,32 @@ export default function RenderRiwayatPasienDetail(
                     )}
                 </Section>
 
-                <Section title="Prosedur" count={totalProsedur}>
+                <Section
+                    title="Prosedur"
+                    count={totalProsedur}
+                    actions={
+                        prosedur.dokter.length > 0 ? (
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className="h-6 px-2 text-2xs"
+                                disabled={props.isCopying}
+                                onClick={() =>
+                                    props.onGunakanProcedure(
+                                        props.trxId,
+                                        prosedur.dokter
+                                            .map((p) => p.nama ?? "")
+                                            .filter(Boolean),
+                                    )
+                                }
+                            >
+                                <Copy className="mr-1 size-3" />
+                                Gunakan Procedure
+                            </Button>
+                        ) : null
+                    }
+                >
                     {totalProsedur === 0 ? (
                         <Empty />
                     ) : (
@@ -453,7 +548,7 @@ export default function RenderRiwayatPasienDetail(
                                                     [{p.icd9}]
                                                 </span>
                                             )}{" "}
-                                            {p.nama ?? "-"}
+                                            {p.nama ?? "Tidak ada"}
                                         </p>
                                         <Badge
                                             variant="outline"
@@ -479,7 +574,6 @@ export default function RenderRiwayatPasienDetail(
                     )}
                 </Section>
 
-                {/* Baris 4: Tindakan Medis | e-Resep */}
                 <Section title="Tindakan Medis" count={tindakan.length}>
                     {tindakan.length === 0 ? (
                         <Empty />
@@ -491,7 +585,7 @@ export default function RenderRiwayatPasienDetail(
                             >
                                 {index > 0 && <Separator className="my-2" />}
                                 <p className="font-semibold">
-                                    {t.tindakan_name ?? t.tindakan ?? "-"}
+                                    {t.tindakan_name ?? t.tindakan ?? ""}
                                 </p>
                                 {(t.petugas_name || t.date_time) && (
                                     <p className="font-mono text-2xs text-muted-foreground">
@@ -530,7 +624,7 @@ export default function RenderRiwayatPasienDetail(
                                         <Separator className="my-2" />
                                     )}
                                     <p className="whitespace-pre-line">
-                                        {r.note ?? "-"}
+                                        {r.note ?? ""}
                                     </p>
                                 </div>
                             ))
@@ -542,12 +636,29 @@ export default function RenderRiwayatPasienDetail(
                     )}
                 </Section>
 
-                {/* Baris 5: Laboratorium | Radiologi (selalu berpasangan) */}
                 {!isLoadingPenunjang && penunjangLabRadiologiData && (
                     <>
                         <Section
                             title="Laboratorium"
                             count={penunjangLabRadiologiData.lab.length}
+                            actions={
+                                penunjangLabRadiologiData.lab.length > 0 ? (
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-6 px-2 text-2xs"
+                                        onClick={() =>
+                                            props.onCetakLaboratorium?.(
+                                                props.trxId,
+                                            )
+                                        }
+                                    >
+                                        <Printer className="mr-1 size-3" />
+                                        Cetak Laboratorium
+                                    </Button>
+                                ) : null
+                            }
                         >
                             {penunjangLabRadiologiData.lab.length === 0 ? (
                                 <Empty />
@@ -608,6 +719,25 @@ export default function RenderRiwayatPasienDetail(
                         <Section
                             title="Radiologi"
                             count={penunjangLabRadiologiData.radiologi.length}
+                            actions={
+                                penunjangLabRadiologiData.radiologi.length >
+                                0 ? (
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-6 px-2 text-2xs"
+                                        onClick={() =>
+                                            props.onCetakRadiologi?.(
+                                                props.trxId,
+                                            )
+                                        }
+                                    >
+                                        <Printer className="mr-1 size-3" />
+                                        Cetak Radiologi
+                                    </Button>
+                                ) : null
+                            }
                         >
                             {penunjangLabRadiologiData.radiologi.length ===
                             0 ? (
@@ -674,7 +804,6 @@ export default function RenderRiwayatPasienDetail(
                     </>
                 )}
 
-                {/* Baris 6: Tarif RS & INA CBG's | Penunjang Lain */}
                 <Section defaultExpanded title="Tarif RS & INA CBG's">
                     {tarif ? (
                         (() => {

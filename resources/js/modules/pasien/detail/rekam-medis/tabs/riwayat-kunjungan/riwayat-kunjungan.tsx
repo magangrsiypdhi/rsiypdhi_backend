@@ -13,6 +13,7 @@ import {
 } from "~/components/ui/collapsible";
 import { Field, FieldLabel } from "~/components/ui/field";
 import { Input } from "~/components/ui/input";
+import { toast } from "~/components/ui/toast";
 import {
     Item,
     ItemContent,
@@ -30,6 +31,7 @@ import {
     SelectValue,
 } from "~/components/ui/select";
 import type { UserAuth } from "~/lib/types";
+import { api, getErrorOnCatch, type ApiSuccessResponse } from "~/lib/axios";
 import { cn } from "~/lib/utils";
 import { legend, stripe } from "./consts";
 import RenderDialogDocument from "./dialog-document";
@@ -51,6 +53,11 @@ type RiwayatKunjunganProps = {
 };
 
 type RawRiwayatItem = RiwayatKunjunganItem & Record<string, unknown>;
+
+type CopyVisitResult = {
+    status: boolean;
+    copied?: number;
+};
 
 function normalizeRiwayat(item: RawRiwayatItem) {
     const pickStr = (...keys: string[]): string => {
@@ -92,9 +99,21 @@ export function RiwayatKunjungan({
             data: RawRiwayatItem[];
             meta?: Meta;
         };
+        banner?: {
+            visit?: {
+                transaction_no?: string | null;
+            } | null;
+        } | null;
     }>();
 
     const myDrId = (userAuth.dr_id ?? userAuth.dokter?.dr_id ?? "").trim();
+    const bannerTrxId = (props.banner?.visit?.transaction_no ?? "").trim();
+    const activeTrxId = bannerTrxId === "-" ? "" : bannerTrxId;
+    const doctorId = (
+        userAuth.dr_id ??
+        userAuth.dokter?.dr_id ??
+        userAuth.user_id
+    ).trim();
 
     const [onlyMine, setOnlyMine] = useState(() => {
         if (typeof window === "undefined") return false;
@@ -109,6 +128,7 @@ export function RiwayatKunjungan({
         Number(props.riwayatKunjungan?.meta?.per_page ?? 10),
     );
     const [isFetching, setIsFetching] = useState(false);
+    const [isCopying, setIsCopying] = useState(false);
 
     useEffect(() => {
         setPage(Number(props.riwayatKunjungan?.meta?.page ?? 1));
@@ -141,6 +161,125 @@ export function RiwayatKunjungan({
             onStart: () => setIsFetching(true),
             onFinish: () => setIsFetching(false),
         });
+    }
+
+    async function copyToActiveVisit(
+        sourceTrxId: string,
+        endpoint: string,
+        payload: Record<string, unknown>,
+        successMessage: string,
+        emptyMessage: string,
+    ) {
+        if (!activeTrxId) {
+            toast.add({
+                type: "error",
+                description: "Transaksi kunjungan aktif tidak ditemukan.",
+            });
+            return;
+        }
+
+        if (sourceTrxId === activeTrxId) {
+            toast.add({
+                type: "info",
+                description: "Data ini sudah berasal dari kunjungan aktif.",
+            });
+            return;
+        }
+
+        setIsCopying(true);
+        try {
+            const response = await api.post<ApiSuccessResponse<CopyVisitResult>>(
+                endpoint,
+                {
+                    ...payload,
+                    trx_id: activeTrxId,
+                    source_trx_id: sourceTrxId,
+                    target_trx_id: activeTrxId,
+                    dr_id: doctorId,
+                },
+            );
+
+            if (!response.data.data?.status) {
+                toast.add({ type: "error", description: emptyMessage });
+                return;
+            }
+
+            toast.add({ type: "success", description: successMessage });
+        } catch (error) {
+            toast.add({
+                type: "error",
+                description: getErrorOnCatch(error).message,
+            });
+        } finally {
+            setIsCopying(false);
+        }
+    }
+
+    function handleGunakanSubjektif(
+        sourceTrxId: string,
+        pemeriksaan: { pemeriksaan: string | null },
+    ) {
+        const subjektif = pemeriksaan.pemeriksaan?.trim() ?? "";
+        if (!subjektif) {
+            toast.add({
+                type: "error",
+                description: "Data subjektif pada kunjungan ini kosong.",
+            });
+            return;
+        }
+
+        void copyToActiveVisit(
+            sourceTrxId,
+            `/api/rawat_jalan/pasien/${encodeURIComponent(pasienId)}/rekam_medis/copy-subjektif`,
+            { subjektif },
+            "Subjektif berhasil digunakan pada kunjungan aktif.",
+            "Data subjektif tidak berhasil disalin.",
+        );
+    }
+
+    function handleGunakanObjektif(
+        sourceTrxId: string,
+        pemeriksaan: { pemeriksaan: string | null },
+    ) {
+        const objektif = pemeriksaan.pemeriksaan?.trim() ?? "";
+        if (!objektif) {
+            toast.add({
+                type: "error",
+                description: "Data objektif pada kunjungan ini kosong.",
+            });
+            return;
+        }
+
+        void copyToActiveVisit(
+            sourceTrxId,
+            `/api/rawat_jalan/pasien/${encodeURIComponent(pasienId)}/rekam_medis/copy-objektif`,
+            { objektif },
+            "Objektif berhasil digunakan pada kunjungan aktif.",
+            "Data objektif tidak berhasil disalin.",
+        );
+    }
+
+    function handleGunakanDiagnosa(sourceTrxId: string) {
+        void copyToActiveVisit(
+            sourceTrxId,
+            `/api/rawat_jalan/pasien/${encodeURIComponent(pasienId)}/rekam_medis/copy-diagnosa`,
+            { perawatan: "RJ" },
+            "Diagnosa berhasil digunakan pada kunjungan aktif.",
+            "Diagnosa tidak berhasil disalin.",
+        );
+    }
+
+    function handleGunakanProcedure(
+        sourceTrxId: string,
+        procedures: string[],
+    ) {
+        void copyToActiveVisit(
+            sourceTrxId,
+            `/api/rawat_jalan/pasien/${encodeURIComponent(pasienId)}/rekam_medis/copy-procedure`,
+            { procedures },
+            "Procedure berhasil digunakan pada kunjungan aktif.",
+            "Procedure tidak berhasil disalin.",
+        );
     }
 
     const items = (props.riwayatKunjungan?.data ?? []).map(normalizeRiwayat);
@@ -277,6 +416,11 @@ export function RiwayatKunjungan({
                                                         pasienId={pasienId}
                                                         trxId={v.trxid}
                                                         rawat={v.rawat}
+                                                        isCopying={isCopying}
+                                                        onGunakanSubjektif={handleGunakanSubjektif}
+                                                        onGunakanObjektif={handleGunakanObjektif}
+                                                        onGunakanDiagnosa={handleGunakanDiagnosa}
+                                                        onGunakanProcedure={handleGunakanProcedure}
                                                     />
                                                 </CollapsibleContent>
                                             </ItemContent>

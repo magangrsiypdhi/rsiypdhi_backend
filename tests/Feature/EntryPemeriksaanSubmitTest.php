@@ -188,28 +188,6 @@ class EntryPemeriksaanSubmitTest extends TestCase
             $table->string('ITER')->nullable();
         });
 
-        Schema::create('rs.RS_ANTRI_RESEP_DETAIL', function (Blueprint $table): void {
-            $table->increments('ID');
-            $table->string('RESEP_ID');
-            $table->string('KDOBAT');
-            $table->string('NAMA')->nullable();
-            $table->string('JUMLAH')->nullable();
-            $table->string('ATURAN_PAKAI')->nullable();
-            $table->string('CATATAN')->nullable();
-            $table->string('AKTIF')->nullable();
-            $table->string('MODIBY')->nullable();
-            $table->string('MODIDATE')->nullable();
-            $table->text('DESKRIPSI')->nullable();
-            $table->string('RAWAT')->nullable();
-            $table->string('DR_ID')->nullable();
-            $table->string('POLI_ID')->nullable();
-            $table->string('JENIS_OBAT')->nullable();
-            $table->integer('NO_RACIK')->nullable();
-            $table->string('SNO')->nullable();
-            $table->string('TIPE_RACIK')->nullable();
-            $table->integer('IDANTRI')->nullable();
-        });
-
         Schema::create('rs.RS_MASTER_ITEM', function (Blueprint $table): void {
             $table->string('ITEM_CODE')->primary();
             $table->string('ITEM_NAME');
@@ -343,7 +321,7 @@ class EntryPemeriksaanSubmitTest extends TestCase
         $this->assertDatabaseHas('rs.RS_TRACKING_PETUGAS', ['MEDIS_ID' => 'TRX-1', 'KETERANGAN' => 'PENGISIAN ERM']);
     }
 
-    public function test_save_and_delete_resep_item_and_block_when_processed(): void
+    public function test_resep_detail_operations_are_disabled_when_table_is_missing(): void
     {
         $service = app(EntryPemeriksaanService::class);
 

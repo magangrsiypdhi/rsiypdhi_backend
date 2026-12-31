@@ -46,6 +46,14 @@ Route::prefix('rawat_jalan')->group(function () {
                 Route::get('/riwayat_kunjungan', [PasienController::class, 'getRiwayatKunjunganPasien']);
                 Route::get('/detail_kunjungan', [PasienController::class, 'getDetailRiwayatKunjunganPasien']);
                 Route::get('/lab_radiologi', [PasienController::class, 'getLabRadiologi']);
+
+                Route::middleware(['auth:sanctum', 'ensureUserMiddleware', EnsureMedisDateIsToday::class])
+                    ->group(function () {
+                        Route::post('/copy-diagnosa', [PasienController::class, 'copyDiagnosa']);
+                        Route::post('/copy-procedure', [PasienController::class, 'copyProcedure']);
+                        Route::post('/copy-subjektif', [PasienController::class, 'copySubjektif']);
+                        Route::post('/copy-objektif', [PasienController::class, 'copyObjektif']);
+                    });
             });
 
             // ENTRY PEMERIKSAAN
