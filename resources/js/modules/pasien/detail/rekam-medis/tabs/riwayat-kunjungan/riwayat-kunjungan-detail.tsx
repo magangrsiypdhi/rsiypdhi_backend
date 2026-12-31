@@ -25,55 +25,18 @@ import type {
     TarifKunjungan,
 } from "./types";
 
-type TarifInfo = {
-    nomor_sep?: string | null;
-    tarif_rs?: number | null;
-    tarif_cbg?: number | null;
-};
-
-type DetailRiwayatKunjunganWithTarif = DetailRiwayatKunjungan & {
-    tarif?: TarifInfo | null;
-};
-
 type RenderRiwayatPasienDetailProps = {
     drId: string;
     pasienId: string;
     trxId: string;
     rawat: string;
-    onCopyDiagnosa?: (trxId: string) => void;
-    onCopyProcedure?: (procedures: string[]) => void;
-    onCopyResep?: (resep: ResepResult) => void;
-    onCetakLab?: (trxId: string) => void;
-    onCetakRadiologi?: (trxId: string) => void;
-};
-
-const pick = <T = unknown,>(obj: unknown, ...keys: string[]): T | undefined => {
-    if (!obj || typeof obj !== "object") return undefined;
-    const rec = obj as Record<string, unknown>;
-    for (const k of keys) {
-        if (rec[k] !== undefined && rec[k] !== null) return rec[k] as T;
-        const lower = k.toLowerCase();
-        const upper = k.toUpperCase();
-        if (rec[lower] !== undefined && rec[lower] !== null)
-            return rec[lower] as T;
-        if (rec[upper] !== undefined && rec[upper] !== null)
-            return rec[upper] as T;
-    }
-    return undefined;
 };
 
 const isRsPeriksa = (p: PemeriksaanResult): p is PemeriksaanRsPeriksa =>
-    !!p &&
-    typeof p === "object" &&
-    ("pemeriksaan" in p || "PEMERIKSAAN" in (p as Record<string, unknown>));
-
+    !!p && "pemeriksaan" in p;
 const isResepNotes = (r: ResepResult): r is ResepNoteItem[] => Array.isArray(r);
-
 const isResepAntri = (r: ResepResult): r is ResepAntriItem =>
-    !!r &&
-    !Array.isArray(r) &&
-    ("resep" in r || "RESEP" in (r as Record<string, unknown>));
-
+    !!r && !Array.isArray(r) && "resep" in r;
 const formatLabel = (key: string) =>
     key
         .replace(/_/g, " ")
@@ -82,7 +45,6 @@ const formatLabel = (key: string) =>
 
 const formatValue = (value: unknown) =>
     typeof value === "object" ? JSON.stringify(value) : String(value);
-
 const hasValue = (value: unknown) =>
     value !== null && value !== undefined && value !== "";
 
@@ -269,9 +231,6 @@ export default function RenderRiwayatPasienDetail(
         );
     const [isFetching, setIsFetching] = useState(false);
     const [isError, setIsError] = useState(false);
-    const lastRequestedTrxRef = useRef<string | null>(
-        pageProps.detailKunjungan?.trx_id === props.trxId ? props.trxId : null,
-    );
 
     useEffect(() => {
         if (pageProps.detailKunjungan?.trx_id === props.trxId) {
@@ -281,11 +240,9 @@ export default function RenderRiwayatPasienDetail(
     }, [pageProps.detailKunjungan, props.trxId]);
 
     const loadDetail = useCallback(() => {
-        lastRequestedTrxRef.current = props.trxId;
         router.reload({
             data: {
                 trx_id: props.trxId,
-                pasien_id: props.pasienId,
                 rawat: props.rawat,
                 detail_dr_id: props.drId,
             },
@@ -295,22 +252,15 @@ export default function RenderRiwayatPasienDetail(
                 setIsError(false);
             },
             onFinish: () => setIsFetching(false),
-            onError: () => {
-                lastRequestedTrxRef.current = null;
-                setIsError(true);
-            },
+            onError: () => setIsError(true),
         });
-    }, [props.trxId, props.pasienId, props.rawat, props.drId]);
+    }, [props.trxId, props.rawat, props.drId]);
 
     useEffect(() => {
-        if (
-            props.trxId &&
-            cachedEntry?.trx_id !== props.trxId &&
-            lastRequestedTrxRef.current !== props.trxId
-        ) {
+        if (!cachedEntry || cachedEntry.trx_id !== props.trxId) {
             loadDetail();
         }
-    }, [cachedEntry?.trx_id, props.trxId, loadDetail]);
+    }, [cachedEntry, props.trxId, loadDetail]);
 
     const detail = cachedEntry?.detail;
     const tarif = cachedEntry?.tarif;
@@ -342,56 +292,34 @@ export default function RenderRiwayatPasienDetail(
 
     const {
         pemeriksaan,
-        tindakan = [],
-        prosedur = { dokter: [], coding: [] },
-        diagnosa = { dokter: [], coding: [] },
+        tindakan,
+        prosedur,
+        diagnosa,
         resep,
-        catatan_pasien = [],
+        catatan_pasien,
         alergi,
-        penunjang_lain = [],
-        tarif,
+        penunjang_lain,
     } = detail;
-
     const rsPeriksa = isRsPeriksa(pemeriksaan) ? pemeriksaan : null;
     const alergiList = parseAlergiText(alergi?.alergi);
     const namaDokterFallback =
         pemeriksaan && "dokter" in pemeriksaan ? pemeriksaan.dokter : null;
 
     const diagnosaGroups = [
-        { tipe: "Dokter", items: diagnosaDokter },
-        { tipe: "Coding", items: diagnosaCoding },
+        { tipe: "Dokter", items: diagnosa.dokter },
+        { tipe: "Coding", items: diagnosa.coding },
     ];
-    const totalDiagnosa = diagnosaDokter.length + diagnosaCoding.length;
+    const totalDiagnosa = diagnosa.dokter.length + diagnosa.coding.length;
 
-    const prosedurDokter = prosedur.dokter ?? [];
-    const prosedurCoding = prosedur.coding ?? [];
     const prosedurGroups = [
-        { tipe: "Dokter", items: prosedurDokter },
-        { tipe: "Coding", items: prosedurCoding },
+        { tipe: "Dokter", items: prosedur.dokter },
+        { tipe: "Coding", items: prosedur.coding },
     ];
-    const totalProsedur = prosedurDokter.length + prosedurCoding.length;
-
-    const resepAntriText = isResepAntri(resep)
-        ? pick<string>(resep, "resep")
-        : undefined;
-    const hasResep = isResepNotes(resep)
-        ? resep.length > 0
-        : Boolean(resepAntriText);
-
-    const teksAlergi = pick<string>(alergi, "alergi");
-
-    const labItems = penunjangLabRadiologiData?.lab ?? [];
-    const radItems = penunjangLabRadiologiData?.radiologi ?? [];
-
-    const tarifRs = Number(tarif?.tarif_rs ?? 0);
-    const tarifCbg = Number(tarif?.tarif_cbg ?? 0);
-    const hasTarifCbg = tarifCbg > 0;
-    const isOverCbg = hasTarifCbg && tarifRs > tarifCbg;
-    const isUnderCbg = hasTarifCbg && tarifRs < tarifCbg;
-    const isEqualCbg = hasTarifCbg && tarifRs === tarifCbg;
+    const totalProsedur = prosedur.dokter.length + prosedur.coding.length;
 
     return (
         <div className="space-y-2">
+            {/* Indikator refetch di background */}
             {isFetching && (
                 <div className="flex items-center gap-1.5 text-muted-foreground text-xs">
                     <Loader2 className="size-3 animate-spin" />
@@ -404,29 +332,17 @@ export default function RenderRiwayatPasienDetail(
                 <Section title="Pemeriksaan" className="lg:col-span-2">
                     {rsPeriksa ? (
                         <>
-                            {namaDokterPemeriksaan && (
+                            {rsPeriksa.name && (
                                 <p className="font-mono text-2xs text-muted-foreground">
-                                    {namaDokterPemeriksaan}
+                                    {rsPeriksa.name}
                                 </p>
                             )}
-                            {teksPemeriksaan ? (
+                            {rsPeriksa.pemeriksaan ? (
                                 <p className="whitespace-pre-line">
-                                    {teksPemeriksaan}
+                                    {rsPeriksa.pemeriksaan}
                                 </p>
                             ) : (
                                 <Empty />
-                            )}
-                            {rehabItems.length > 0 && (
-                                <div className="mt-2 space-y-0.5 border-t pt-2">
-                                    {rehabItems.map((item) => (
-                                        <p key={item.label}>
-                                            <span className="font-medium text-muted-foreground">
-                                                {item.label}:
-                                            </span>{" "}
-                                            {item.value}
-                                        </p>
-                                    ))}
-                                </div>
                             )}
                         </>
                     ) : namaDokterFallback ? (
@@ -506,9 +422,7 @@ export default function RenderRiwayatPasienDetail(
                                     className="flex flex-wrap items-baseline justify-between gap-1.5"
                                 >
                                     <p>
-                                        {index + 1}.{" "}
-                                        {pick<string>(d, "diagnosa") ??
-                                            "Tidak ada"}
+                                        {index + 1}. {d.diagnosa ?? "-"}
                                     </p>
                                     <Badge
                                         variant="outline"
@@ -574,39 +488,29 @@ export default function RenderRiwayatPasienDetail(
                     {tindakan.length === 0 ? (
                         <Empty />
                     ) : (
-                        tindakan.map((t, index) => {
-                            const kode = pick<string>(t, "tindakan");
-                            const nama = pick<string>(t, "tindakan_name");
-                            const petugas = pick<string>(t, "petugas_name");
-                            const waktu = pick<string>(t, "date_time");
-                            const note = pick<string>(t, "note");
-
-                            return (
-                                <div
-                                    key={`${kode ?? "t"}-${index}`}
-                                    className="space-y-0.5"
-                                >
-                                    {index > 0 && (
-                                        <Separator className="my-2" />
-                                    )}
-                                    <p className="font-semibold">
-                                        {nama ?? kode ?? ""}
+                        tindakan.map((t, index) => (
+                            <div
+                                key={`${t.tindakan}-${index}`}
+                                className="space-y-0.5"
+                            >
+                                {index > 0 && <Separator className="my-2" />}
+                                <p className="font-semibold">
+                                    {t.tindakan_name ?? t.tindakan ?? "-"}
+                                </p>
+                                {(t.petugas_name || t.date_time) && (
+                                    <p className="font-mono text-2xs text-muted-foreground">
+                                        {[t.petugas_name, t.date_time]
+                                            .filter(Boolean)
+                                            .join(" • ")}
                                     </p>
-                                    {(petugas || waktu) && (
-                                        <p className="font-mono text-2xs text-muted-foreground">
-                                            {[petugas, waktu]
-                                                .filter(Boolean)
-                                                .join(" • ")}
-                                        </p>
-                                    )}
-                                    {note && (
-                                        <p className="text-muted-foreground">
-                                            {note}
-                                        </p>
-                                    )}
-                                </div>
-                            );
-                        })
+                                )}
+                                {t.note && (
+                                    <p className="text-muted-foreground">
+                                        {t.note}
+                                    </p>
+                                )}
+                            </div>
+                        ))
                     )}
                 </Section>
 
@@ -615,22 +519,9 @@ export default function RenderRiwayatPasienDetail(
                     count={
                         isResepNotes(resep)
                             ? resep.length
-                            : resepAntriText
+                            : isResepAntri(resep)
                               ? 1
                               : 0
-                    }
-                    actions={
-                        props.onCopyResep && hasResep ? (
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                className="h-6 px-2 text-2xs"
-                                onClick={() => props.onCopyResep?.(resep)}
-                            >
-                                <Copy className="mr-1 size-3" />
-                                Gunakan Resep
-                            </Button>
-                        ) : null
                     }
                 >
                     {isResepNotes(resep) ? (
@@ -643,13 +534,13 @@ export default function RenderRiwayatPasienDetail(
                                         <Separator className="my-2" />
                                     )}
                                     <p className="whitespace-pre-line">
-                                        {pick<string>(r, "note") ?? ""}
+                                        {r.note ?? "-"}
                                     </p>
                                 </div>
                             ))
                         )
-                    ) : resepAntriText ? (
-                        <p className="whitespace-pre-line">{resepAntriText}</p>
+                    ) : isResepAntri(resep) && resep.resep ? (
+                        <p className="whitespace-pre-line">{resep.resep}</p>
                     ) : (
                         <Empty />
                     )}
@@ -858,42 +749,6 @@ export default function RenderRiwayatPasienDetail(
 
                 <Section title="Penunjang Lain" count={penunjang_lain.length}>
                     <RecordList items={penunjang_lain} />
-                </Section>
-
-                <Section title="Tarif RS & INA CBG's" className="lg:col-span-2">
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                        <div>
-                            <p className="text-2xs text-muted-foreground">
-                                Nomor SEP
-                            </p>
-                            <p className="font-mono font-medium">
-                                {tarif?.nomor_sep || "Belum ada SEP"}
-                            </p>
-                        </div>
-                        <div>
-                            <p className="text-2xs text-muted-foreground">
-                                Tarif RS
-                            </p>
-                            <p className="font-mono font-semibold">
-                                {formatRupiah(tarifRs)}
-                            </p>
-                        </div>
-                        <div>
-                            <p className="text-2xs text-muted-foreground">
-                                Tarif INA CBG's
-                            </p>
-                            <p
-                                className={cn(
-                                    "font-mono font-semibold text-foreground",
-                                    isOverCbg && "text-[rgb(220,38,38)]",
-                                    isUnderCbg && "text-[rgb(22,163,74)]",
-                                    isEqualCbg && "text-blue-600",
-                                )}
-                            >
-                                {formatRupiah(tarifCbg)}
-                            </p>
-                        </div>
-                    </div>
                 </Section>
             </div>
         </div>
