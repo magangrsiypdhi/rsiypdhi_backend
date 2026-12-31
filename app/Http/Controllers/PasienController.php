@@ -103,7 +103,7 @@ class PasienController
 
         $validated = Validator::make($request->query(), [
             'trx_id' => ['required', 'string'],
-            'rawat' => ['required', 'string'],
+            'rawat' => ['required', 'in:RJ,RI'],
         ])->validate();
 
         $labData = $this->pasienService->getLab([
@@ -111,7 +111,7 @@ class PasienController
             'trxId' => $validated['trx_id'],
         ]);
 
-        $radiologiData = $this->pasienService->getLab([
+        $radiologiData = $this->pasienService->getRadiologi([
             'rawat' => $validated['rawat'],
             'trxId' => $validated['trx_id'],
         ]);

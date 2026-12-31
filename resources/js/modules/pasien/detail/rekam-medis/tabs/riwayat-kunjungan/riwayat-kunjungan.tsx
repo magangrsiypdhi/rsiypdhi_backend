@@ -1,7 +1,8 @@
 import { router, usePage } from "@inertiajs/react";
-import { format } from "date-fns";
+import { format, isValid } from "date-fns";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
+import { RiwayatKunjunganSkeleton } from "~/components/loading-skeletons";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Card, CardHeader, CardTitle } from "~/components/ui/card";
@@ -33,7 +34,6 @@ import type { UserAuth } from "~/lib/types";
 import { cn } from "~/lib/utils";
 import { legend, stripe } from "./consts";
 import RenderDialogDocument from "./dialog-document";
-import { RiwayatKunjunganSkeleton } from "~/components/loading-skeletons";
 import RenderRiwayatPasienDetail from "./riwayat-kunjungan-detail";
 import type { RiwayatKunjunganItem } from "./types";
 
@@ -51,13 +51,46 @@ type RiwayatKunjunganProps = {
     userAuth: UserAuth;
 };
 
+type RawRiwayatItem = RiwayatKunjunganItem & Record<string, unknown>;
+
+function normalizeRiwayat(item: RawRiwayatItem) {
+    const pickStr = (...keys: string[]): string => {
+        for (const k of keys) {
+            const val = item[k] ?? item[k.toLowerCase()] ?? item[k.toUpperCase()];
+            if (val !== null && val !== undefined && val !== "") {
+                return String(val);
+            }
+        }
+        return "";
+    };
+
+    return {
+        trxid: pickStr("trxid", "TRXID", "TRX_ID"),
+        datetime: pickStr("datetime", "DATETIME", "DATE_TIME"),
+        rawat: pickStr("rawat", "RAWAT").toUpperCase(),
+        nmdokter: pickStr("nmdokter", "NMDOKTER", "NM_DOKTER"),
+        tempat: pickStr("tempat", "TEMPAT"),
+        dr_id: pickStr("dr_id", "DR_ID"),
+        konsul_id: pickStr("konsul_id", "KONSUL_ID"),
+    };
+}
+
+function formatTanggal(value: string): string {
+    if (!value) return "Tidak tersedia";
+    const cleaned = value.trim().split(".")[0] ?? value;
+    const normalized = cleaned.includes("T") ? cleaned : cleaned.replace(" ", "T");
+    const parsed = new Date(normalized);
+    if (!isValid(parsed)) return value;
+    return format(parsed, "yyyy-MM-dd HH:mm");
+}
+
 export function RiwayatKunjungan({
     pasienId,
     userAuth,
 }: RiwayatKunjunganProps) {
     const { props } = usePage<{
         riwayatKunjungan?: {
-            data: RiwayatKunjunganItem[];
+            data: RawRiwayatItem[];
             meta?: Meta;
         };
     }>();
@@ -77,6 +110,14 @@ export function RiwayatKunjungan({
         Number(props.riwayatKunjungan?.meta?.per_page ?? 10),
     );
     const [isFetching, setIsFetching] = useState(false);
+
+    useEffect(() => {
+        setPage(Number(props.riwayatKunjungan?.meta?.page ?? 1));
+    }, [pasienId, props.riwayatKunjungan?.meta?.page]);
+
+    useEffect(() => {
+        setPerPage(Number(props.riwayatKunjungan?.meta?.per_page ?? 10));
+    }, [props.riwayatKunjungan?.meta?.per_page]);
 
     function reloadRiwayat(next: {
         onlyMine?: boolean;
@@ -103,16 +144,14 @@ export function RiwayatKunjungan({
         });
     }
 
-    const items = props.riwayatKunjungan?.data ?? [];
+    const items = (props.riwayatKunjungan?.data ?? []).map(normalizeRiwayat);
     const lastPage = props.riwayatKunjungan?.meta?.last_page;
     const canNext = lastPage ? page < lastPage : items.length === perPage;
 
     return (
         <Card className="flex h-full flex-col gap-0 overflow-hidden py-0">
             <CardHeader className="flex shrink-0 flex-row items-center justify-between gap-2 px-3 py-2">
-                <CardTitle>
-                    Riwayat Kunjungan
-                </CardTitle>
+                <CardTitle>Riwayat Kunjungan</CardTitle>
 
                 {myDrId !== "" && (
                     <Field
@@ -169,43 +208,53 @@ export function RiwayatKunjungan({
                     )}
                 >
                     <ItemGroup className="gap-0">
-                        {items.map((v, i) => (
-                            <Fragment key={v.trxid}>
-                                <Collapsible>
-                                    <CollapsibleTrigger
-                                        render={
-                                            <div className="cursor-pointer select-none" />
-                                        }
-                                    >
+                        {items.map((v, i) => {
+                            const isUgd = v.tempat.toUpperCase() === "UGD";
+                            const stripeKey = isUgd ? "UGD" : v.rawat;
+                            const isActiveDoctor =
+                                myDrId !== "" && v.dr_id.trim() === myDrId;
+
+                            return (
+                                <Fragment key={v.trxid || `${v.datetime}-${i}`}>
+                                    <Collapsible>
                                         <Item
                                             variant="default"
                                             size="xs"
                                             className={cn(
                                                 "items-start rounded-none border-0 border-l-11 py-2 pr-6 pl-3 transition-colors",
                                                 stripe[
-                                                    v.rawat as keyof typeof stripe
+                                                    stripeKey as keyof typeof stripe
                                                 ],
-                                                myDrId !== "" &&
-                                                v.dr_id?.trim() === myDrId
-                                                    ? "bg-warning/20 hover:bg-warning/20"
+                                                isActiveDoctor
+                                                    ? "bg-transparent"
                                                     : "hover:bg-muted/50",
                                             )}
                                         >
                                             <ItemContent className="min-w-0 gap-1 py-1.5">
-                                                <div className="flex items-start justify-between gap-2">
+                                                <CollapsibleTrigger
+                                                    render={
+                                                        <div className="flex w-full cursor-pointer select-none items-start justify-between gap-2 text-left" />
+                                                    }
+                                                >
                                                     <div className="min-w-0 space-y-0.5">
                                                         <span className="block font-mono text-xs text-muted-foreground underline underline-offset-2">
-                                                            {format(
-                                                                new Date(
-                                                                    v.datetime,
-                                                                ),
-                                                                "yyyy-MM-dd HH:mm",
+                                                            {formatTanggal(
+                                                                v.datetime,
                                                             )}
                                                         </span>
                                                         <ItemTitle className="font-semibold text-foreground">
                                                             {v.tempat}
+                                                            {v.konsul_id
+                                                                ? " (KONSUL)"
+                                                                : ""}
                                                         </ItemTitle>
-                                                        <ItemDescription className="text-muted-foreground">
+                                                        <ItemDescription
+                                                            className={cn(
+                                                                "text-muted-foreground",
+                                                                isActiveDoctor &&
+                                                                    "inline-block rounded bg-amber-300/60 px-1.5 py-0.5 text-foreground",
+                                                            )}
+                                                        >
                                                             {v.nmdokter}
                                                         </ItemDescription>
                                                     </div>
@@ -216,7 +265,7 @@ export function RiwayatKunjungan({
                                                     >
                                                         {v.rawat}
                                                     </Badge>
-                                                </div>
+                                                </CollapsibleTrigger>
 
                                                 <CollapsibleContent className="mt-2.5 space-y-3 text-xs leading-relaxed text-foreground">
                                                     {v.rawat === "RI" && (
@@ -233,13 +282,13 @@ export function RiwayatKunjungan({
                                                 </CollapsibleContent>
                                             </ItemContent>
                                         </Item>
-                                    </CollapsibleTrigger>
-                                </Collapsible>
-                                {i < items.length - 1 && (
-                                    <ItemSeparator className="my-0" />
-                                )}
-                            </Fragment>
-                        ))}
+                                    </Collapsible>
+                                    {i < items.length - 1 && (
+                                        <ItemSeparator className="my-0" />
+                                    )}
+                                </Fragment>
+                            );
+                        })}
 
                         {items.length === 0 && (
                             <p className="px-3 py-6 text-center text-xs text-muted-foreground">
@@ -306,7 +355,6 @@ function Pagination({
 
     return (
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t px-3 py-2 text-xs text-muted-foreground">
-            {/* BARIS PER HALAMAN */}
             <div className="flex items-center gap-2">
                 <span id="per-page-label">Per halaman</span>
                 <Select
@@ -329,11 +377,10 @@ function Pagination({
                     </SelectContent>
                 </Select>
                 {total !== undefined && (
-                    <span className="tabular-nums">dari {total} pasien</span>
+                    <span className="tabular-nums">dari {total} kunjungan</span>
                 )}
             </div>
 
-            {/* BUTTON PREV NEXT */}
             <nav aria-label="Paginasi" className="flex items-center gap-2">
                 <Button
                     type="button"

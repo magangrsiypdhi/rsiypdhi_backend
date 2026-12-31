@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import { usePage } from "@inertiajs/react";
+// import { usePage } from "@inertiajs/react";
 import {
     BookAIcon,
     ClipboardPen,
@@ -17,7 +17,10 @@ import { Tabs, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { PatientBanner } from "../components/banner-pasien";
 
 type PemeriksaanTabId =
-    "entry_pemeriksaan" | "assesment_awal" | "rekam_medis" | "surat";
+    | "entry_pemeriksaan"
+    | "assesment_awal"
+    | "rekam_medis"
+    | "surat";
 
 const pemeriksaanTabs: {
     id: PemeriksaanTabId;
@@ -32,7 +35,7 @@ const pemeriksaanTabs: {
 
 function DetailPasienLayout({ children }: { children: ReactNode }) {
     const navigate = useNavigate();
-    const { props } = usePage<{ isMedisToday?: boolean }>();
+    // const { props } = usePage<{ isMedisToday?: boolean }>();
     const { pathname } = useLocation();
     const { pasien_id } = useParams();
     const [searchParams] = useSearchParams();
@@ -44,7 +47,7 @@ function DetailPasienLayout({ children }: { children: ReactNode }) {
         ? currentSegment
         : "rekam_medis";
     const medisId = searchParams.get("medis_id") ?? searchParams.get("trx_id");
-    const isMedisToday = props.isMedisToday === true;
+    // const isMedisToday = props.isMedisToday === true;
 
     return (
         <div className="flex min-h-0 flex-1 flex-col gap-y-3 overflow-hidden p-3">
@@ -55,12 +58,14 @@ function DetailPasienLayout({ children }: { children: ReactNode }) {
             <Tabs
                 value={activeTab}
                 onValueChange={(tab) => {
+                    /*
                     if (
                         !isMedisToday &&
                         (tab === "assesment_awal" || tab === "entry_pemeriksaan")
                     ) {
                         return;
                     }
+                    */
 
                     navigate(
                         medisId
@@ -72,9 +77,8 @@ function DetailPasienLayout({ children }: { children: ReactNode }) {
             >
                 <TabsList className="ring ring-foreground/10">
                     {pemeriksaanTabs.map(({ id, label, icon: Icon }) => (
-                        <TabsTrigger
-                            key={id}
-                            value={id}
+                        <TabsTrigger key={id} value={id}>
+                            {/*
                             disabled={
                                 !isMedisToday &&
                                 (id === "assesment_awal" || id === "entry_pemeriksaan")
@@ -85,7 +89,7 @@ function DetailPasienLayout({ children }: { children: ReactNode }) {
                                     ? "Hanya dapat diakses untuk kunjungan medis hari ini"
                                     : undefined
                             }
-                        >
+                            */}
                             <div className="flex items-center gap-x-1">
                                 <Icon className="size-3.5" />
                                 <span className="text-xs tracking-tight">

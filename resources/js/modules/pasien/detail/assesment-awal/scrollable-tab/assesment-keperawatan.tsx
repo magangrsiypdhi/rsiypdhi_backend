@@ -58,6 +58,7 @@ import type {
     PsikososialResponse,
     RisikoJatuhGiziResponse,
     SpiritualResponse,
+    Umur,
 } from "./types";
 
 type SectionObserverProps = {
@@ -74,11 +75,23 @@ type AssesmentKeperawatanTabProps = {
     onSavingChange?: Dispatch<SetStateAction<boolean>>;
 };
 
+type BannerPatientAgeFields = {
+    birth_date?: string | null;
+    tanggal_lahir?: string | null;
+    tgl_lahir?: string | null;
+    dob?: string | null;
+    age?: number | string | null;
+    umur?: number | string | null;
+    age_text?: string | null;
+    umur_text?: string | null;
+};
+
 type AsesmenPageProps = {
     auth: { user: UserAuth };
     pasien_id?: string;
     medis_id?: string;
     banner?: {
+        patient?: BannerPatientAgeFields | null;
         visit?: { poli_id?: string; is_hd?: boolean; dr_id?: string };
     } | null;
     keperawatan?: AsesmenKeperawatanResponse | null;
@@ -90,6 +103,56 @@ type AsesmenPageProps = {
     masterObat?: MasterObatItem[];
     masterDiagnosa?: MasterDiagnosaItem[];
 };
+
+const ANAK_MAX_AGE = 18;
+
+function resolveUmurFromBanner(
+    patient?: BannerPatientAgeFields | null,
+): Umur | null {
+    if (!patient) return null;
+
+    const rawAge = patient.age ?? patient.umur;
+    if (typeof rawAge === "number" && Number.isFinite(rawAge)) {
+        return rawAge < ANAK_MAX_AGE ? "anak" : "dewasa";
+    }
+    if (typeof rawAge === "string" && rawAge.trim() !== "") {
+        const match = rawAge.match(/\d+/);
+        if (match) {
+            return Number(match[0]) < ANAK_MAX_AGE ? "anak" : "dewasa";
+        }
+    }
+
+    const rawDob =
+        patient.birth_date ??
+        patient.tanggal_lahir ??
+        patient.tgl_lahir ??
+        patient.dob;
+    if (rawDob) {
+        const birthDate = new Date(rawDob);
+        if (!Number.isNaN(birthDate.getTime())) {
+            const today = new Date();
+            let years = today.getFullYear() - birthDate.getFullYear();
+            const monthDiff = today.getMonth() - birthDate.getMonth();
+            if (
+                monthDiff < 0 ||
+                (monthDiff === 0 && today.getDate() < birthDate.getDate())
+            ) {
+                years--;
+            }
+            return years < ANAK_MAX_AGE ? "anak" : "dewasa";
+        }
+    }
+
+    const ageText = (patient.age_text ?? patient.umur_text ?? "").trim();
+    if (ageText) {
+        const match = ageText.match(/\d+/);
+        if (match) {
+            return Number(match[0]) < ANAK_MAX_AGE ? "anak" : "dewasa";
+        }
+    }
+
+    return null;
+}
 
 function SectionObserver({
     id,
@@ -140,7 +203,12 @@ export default function AssesmentKeperawatan({
     const poliId = (searchParams.get("poli-id") ??
         (props.banner?.visit?.is_hd ? "hd" : "non-hd")) as PoliId;
     const isHd = poliId === "hd";
-    const umur = getUmurCategory(searchParams.get("umur"));
+    const umurParam = searchParams.get("umur");
+    const umur: Umur =
+        umurParam !== null && umurParam.trim() !== ""
+            ? getUmurCategory(umurParam)
+            : (resolveUmurFromBanner(props.banner?.patient) ??
+              getUmurCategory(null));
 
     /* ---------------------------------------------------------------------- */
     /*                          LIFTED FORM STATE                             */
