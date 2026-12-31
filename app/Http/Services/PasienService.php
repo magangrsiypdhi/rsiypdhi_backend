@@ -12,9 +12,7 @@ class PasienService
 {
     private const RIWAYAT_KUNJUNGAN_YEARS = 10;
 
-    public function __construct(
-        private readonly PasienHelper $pasienhelper
-    ) {}
+    public function __construct(private readonly PasienHelper $pasienhelper) {}
 
     public function getPasienListDokter(array $params)
     {
@@ -22,7 +20,14 @@ class PasienService
         $drId = trim((string) ($params['dr_id'] ?? ''));
 
         $query = DB::table('rs.RS_PASIEN_MEDIS AS A')
-            ->select(['B.DR_ID', 'A.POLI_ID', 'B.NAME', 'B.MODIBY', 'B.MODIDATE', 'C.NAME AS POLI_NAME'])
+            ->select([
+                'B.DR_ID',
+                'A.POLI_ID',
+                'B.NAME',
+                'B.MODIBY',
+                'B.MODIDATE',
+                'C.NAME AS POLI_NAME',
+            ])
             ->join('rs.RS_DOKTER AS B', 'A.DR_ID', '=', 'B.DR_ID')
             ->leftJoin('rs.RS_POLIKLINIK AS C', 'C.POLI_ID', '=', 'A.POLI_ID')
             ->whereRaw('CAST(A.DATETIME_MEDIS AS DATE) = ?', [$tanggal])
@@ -41,7 +46,10 @@ class PasienService
         $tanggal = (string) ($params['tanggal'] ?? '');
         $poliId = (string) ($params['poli_id'] ?? '');
         $drId = (string) ($params['dr_id'] ?? '');
-        $search = isset($params['search']) && $params['search'] !== '' ? (string) $params['search'] : null;
+        $search =
+            isset($params['search']) && $params['search'] !== ''
+                ? (string) $params['search']
+                : null;
         $page = (int) ($params['page'] ?? 1);
         $perPage = (int) ($params['per_page'] ?? 10);
 
@@ -60,9 +68,10 @@ class PasienService
         }
 
         // 1. Cek aturan poli tanpa check-in
-        $paramTanpaCheckIn = (string) (DB::table('rs.RS_PARAM')
-            ->where('PARAM_CODE', 'POLI_TANPA_CHECK_IN')
-            ->value('PARAM_VALUE') ?? '');
+        $paramTanpaCheckIn =
+            (string) (DB::table('rs.RS_PARAM')
+                ->where('PARAM_CODE', 'POLI_TANPA_CHECK_IN')
+                ->value('PARAM_VALUE') ?? '');
 
         $isPoliTanpaCheckIn = str_contains($paramTanpaCheckIn, $poliId);
 
@@ -76,10 +85,33 @@ class PasienService
 
         // 3. Bangun query utuh langsung per status
         $query = match ($status) {
-            'belum' => $this->pasienhelper->queryBelumPeriksa($tanggal, $poliId, $drId, $search, $isPoliTanpaCheckIn, $wajibAsesmen),
-            'sudah' => $this->pasienhelper->querySudahPeriksa($tanggal, $poliId, $drId, $search, $isPoliTanpaCheckIn),
-            'mutasi_ranap' => $this->pasienhelper->queryMutasiRanap($tanggal, $poliId, $drId, $search),
-            default => $this->pasienhelper->querySemuaPasien($tanggal, $poliId, $drId, $search),
+            'belum' => $this->pasienhelper->queryBelumPeriksa(
+                $tanggal,
+                $poliId,
+                $drId,
+                $search,
+                $isPoliTanpaCheckIn,
+                $wajibAsesmen,
+            ),
+            'sudah' => $this->pasienhelper->querySudahPeriksa(
+                $tanggal,
+                $poliId,
+                $drId,
+                $search,
+                $isPoliTanpaCheckIn,
+            ),
+            'mutasi_ranap' => $this->pasienhelper->queryMutasiRanap(
+                $tanggal,
+                $poliId,
+                $drId,
+                $search,
+            ),
+            default => $this->pasienhelper->querySemuaPasien(
+                $tanggal,
+                $poliId,
+                $drId,
+                $search,
+            ),
         };
 
         $total = (clone $query)->count('P.MEDIS_ID');
@@ -102,6 +134,8 @@ class PasienService
 
     public function getRiwayatKunjunganPasien(array $params): array
     {
+        $drId = trim((string) ($params['dr_id'] ?? ''));
+
         $queryRJBayar = DB::table('rs.RS_PASIEN_MEDIS AS A')
             ->leftJoin('rs.RS_DOKTER AS C', 'A.DR_ID', '=', 'C.DR_ID')
             ->leftJoin('rs.RS_POLIKLINIK AS D', 'A.POLI_ID', '=', 'D.POLI_ID')
@@ -116,10 +150,12 @@ class PasienService
             ])
             ->where('A.PASIEN_ID', $params['pasien_id'])
             ->where('A.STATUS_BAYAR', '1')
-            ->when($params['dr_id'] !== '', function ($query) use ($params) {
-                $query->where('C.DR_ID', $params['dr_id']);
+            ->when($drId !== '', function ($query) use ($drId) {
+                $query->where('A.DR_ID', $drId);
             })
-            ->whereRaw('YEAR(A.DATETIME_MEDIS) > (YEAR(GETDATE()) - ?)', [self::RIWAYAT_KUNJUNGAN_YEARS]);
+            ->whereRaw('YEAR(A.DATETIME_MEDIS) > (YEAR(GETDATE()) - ?)', [
+                self::RIWAYAT_KUNJUNGAN_YEARS,
+            ]);
 
         // UN-USED TABLE NOT EXIST
         $queryRI = DB::table('rs.RS_PASIEN_OPNAME AS B')
@@ -133,10 +169,15 @@ class PasienService
                 'B.DR_In AS DR_ID',
                 DB::raw("'' AS KONSUL_ID"),
             ])
-            ->where(function ($query) use ($params) {
-                $query->where('B.PASIEN_ID', $params['pasien_id'])
-                    ->where('B.DR_In', $params['dr_id'])
-                    ->whereRaw('YEAR(B.DATETIME_IN) > (YEAR(GETDATE()) - ?)', [self::RIWAYAT_KUNJUNGAN_YEARS]);
+            ->where(function ($query) use ($params, $drId) {
+                $query
+                    ->where('B.PASIEN_ID', $params['pasien_id'])
+                    ->when($drId !== '', function ($q) use ($drId) {
+                        $q->where('B.DR_In', $drId);
+                    })
+                    ->whereRaw('YEAR(B.DATETIME_IN) > (YEAR(GETDATE()) - ?)', [
+                        self::RIWAYAT_KUNJUNGAN_YEARS,
+                    ]);
             });
 
         $queryRJBelumBayar = DB::table('rs.RS_PASIEN_MEDIS AS A')
@@ -154,10 +195,12 @@ class PasienService
             ->where('A.PASIEN_ID', $params['pasien_id'])
             ->where('A.STATUS_BAYAR', '0')
             ->where('A.STATUS_ANTRI', '<>', '0')
-            ->when($params['dr_id'] !== '', function ($query) use ($params) {
-                $query->where('C.DR_ID', $params['dr_id']);
+            ->when($drId !== '', function ($query) use ($drId) {
+                $query->where('A.DR_ID', $drId);
             })
-            ->whereRaw('YEAR(A.DATETIME_MEDIS) > (YEAR(GETDATE()) - ?)', [self::RIWAYAT_KUNJUNGAN_YEARS]);
+            ->whereRaw('YEAR(A.DATETIME_MEDIS) > (YEAR(GETDATE()) - ?)', [
+                self::RIWAYAT_KUNJUNGAN_YEARS,
+            ]);
 
         $page = max(1, (int) ($params['page'] ?? 1));
         $perPage = max(1, (int) ($params['per_page'] ?? 10));
@@ -221,20 +264,24 @@ class PasienService
             }
         }
 
-        $tindakanTable = $rawat === 'RI'
-            ? 'RS_OPNAME_TINDAKAN'
-            : 'RS_MEDIS_TINDAKAN';
+        $tindakanTable =
+            $rawat === 'RI' ? 'RS_OPNAME_TINDAKAN' : 'RS_MEDIS_TINDAKAN';
 
-        $tindakanForeignKey = $rawat === 'RI'
-            ? 'OPNAME_ID'
-            : 'MEDIS_ID';
+        $tindakanForeignKey = $rawat === 'RI' ? 'OPNAME_ID' : 'MEDIS_ID';
 
         $tindakan = DB::table("rs.{$tindakanTable} AS P")
-            ->leftJoin('rs.RS_TINDAKAN AS Q', 'P.TINDAKAN_ID', '=', 'Q.TINDAKAN_ID')
+            ->leftJoin(
+                'rs.RS_TINDAKAN AS Q',
+                'P.TINDAKAN_ID',
+                '=',
+                'Q.TINDAKAN_ID',
+            )
             ->select([
                 'P.TINDAKAN_ID AS TINDAKAN',
                 'Q.NAME AS TINDAKAN_NAME',
-                DB::raw('CASE WHEN P.DR_ID IS NOT NULL THEN P.DR_ID ELSE P.PERAWAT_ID END AS PETUGAS_NAME'),
+                DB::raw(
+                    'CASE WHEN P.DR_ID IS NOT NULL THEN P.DR_ID ELSE P.PERAWAT_ID END AS PETUGAS_NAME',
+                ),
                 'P.NOTE',
                 'P.DATE_TIME',
             ])
@@ -243,34 +290,21 @@ class PasienService
             ->get();
 
         $prosedurDokter = DB::table('rs.RS_PROCEDURE_PASIEN_DOKTER AS A')
-            ->select([
-                'A.ICD9',
-                'A.NAMA',
-                'A.MODIDATE',
-                'A.MODIBY AS nmDokter',
-            ])
+            ->select(['A.ICD9', 'A.NAMA', 'A.MODIDATE', 'A.MODIBY AS nmDokter'])
             ->where('A.TRX_ID', $trxId)
             ->where('A.ACTIVE', 1)
             ->get();
 
         $prosedurCoding = DB::table('rs.RS_PROCEDURE_PASIEN AS A')
-            ->select([
-                'A.ICD9',
-                'A.NAMA',
-                'A.MODIDATE',
-                'A.MODIBY AS nmDokter',
-            ])
+            ->select(['A.ICD9', 'A.NAMA', 'A.MODIDATE', 'A.MODIBY AS nmDokter'])
             ->where('A.TRX_ID', $trxId)
             ->where(function ($query) {
-                $query->where('A.ACTIVE', '<>', 0)
-                    ->orWhereNull('A.ACTIVE');
+                $query->where('A.ACTIVE', '<>', 0)->orWhereNull('A.ACTIVE');
             })
             ->get();
 
         $diagnosaDokter = DB::table('rs.RS_DIAGNOSA_DOKTER')
-            ->select([
-                'DIAGNOSA AS diagnosa',
-            ])
+            ->select(['DIAGNOSA AS diagnosa'])
             ->where('DIAGNOSA_ID', $trxId)
             ->where('ACTIVE', 1)
             ->get();
@@ -287,8 +321,7 @@ class PasienService
             ])
             ->where('DIAGNOSA_ID', $trxId)
             ->where(function ($query) {
-                $query->where('ACTIVE', '<>', 0)
-                    ->orWhereNull('ACTIVE');
+                $query->where('ACTIVE', '<>', 0)->orWhereNull('ACTIVE');
             })
             ->get();
 
@@ -315,11 +348,7 @@ class PasienService
             ->where('PASIEN_ID', $pasienId)
             ->first();
 
-        // _HARDCODED IN STORE PROCEDURE / FUNCTION
-        $penunjangLain = DB::select(
-            'EXEC rs.SP_GET_RME_PENUNJANG_LAIN ?',
-            [$trxId]
-        );
+        $penunjangLain = $this->getPenunjangLain($trxId);
 
         return [
             'pemeriksaan' => $pemeriksaan,
@@ -339,18 +368,91 @@ class PasienService
         ];
     }
 
+    /**
+     * Tarif RS (jumlah komponen klaim) dan tarif INA-CBG untuk satu kunjungan.
+     *
+     * @param  array{trx_id?: string}  $params
+     * @return array{nomor_sep: string|null, tarif_rumah_sakit: string|null, tarif_cbg: string|null}|null
+     */
+    public function getTarifKunjungan(array $params): ?array
+    {
+        $trxId = trim((string) ($params['trx_id'] ?? ''));
+
+        if ($trxId === '') {
+            return null;
+        }
+
+        $komponenTarif = [
+            'C.prosedur_non_bedah',
+            'C.konsultasi',
+            'C.tenaga_ahli',
+            'C.keperawatan',
+            'C.penunjang',
+            'C.radiologi',
+            'C.laboratorium',
+            'C.pelayanan_darah',
+            'C.rehabilitasi',
+            'C.kamar',
+            'C.rawat_intensif',
+            'C.obat',
+            'C.alkes',
+            'C.bmhp',
+            'C.sewa_alat',
+            'C.prosedur_bedah',
+        ];
+
+        $totalKomponen = collect($komponenTarif)
+            ->map(
+                fn (
+                    string $kolom,
+                ): string => "CAST(COALESCE({$kolom}, 0) AS DECIMAL(18,2))",
+            )
+            ->implode(' + ');
+
+        $row = DB::table('rs.INA_PASIEN AS A')
+            ->leftJoin('rs.INA_GROUPER AS B', 'A.nomor_sep', '=', 'B.NOSEP')
+            ->leftJoin(
+                'rs.INA_DATA_KLAIM AS C',
+                'A.nomor_sep',
+                '=',
+                'C.nomor_sep',
+            )
+            ->select([
+                'A.nomor_sep',
+                DB::raw(
+                    'CASE WHEN C.nomor_sep IS NULL THEN NULL ELSE '.
+                        $totalKomponen.
+                        ' END AS tarif_rumah_sakit',
+                ),
+                'B.total AS tarif_cbg',
+            ])
+            ->where('A.TRXID', $trxId)
+            ->first();
+
+        if (! $row) {
+            return null;
+        }
+
+        return [
+            'nomor_sep' => $row->nomor_sep !== null
+                    ? trim((string) $row->nomor_sep)
+                    : null,
+            'tarif_rumah_sakit' => $row->tarif_rumah_sakit,
+            'tarif_cbg' => $row->tarif_cbg,
+        ];
+    }
+
     public function getRadiologi(array $params): array
     {
         $rawat = $params['rawat'];
         $trxId = $params['trxId'];
 
-        $detailTable = $rawat === 'RI'
-            ? 'rs.RS_OPNAME_DETAIL AS Q'
-            : 'rs.RS_MEDIS_DETAIL AS Q';
+        $detailTable =
+            $rawat === 'RI'
+                ? 'rs.RS_OPNAME_DETAIL AS Q'
+                : 'rs.RS_MEDIS_DETAIL AS Q';
 
-        $trxColumn = $rawat === 'RI'
-            ? 'Q.OPNAME_ID'
-            : 'Q.MEDIS_ID';
+        $trxColumn = $rawat === 'RI' ? 'Q.OPNAME_ID' : 'Q.MEDIS_ID';
 
         // _HARDCODED PERAWAT_NAME
         $rows = DB::table('rs.RS_RADIOLOGI AS P')
@@ -381,13 +483,12 @@ class PasienService
             'trx_id' => $trxId,
         ]);
 
-        $detailTable = $rawat === 'RI'
-            ? 'rs.RS_OPNAME_DETAIL AS Q'
-            : 'rs.RS_MEDIS_DETAIL AS Q';
+        $detailTable =
+            $rawat === 'RI'
+                ? 'rs.RS_OPNAME_DETAIL AS Q'
+                : 'rs.RS_MEDIS_DETAIL AS Q';
 
-        $trxColumn = $rawat === 'RI'
-            ? 'Q.OPNAME_ID'
-            : 'Q.MEDIS_ID';
+        $trxColumn = $rawat === 'RI' ? 'Q.OPNAME_ID' : 'Q.MEDIS_ID';
 
         // _HARDCODED PERAWAT_NAME
         $rows = DB::table('rs.RS_LAB_ITEM AS P')
@@ -412,47 +513,37 @@ class PasienService
         return ['data' => $rows->toArray()];
     }
 
-    // TODO: FUTURE IMPLEMENT THIS WHEN THE TABLE IS ALREADY EXIST -> ON getDetailRiwayatKunjunganPasien service
-    // $penunjangLain = DB::select(
-    //         'EXEC rs.SP_GET_RME_PENUNJANG_LAIN ?',
-    //         [$trxId]
-    //     );
-    private function getPenunjangLain()
+    /**
+     * Ambil daftar pemeriksaan penunjang lain (echocardiography) berdasarkan transaksi.
+     *
+     * @return array<int, object>
+     */
+    private function getPenunjangLain(string $trxId): array
     {
-        // // TODO:FUTURE
-        // $penunjangLain = DB::table('rs.RS_PERIKSA_ECHO AS A')
-        //     ->leftJoin(
-        //         'rs.RS_PERMINTAAN_PENUNJANG AS B',
-        //         'B.ID_PERMINTAAN',
-        //         '=',
-        //         'A.ID_PERMINTAAN'
-        //     )
-        //     ->leftJoin(
-        //         'rs.RS_PASIEN_MEDIS AS C',
-        //         'C.MEDIS_ID',
-        //         '=',
-        //         'A.MEDIS_ID'
-        //     )
-        //     ->leftJoin(
-        //         'rs.RS_DOKTER AS D',
-        //         'D.DR_ID',
-        //         '=',
-        //         'A.DR_ID'
-        //     )
-        //     ->leftJoin(
-        //         'rs.RS_DOKTER AS E',
-        //         'E.DR_ID',
-        //         '=',
-        //         'B.DR_PENGIRIM'
-        //     )
-        //     ->select([
-        //         'A.TGL_ECHO AS TGL_PERIKSA',
-        //         DB::raw("'ECHOCARDIOGRAPY' AS TINDAKAN"),
-        //         'A.KESIMPULAN',
-        //         'D.NAME AS DR_PERIKSA',
-        //         'E.NAME AS DR_PENGIRIM',
-        //     ])
-        //     ->where('A.MEDIS_ID', $trxId)
-        //     ->get();
+        return DB::table('rs.RS_PERIKSA_ECHO AS A')
+            ->leftJoin(
+                'rs.RS_PERMINTAAN_PENUNJANG AS B',
+                'B.ID_PERMINTAAN',
+                '=',
+                'A.ID_PERMINTAAN',
+            )
+            ->leftJoin(
+                'rs.RS_PASIEN_MEDIS AS C',
+                'C.MEDIS_ID',
+                '=',
+                'A.MEDIS_ID',
+            )
+            ->leftJoin('rs.RS_DOKTER AS D', 'D.DR_ID', '=', 'A.DR_ID')
+            ->leftJoin('rs.RS_DOKTER AS E', 'E.DR_ID', '=', 'B.DR_PENGIRIM')
+            ->select([
+                'A.TGL_ECHO AS TGL_PERIKSA',
+                DB::raw("'ECHOCARDIOGRAPY' AS TINDAKAN"),
+                'A.KESIMPULAN',
+                'D.NAME AS DR_PERIKSA',
+                'E.NAME AS DR_PENGIRIM',
+            ])
+            ->where('A.MEDIS_ID', $trxId)
+            ->get()
+            ->all();
     }
 }

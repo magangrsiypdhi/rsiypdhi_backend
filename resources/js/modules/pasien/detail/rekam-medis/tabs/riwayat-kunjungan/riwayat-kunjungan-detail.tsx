@@ -1,11 +1,26 @@
 import { Separator } from "@base-ui/react";
 import { router, usePage } from "@inertiajs/react";
-import { Loader2 } from "lucide-react";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { Loader2, MoreHorizontal } from "lucide-react";
+import {
+    useCallback,
+    useEffect,
+    useRef,
+    useState,
+    type ReactNode,
+} from "react";
 import { RiwayatKunjunganDetailSkeleton } from "~/components/loading-skeletons";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "~/components/ui/table";
+import { parseAlergiText } from "~/modules/pasien/detail/entry-pemeriksaan/tabs/anamnesa/utils";
 import { cn } from "~/lib/utils";
 import type {
     DetailRiwayatKunjungan,
@@ -15,6 +30,7 @@ import type {
     ResepAntriItem,
     ResepNoteItem,
     ResepResult,
+    TarifKunjungan,
 } from "./types";
 
 type RenderRiwayatPasienDetailProps = {
@@ -40,15 +56,30 @@ const formatValue = (value: unknown) =>
 const hasValue = (value: unknown) =>
     value !== null && value !== undefined && value !== "";
 
+const formatTarif = (value: string | number | null | undefined) => {
+    if (value === null || value === undefined || value === "") return "-";
+
+    const amount = Number(value);
+
+    return Number.isNaN(amount)
+        ? String(value)
+        : new Intl.NumberFormat("id-ID", {
+              maximumFractionDigits: 2,
+          }).format(amount);
+};
+
 function Empty({ text = "Tidak ada data" }: { text?: string }) {
     return <p className="text-muted-foreground italic">{text}</p>;
 }
+
+const COLLAPSED_MAX_HEIGHT = 96; // 96px (setara max-h-24)
 
 type SectionProps = {
     title: string;
     count?: number;
     tone?: "default" | "danger";
     className?: string;
+    defaultExpanded?: boolean;
     children: ReactNode;
 };
 
@@ -57,19 +88,47 @@ function Section({
     count,
     tone = "default",
     className,
+    defaultExpanded = false,
     children,
 }: SectionProps) {
     const danger = tone === "danger";
+    const [expanded, setExpanded] = useState(defaultExpanded);
+    const [isOverflowing, setIsOverflowing] = useState(false);
+    const contentRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const el = contentRef.current;
+        if (!el) return;
+
+        const checkOverflow = () => {
+            setIsOverflowing(el.scrollHeight > COLLAPSED_MAX_HEIGHT);
+        };
+
+        checkOverflow();
+
+        const observer = new ResizeObserver(checkOverflow);
+        observer.observe(el);
+
+        return () => observer.disconnect();
+    }, [children]);
+
+    const handleToggle = (e: React.MouseEvent<HTMLButtonElement>) => {
+        e.stopPropagation();
+        setExpanded((prev) => !prev);
+    };
+
+    const showCollapsedState = isOverflowing && !expanded;
 
     return (
         <Card
             className={cn(
-                "gap-2 rounded-md p-3 leading-relaxed",
+                "gap-2 rounded-md p leading-relaxed",
                 danger
                     ? "border-destructive/25 bg-background"
                     : "bg-background",
                 className,
             )}
+            onClick={(e) => e.stopPropagation()}
         >
             <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
                 <CardTitle
@@ -77,6 +136,7 @@ function Section({
                 >
                     {title}
                 </CardTitle>
+
                 {count !== undefined && (
                     <Badge
                         variant="outline"
@@ -86,10 +146,42 @@ function Section({
                     </Badge>
                 )}
             </CardHeader>
+
             <Separator className={cn(danger && "bg-destructive/20")} />
-            <CardContent className="space-y-1.5 text-foreground">
-                {children}
+
+            <CardContent className="relative text-foreground pb-2">
+                <div
+                    ref={contentRef}
+                    style={{
+                        maxHeight: showCollapsedState
+                            ? `${COLLAPSED_MAX_HEIGHT}px`
+                            : undefined,
+                    }}
+                    className="space-y-1.5 overflow-hidden transition-all duration-200"
+                >
+                    {children}
+                </div>
+
+                {showCollapsedState && (
+                    <div
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-background to-transparent"
+                        aria-hidden="true"
+                    />
+                )}
             </CardContent>
+
+            {isOverflowing && (
+                <div className="px-3">
+                    <Button
+                        variant="ghost"
+                        className="w-full flex items-center justify-center"
+                        type="button"
+                        onClick={handleToggle}
+                    >
+                        {showCollapsedState ? "Selengkapnya" : "Tutup"}
+                    </Button>
+                </div>
+            )}
         </Card>
     );
 }
@@ -125,6 +217,7 @@ function RecordList({ items }: { items: Record<string, unknown>[] }) {
 type DetailKunjunganPayload = {
     trx_id: string;
     detail: DetailRiwayatKunjungan;
+    tarif?: TarifKunjungan;
     penunjang: PenunjangMedisLabRadiologi;
 };
 
@@ -158,7 +251,7 @@ export default function RenderRiwayatPasienDetail(
             data: {
                 trx_id: props.trxId,
                 rawat: props.rawat,
-                dr_id: props.drId,
+                detail_dr_id: props.drId,
             },
             only: ["detailKunjungan"],
             onStart: () => {
@@ -177,6 +270,7 @@ export default function RenderRiwayatPasienDetail(
     }, [cachedEntry, props.trxId, loadDetail]);
 
     const detail = cachedEntry?.detail;
+    const tarif = cachedEntry?.tarif;
     const penunjangLabRadiologiData = cachedEntry?.penunjang;
     const isLoadingPenunjang = isFetching && !penunjangLabRadiologiData;
 
@@ -214,6 +308,7 @@ export default function RenderRiwayatPasienDetail(
         penunjang_lain,
     } = detail;
     const rsPeriksa = isRsPeriksa(pemeriksaan) ? pemeriksaan : null;
+    const alergiList = parseAlergiText(alergi?.alergi);
     const namaDokterFallback =
         pemeriksaan && "dokter" in pemeriksaan ? pemeriksaan.dokter : null;
 
@@ -289,11 +384,51 @@ export default function RenderRiwayatPasienDetail(
                 </Section>
 
                 {/* Alergi */}
-                <Section title="Alergi" tone="danger">
-                    {alergi?.alergi ? (
-                        <p>{alergi.alergi}</p>
-                    ) : (
+                <Section title="Alergi" tone="danger" count={alergiList.length}>
+                    {alergiList.length === 0 ? (
                         <Empty text="Tidak ada data alergi" />
+                    ) : (
+                        <div className="divide-y divide-destructive/20">
+                            {alergiList.map((item) => (
+                                <div
+                                    key={item.id}
+                                    className="space-y-0.5 py-2 first:pt-0 last:pb-0"
+                                >
+                                    {hasValue(item.jenisAlergi) && (
+                                        <p>
+                                            <span className="font-medium text-muted-foreground">
+                                                Jenis alergi:
+                                            </span>{" "}
+                                            {item.jenisAlergi}
+                                        </p>
+                                    )}
+                                    {hasValue(item.pemicu) && (
+                                        <p>
+                                            <span className="font-medium text-muted-foreground">
+                                                Pemicu:
+                                            </span>{" "}
+                                            {item.pemicu}
+                                        </p>
+                                    )}
+                                    {hasValue(item.reaksi) && (
+                                        <p>
+                                            <span className="font-medium text-muted-foreground">
+                                                Reaksi:
+                                            </span>{" "}
+                                            {item.reaksi}
+                                        </p>
+                                    )}
+                                    {hasValue(item.keterangan) && (
+                                        <p>
+                                            <span className="font-medium text-muted-foreground">
+                                                Keterangan:
+                                            </span>{" "}
+                                            {item.keterangan}
+                                        </p>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
                     )}
                 </Section>
 
@@ -429,6 +564,42 @@ export default function RenderRiwayatPasienDetail(
                         <p className="whitespace-pre-line">{resep.resep}</p>
                     ) : (
                         <Empty />
+                    )}
+                </Section>
+
+                {/* Tarif RS & INA CBG */}
+                <Section title="Tarif RS & INA CBG's">
+                    {tarif ? (
+                        <div className="space-y-1">
+                            {tarif.nomor_sep && (
+                                <p>
+                                    <span className="font-medium text-muted-foreground">
+                                        No. SEP:
+                                    </span>{" "}
+                                    <span className="font-mono">
+                                        {tarif.nomor_sep}
+                                    </span>
+                                </p>
+                            )}
+                            <div className="flex flex-wrap items-baseline justify-between gap-1.5">
+                                <p className="font-medium text-muted-foreground">
+                                    Tarif RS
+                                </p>
+                                <p className="font-medium">
+                                    Rp {formatTarif(tarif.tarif_rumah_sakit)}
+                                </p>
+                            </div>
+                            <div className="flex flex-wrap items-baseline justify-between gap-1.5">
+                                <p className="font-medium text-muted-foreground">
+                                    Tarif INA CBG
+                                </p>
+                                <p className="font-medium">
+                                    Rp {formatTarif(tarif.tarif_cbg)}
+                                </p>
+                            </div>
+                        </div>
+                    ) : (
+                        <Empty text="Tidak ada data tarif" />
                     )}
                 </Section>
 
@@ -573,20 +744,23 @@ export default function RenderRiwayatPasienDetail(
                 )}
 
                 {/* Catatan Tambahan (Rehabilitasi) */}
-                <Section title="Catatan Tambahan">
-                    {rehabItems.length === 0 ? (
-                        <Empty />
-                    ) : (
-                        rehabItems.map((item) => (
-                            <p key={item.label}>
-                                <span className="font-medium text-muted-foreground">
-                                    {item.label}:
-                                </span>{" "}
-                                {item.value}
-                            </p>
-                        ))
-                    )}
-                </Section>
+                {
+                    // NON-ACTIVE
+                    // <Section title="Catatan Tambahan">
+                    //     {rehabItems.length === 0 ? (
+                    //         <Empty />
+                    //     ) : (
+                    //         rehabItems.map((item) => (
+                    //             <p key={item.label}>
+                    //                 <span className="font-medium text-muted-foreground">
+                    //                     {item.label}:
+                    //                 </span>{" "}
+                    //                 {item.value}
+                    //             </p>
+                    //         ))
+                    //     )}
+                    // </Section>
+                }
 
                 {/* Penunjang Lain */}
                 <Section

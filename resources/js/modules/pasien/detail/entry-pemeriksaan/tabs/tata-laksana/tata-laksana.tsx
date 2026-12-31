@@ -19,7 +19,7 @@ import {
 } from "~/components/ui/select";
 import { Separator } from "~/components/ui/separator";
 import { Textarea } from "~/components/ui/textarea";
-import { HARDCODED_PEMERIKSAAN_STATE } from "../persistance/mock-data";
+import { useEntryPemeriksaan } from "../../context/entry-pemeriksaan-context";
 
 const INTERVENSI_SPIRITUAL_OPTIONS = [
     "Tidak Ada",
@@ -43,33 +43,37 @@ const EDUKASI_KEPADA_OPTIONS = [
 ] as const;
 
 export default function TataLaksana() {
-    const state = HARDCODED_PEMERIKSAAN_STATE;
+    const { state, updateField } = useEntryPemeriksaan();
     const isPoliRehab = ["PO10", "PO17", "PO23", "PO19"].includes(state.poliId);
 
     const rencanaTataLaksanaFields = [
         {
             id: "tl-preventif",
+            key: "preventif" as const,
             label: "Preventif",
             placeholder: "Edukasi pencegahan...",
-            defaultValue: state.preventif,
+            value: state.preventif,
         },
         {
             id: "tl-promotif",
+            key: "promotif" as const,
             label: "Promotif",
             placeholder: "Peningkatan kesehatan & gaya hidup...",
-            defaultValue: state.promotif,
+            value: state.promotif,
         },
         {
             id: "tl-rehabilitatif",
+            key: "rehabilitatif" as const,
             label: "Rehabilitatif",
             placeholder: "Pemulihan fungsi...",
-            defaultValue: state.rehabilitatif,
+            value: state.rehabilitatif,
         },
         {
             id: "tl-kuratif-tambahan",
+            key: "kuratifTambahan" as const,
             label: "Kuratif Tambahan (Non-Resep)",
             placeholder: "Terapi non-farmakologis tambahan...",
-            defaultValue: state.kuratifTambahan,
+            value: state.kuratifTambahan,
         },
     ];
 
@@ -87,7 +91,13 @@ export default function TataLaksana() {
                             <div className="flex items-center gap-1.5">
                                 <Checkbox
                                     id="tl-terapi-ft"
-                                    defaultChecked={state.terapiFT}
+                                    checked={state.terapiFT}
+                                    onCheckedChange={(checked) =>
+                                        updateField(
+                                            "terapiFT",
+                                            Boolean(checked),
+                                        )
+                                    }
                                     className="size-3.5"
                                 />
                                 <Label
@@ -100,7 +110,13 @@ export default function TataLaksana() {
                             <div className="flex items-center gap-1.5">
                                 <Checkbox
                                     id="tl-terapi-ot"
-                                    defaultChecked={state.terapiOT}
+                                    checked={state.terapiOT}
+                                    onCheckedChange={(checked) =>
+                                        updateField(
+                                            "terapiOT",
+                                            Boolean(checked),
+                                        )
+                                    }
                                     className="size-3.5"
                                 />
                                 <Label
@@ -113,7 +129,13 @@ export default function TataLaksana() {
                             <div className="flex items-center gap-1.5">
                                 <Checkbox
                                     id="tl-terapi-tw"
-                                    defaultChecked={state.terapiTW}
+                                    checked={state.terapiTW}
+                                    onCheckedChange={(checked) =>
+                                        updateField(
+                                            "terapiTW",
+                                            Boolean(checked),
+                                        )
+                                    }
                                     className="size-3.5"
                                 />
                                 <Label
@@ -139,7 +161,13 @@ export default function TataLaksana() {
                                 </Label>
                                 <Input
                                     id="tl-rehab-anjuran"
-                                    defaultValue={state.rehabAnjuran}
+                                    value={state.rehabAnjuran}
+                                    onChange={(e) =>
+                                        updateField(
+                                            "rehabAnjuran",
+                                            e.target.value,
+                                        )
+                                    }
                                     className="h-8 text-xs"
                                 />
                             </div>
@@ -153,7 +181,13 @@ export default function TataLaksana() {
                                 <Input
                                     id="tl-rehab-frekuensi"
                                     placeholder="Contoh: 2x seminggu selama 4 minggu"
-                                    defaultValue={state.rehabFrekuensi}
+                                    value={state.rehabFrekuensi}
+                                    onChange={(e) =>
+                                        updateField(
+                                            "rehabFrekuensi",
+                                            e.target.value,
+                                        )
+                                    }
                                     className="h-8 text-xs"
                                 />
                             </div>
@@ -166,7 +200,13 @@ export default function TataLaksana() {
                                 </Label>
                                 <Input
                                     id="tl-rehab-tindakan"
-                                    defaultValue={state.rehabTindakan}
+                                    value={state.rehabTindakan}
+                                    onChange={(e) =>
+                                        updateField(
+                                            "rehabTindakan",
+                                            e.target.value,
+                                        )
+                                    }
                                     className="h-8 text-xs"
                                 />
                             </div>
@@ -179,7 +219,13 @@ export default function TataLaksana() {
                                 </Label>
                                 <Input
                                     id="tl-rehab-evaluasi"
-                                    defaultValue={state.rehabEvaluasi}
+                                    value={state.rehabEvaluasi}
+                                    onChange={(e) =>
+                                        updateField(
+                                            "rehabEvaluasi",
+                                            e.target.value,
+                                        )
+                                    }
                                     className="h-8 text-xs"
                                 />
                             </div>
@@ -210,7 +256,7 @@ export default function TataLaksana() {
                 <CardContent>
                     <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
                         {rencanaTataLaksanaFields.map(
-                            ({ id, label, placeholder, defaultValue }) => (
+                            ({ id, key, label, placeholder, value }) => (
                                 <div key={id} className="flex flex-col gap-1">
                                     <Label
                                         htmlFor={id}
@@ -222,7 +268,10 @@ export default function TataLaksana() {
                                         id={id}
                                         rows={2}
                                         placeholder={placeholder}
-                                        defaultValue={defaultValue}
+                                        value={value}
+                                        onChange={(e) =>
+                                            updateField(key, e.target.value)
+                                        }
                                         className="min-h-14 resize-y text-xs leading-relaxed"
                                     />
                                 </div>
@@ -239,7 +288,13 @@ export default function TataLaksana() {
                             <Input
                                 id="tl-rencana-penunjang"
                                 placeholder="Catatan rencana lab / radiologi / kontrol..."
-                                defaultValue={state.rencanaPenunjang}
+                                value={state.rencanaPenunjang}
+                                onChange={(e) =>
+                                    updateField(
+                                        "rencanaPenunjang",
+                                        e.target.value,
+                                    )
+                                }
                                 className="h-8 text-xs"
                             />
                         </div>
@@ -275,7 +330,15 @@ export default function TataLaksana() {
                             >
                                 Intervensi Spiritual
                             </Label>
-                            <Select defaultValue={state.intervensiSpiritual}>
+                            <Select
+                                value={state.intervensiSpiritual}
+                                onValueChange={(val) =>
+                                    updateField(
+                                        "intervensiSpiritual",
+                                        val ?? "",
+                                    )
+                                }
+                            >
                                 <SelectTrigger
                                     id="tl-intervensi-spiritual"
                                     className="h-8 w-full text-xs"
@@ -299,7 +362,13 @@ export default function TataLaksana() {
                             {state.intervensiSpiritual === "Lainnya" && (
                                 <Input
                                     placeholder="Detail intervensi spiritual..."
-                                    defaultValue={state.ketIntSpiritual}
+                                    value={state.ketIntSpiritual}
+                                    onChange={(e) =>
+                                        updateField(
+                                            "ketIntSpiritual",
+                                            e.target.value,
+                                        )
+                                    }
                                     className="mt-1 h-8 text-xs"
                                 />
                             )}
@@ -312,7 +381,12 @@ export default function TataLaksana() {
                             >
                                 Keterangan Pulang / Tindak Lanjut
                             </Label>
-                            <Select defaultValue={state.ketPulang}>
+                            <Select
+                                value={state.ketPulang}
+                                onValueChange={(val) =>
+                                    updateField("ketPulang", val ?? "")
+                                }
+                            >
                                 <SelectTrigger
                                     id="tl-ket-pulang"
                                     className="h-8 w-full text-xs"
@@ -335,7 +409,13 @@ export default function TataLaksana() {
                                 state.ketPulang === "Konsul Ke") && (
                                 <Input
                                     placeholder="Tujuan rujukan / poli konsul..."
-                                    defaultValue={state.ketPulangDetail}
+                                    value={state.ketPulangDetail}
+                                    onChange={(e) =>
+                                        updateField(
+                                            "ketPulangDetail",
+                                            e.target.value,
+                                        )
+                                    }
                                     className="mt-1 h-8 text-xs"
                                 />
                             )}
@@ -348,7 +428,18 @@ export default function TataLaksana() {
                             >
                                 Edukasi Diberikan Kepada
                             </Label>
-                            <Select defaultValue={state.edukasiKepada}>
+                            <Select
+                                value={state.edukasiKepada}
+                                onValueChange={(val) =>
+                                    updateField(
+                                        "edukasiKepada",
+                                        (val as
+                                            | "pasien"
+                                            | "keluarga"
+                                            | "tidak") ?? "pasien",
+                                    )
+                                }
+                            >
                                 <SelectTrigger
                                     id="tl-edukasi-kepada"
                                     className="h-8 w-full text-xs"
@@ -380,7 +471,13 @@ export default function TataLaksana() {
                                     </Label>
                                     <Input
                                         id="tl-nama-keluarga"
-                                        defaultValue={state.namaKeluarga}
+                                        value={state.namaKeluarga}
+                                        onChange={(e) =>
+                                            updateField(
+                                                "namaKeluarga",
+                                                e.target.value,
+                                            )
+                                        }
                                         className="h-8 text-xs"
                                     />
                                 </div>
@@ -394,7 +491,13 @@ export default function TataLaksana() {
                                     <Input
                                         id="tl-hubungan-keluarga"
                                         placeholder="Istri / Anak / Orang Tua"
-                                        defaultValue={state.hubunganKeluarga}
+                                        value={state.hubunganKeluarga}
+                                        onChange={(e) =>
+                                            updateField(
+                                                "hubunganKeluarga",
+                                                e.target.value,
+                                            )
+                                        }
                                         className="h-8 text-xs"
                                     />
                                 </div>
@@ -411,7 +514,13 @@ export default function TataLaksana() {
                                 </Label>
                                 <Input
                                     id="tl-alasan-edukasi"
-                                    defaultValue={state.alasanEdukasi}
+                                    value={state.alasanEdukasi}
+                                    onChange={(e) =>
+                                        updateField(
+                                            "alasanEdukasi",
+                                            e.target.value,
+                                        )
+                                    }
                                     className="h-8 text-xs"
                                 />
                             </div>

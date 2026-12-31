@@ -7,6 +7,7 @@ import {
     Trash2,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useEntryPemeriksaan } from "../../context/entry-pemeriksaan-context";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
@@ -113,9 +114,32 @@ function AnamnesaForm({ pasienId, trxId, defaultValues }: AnamnesaFormProps) {
     const [rpkKeterangan, setRpkKeterangan] = useState("");
 
     const endpointUrl = `/dashboard/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/anamnesa?trx_id=${encodeURIComponent(trxId)}`;
+    const { patchState } = useEntryPemeriksaan();
 
     const { data, setData, post, processing, isDirty, transform, setDefaults } =
         useForm<AnamnesaFormValues>(defaultValues);
+
+    useEffect(() => {
+        const mapped = mapAnamnesaPayload(data);
+        patchState({
+            keluhanUtama: mapped.keluhan_utama,
+            rps: mapped.rps,
+            rpd: mapped.rpd,
+            rpk: mapped.rpk,
+            alergi: mapped.alergi,
+            informasiLain: mapped.informasi_lain,
+            pfKepala: mapped.kepala,
+            pfLeher: mapped.leher,
+            pfThorax: mapped.thorax,
+            pfCor: mapped.cor,
+            pfPulmo: mapped.pulmo,
+            pfAbdomen: mapped.abdomen,
+            pfEkstremitas: mapped.ekstremitas,
+            pfStatusLokalis: mapped.status_lokalis,
+            pfPemLain: mapped.pemeriksaan_lain,
+            pfStatusMental: mapped.status_mental,
+        });
+    }, [data, patchState]);
 
     // Transform payload sebelum dikirim oleh Inertia `post()`
     transform((currentData) => mapAnamnesaPayload(currentData));

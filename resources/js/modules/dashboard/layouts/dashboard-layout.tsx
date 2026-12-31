@@ -23,7 +23,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         .filter((path) => path !== "" && path !== "dashboard");
 
     return (
-        <SidebarProvider defaultOpen={true} className="h-svh overflow-hidden">
+        <SidebarProvider defaultOpen={false} className="h-svh overflow-hidden">
             <AppSidebar variant="inset" />
 
             <SidebarInset className="min-h-0 overflow-hidden shadow-none! border">

@@ -1,6 +1,5 @@
-import { Accessibility, Save } from "lucide-react";
+import { Accessibility } from "lucide-react";
 import { Badge } from "~/components/ui/badge";
-import { Button } from "~/components/ui/button";
 import {
     Card,
     CardAction,
@@ -19,6 +18,7 @@ import {
 } from "~/components/ui/select";
 import { Separator } from "~/components/ui/separator";
 import { Textarea } from "~/components/ui/textarea";
+import { useEntryPemeriksaan } from "../../context/entry-pemeriksaan-context";
 
 const FREKUENSI_PER_SIKLUS_OPTIONS = [
     "1x Seminggu",
@@ -28,23 +28,13 @@ const FREKUENSI_PER_SIKLUS_OPTIONS = [
 ] as const;
 
 export default function LayananKfr() {
+    const { state, updateField } = useEntryPemeriksaan();
+
     return (
         <form
             className="space-y-3 p-px text-xs"
             onSubmit={(e) => e.preventDefault()}
         >
-            {
-                // <div className="flex justify-end">
-                //     <Button
-                //         type="submit"
-                //         className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
-                //     >
-                //         <Save className="size-4" />
-                //         Simpan Data
-                //     </Button>
-                // </div>
-            }
-
             {/* LAYANAN KEDOKTERAN FISIK DAN REHABILITASI */}
             <Card size="sm">
                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
@@ -73,6 +63,10 @@ export default function LayananKfr() {
                         <Textarea
                             id="kfr-anjuran"
                             rows={3}
+                            value={state.rehabAnjuran}
+                            onChange={(e) =>
+                                updateField("rehabAnjuran", e.target.value)
+                            }
                             placeholder="Tuliskan anjuran terapi..."
                             className="min-h-18 resize-y text-xs leading-relaxed"
                         />
@@ -85,7 +79,16 @@ export default function LayananKfr() {
                         <div className="flex flex-col gap-1.5 lg:col-span-4">
                             <Label>Suspek Penyakit Akibat Kerja</Label>
 
-                            <RadioGroup className="flex h-8 items-center gap-4">
+                            <RadioGroup
+                                value={state.rehabSuspekPenyakitKerja.toLowerCase()}
+                                onValueChange={(val) =>
+                                    updateField(
+                                        "rehabSuspekPenyakitKerja",
+                                        val === "ya" ? "Ya" : "Tidak",
+                                    )
+                                }
+                                className="flex h-8 items-center gap-4"
+                            >
                                 <div className="flex items-center gap-1.5">
                                     <RadioGroupItem
                                         value="ya"
@@ -138,7 +141,12 @@ export default function LayananKfr() {
                             Frekuensi per Siklus
                         </Label>
 
-                        <Select>
+                        <Select
+                            value={state.rehabFrekuensi}
+                            onValueChange={(val) =>
+                                updateField("rehabFrekuensi", val ?? "")
+                            }
+                        >
                             <SelectTrigger
                                 id="kfr-frekuensi"
                                 className="h-8 w-full text-xs md:w-72"
@@ -170,6 +178,10 @@ export default function LayananKfr() {
                             <Textarea
                                 id="kfr-tindakan"
                                 rows={3}
+                                value={state.rehabTindakan}
+                                onChange={(e) =>
+                                    updateField("rehabTindakan", e.target.value)
+                                }
                                 placeholder="Tuliskan tindakan rehabilitasi..."
                                 className="min-h-20 resize-y text-xs leading-relaxed"
                             />
@@ -181,6 +193,10 @@ export default function LayananKfr() {
                             <Textarea
                                 id="kfr-evaluasi"
                                 rows={3}
+                                value={state.rehabEvaluasi}
+                                onChange={(e) =>
+                                    updateField("rehabEvaluasi", e.target.value)
+                                }
                                 placeholder="Tuliskan hasil evaluasi..."
                                 className="min-h-20 resize-y text-xs leading-relaxed"
                             />

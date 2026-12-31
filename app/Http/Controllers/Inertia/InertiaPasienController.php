@@ -90,7 +90,7 @@ class InertiaPasienController extends Controller
         $userAuth = $request->attributes->get('userAuth');
 
         $medisId = (string) ($request->query('medis_id') ?: $request->query('trx_id') ?: '');
-        $drId = (string) ($request->query('dr_id') ?: $userAuth->dokter?->dr_id ?: '');
+        $filterDrId = (string) ($request->query('filter_dr_id') ?? '');
 
         $page = max(1, (int) $request->query('page', 1));
         $perPage = min(100, max(1, (int) $request->query('per_page', 10)));
@@ -105,7 +105,7 @@ class InertiaPasienController extends Controller
             ),
 
             'riwayatKunjungan' => fn () => $this->pasienService->getRiwayatKunjunganPasien([
-                'dr_id' => $drId,
+                'dr_id' => $filterDrId,
                 'pasien_id' => $pasien_id,
                 'page' => $page,
                 'per_page' => $perPage,
@@ -116,7 +116,8 @@ class InertiaPasienController extends Controller
                 $rawat = trim((string) $request->query('rawat', ''));
 
                 $drId = (string) (
-                    $request->query('dr_id')
+                    $request->query('detail_dr_id')
+                    ?: $request->query('dr_id')
                     ?: $userAuth->dokter?->dr_id
                     ?: ''
                 );
@@ -140,6 +141,9 @@ class InertiaPasienController extends Controller
                 return [
                     'trx_id' => $trxId,
                     'detail' => $detail,
+                    'tarif' => $this->pasienService->getTarifKunjungan([
+                        'trx_id' => $trxId,
+                    ]),
                     'penunjang' => [
                         'lab' => $labData['data'] ?? [],
                         'radiologi' => $labData['data'] ?? [],
@@ -202,6 +206,10 @@ class InertiaPasienController extends Controller
         $visitTrx = (string) data_get($banner, 'visit.transaction_no', '');
         $trxId = $medisId !== '' ? $medisId : ($visitTrx !== '' && $visitTrx !== '-' ? $visitTrx : '');
 
+        $user = $request->user();
+        $user?->loadMissing('dokter');
+        $drId = (string) ($user?->dr_id ?? $user?->dokter?->dr_id ?? $user?->user_id ?? '');
+
         return Inertia::render('pasien/entry-pemeriksaan', [
             'pasien_id' => $pasien_id,
             'trx_id' => $trxId,
@@ -218,6 +226,16 @@ class InertiaPasienController extends Controller
             'prosedur' => fn () => $trxId !== ''
                 ? $this->entryPemeriksaanService->getProsedur($trxId)
                 : ['items' => []],
+            'resep' => fn () => $trxId !== ''
+                ? $this->entryPemeriksaanService->getResep($trxId)
+                : ['items' => [], 'is_processed' => false, 'is_iter' => false, 'resep_text' => ''],
+            'tindakan' => fn () => $trxId !== ''
+                ? $this->entryPemeriksaanService->getTindakan($trxId)
+                : ['items' => []],
+            'tataLaksanaStatus' => fn () => $trxId !== ''
+                ? $this->entryPemeriksaanService->getTataLaksanaAndStatus($trxId, $pasien_id, $drId)
+                : null,
+            'historiKunjungan' => fn () => $this->entryPemeriksaanService->getHistoriKunjungan($pasien_id),
         ]);
     }
 
