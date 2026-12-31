@@ -1,13 +1,5 @@
 import { router } from "@inertiajs/react";
-import {
-    Copy,
-    FileSpreadsheet,
-    FileText,
-    Layers,
-    Pill,
-    Plus,
-    Trash2,
-} from "lucide-react";
+import { Copy, FileSpreadsheet, Layers, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
@@ -162,10 +154,7 @@ export default function ResepObat() {
             {/* CARD 1: INPUT & DAFTAR RESEP OBAT - 1 LAPISAN */}
             <Card size="sm">
                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
-                    <CardTitle className="flex items-center gap-2">
-                        <Pill className="size-4 shrink-0 text-primary" />
-                        <span>E-Resep &amp; Terapi Obat</span>
-                    </CardTitle>
+                    <CardTitle>E-Resep &amp; Terapi Obat</CardTitle>
                     <CardAction className="flex flex-wrap items-center gap-2">
                         <div className="flex items-center gap-1.5">
                             <Checkbox
@@ -509,10 +498,7 @@ export default function ResepObat() {
             {/* CARD 2: PREVIEW LEMBAR RESEP - 1 LAPISAN */}
             <Card size="sm">
                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
-                    <CardTitle className="flex items-center gap-2">
-                        <FileText className="size-4 shrink-0 text-primary" />
-                        <span>Preview Lembar Resep</span>
-                    </CardTitle>
+                    <CardTitle>Preview Lembar Resep</CardTitle>
                     <CardAction>
                         <Button
                             type="button"

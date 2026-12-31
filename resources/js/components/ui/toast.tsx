@@ -5,7 +5,7 @@ import { Toast as ToastPrimitive } from '@base-ui/react/toast'
 import { cn } from 'cn'
 
 import { Button } from '~/components/ui/button'
-import { XIcon, CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from 'lucide-react'
+import { Loader2Icon, XIcon } from 'lucide-react'
 
 const toast = ToastPrimitive.createToastManager()
 
@@ -200,43 +200,16 @@ function ToastClose({ className, children, render = <Button variant="ghost" size
 }
 
 function ToastIcon({ type }: { type: string | undefined }) {
-    const variant = normalizeVariant(type)
-    let icon: React.ReactNode = null
-
-    if (type === 'success') {
-        icon = <CircleCheckIcon aria-hidden="true" />
-    }
-
-    if (type === 'info') {
-        icon = <InfoIcon aria-hidden="true" />
-    }
-
-    if (type === 'warning') {
-        icon = <TriangleAlertIcon aria-hidden="true" />
-    }
-
-    if (type === 'error') {
-        icon = <OctagonXIcon aria-hidden="true" />
-    }
-
-    if (type === 'loading') {
-        icon = <Loader2Icon className="animate-spin" aria-hidden="true" />
-    }
-
-    if (!icon) {
+    if (type !== 'loading') {
         return null
     }
 
     return (
         <span
             data-slot="toast-icon"
-            className={cn(
-                "flex size-7 shrink-0 items-center justify-center rounded-md [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
-                toastVariantStyles[variant].iconWrap,
-                toastVariantStyles[variant].icon,
-            )}
+            className="shrink-0 text-muted-foreground [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-3.5"
         >
-            {icon}
+            <Loader2Icon className="animate-spin" aria-hidden="true" />
         </span>
     )
 }

@@ -1,4 +1,3 @@
-import { Accessibility } from "lucide-react";
 import { Badge } from "~/components/ui/badge";
 import {
     Card,
@@ -38,10 +37,7 @@ export default function LayananKfr() {
             {/* LAYANAN KEDOKTERAN FISIK DAN REHABILITASI */}
             <Card size="sm">
                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
-                    <CardTitle className="flex items-center gap-2">
-                        <Accessibility className="size-4 shrink-0 text-primary" />
-                        <span>Layanan Kedokteran Fisik dan Rehabilitasi</span>
-                    </CardTitle>
+                    <CardTitle>Layanan Kedokteran Fisik dan Rehabilitasi</CardTitle>
 
                     <CardAction>
                         <Badge
