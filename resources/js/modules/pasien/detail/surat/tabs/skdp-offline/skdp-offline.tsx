@@ -1,14 +1,3 @@
-import {
-    ArrowLeft,
-    CalendarClock,
-    ClipboardList,
-    FileText,
-    FlaskConical,
-    Printer,
-    RefreshCw,
-    Save,
-    Trash2,
-} from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
@@ -57,33 +46,21 @@ const DEFAULT_KETERANGAN: BuatSkdpOfflineKeteranganState = {
 const ACTION_BUTTONS = [
     {
         label: 'Simpan',
-        icon: Save,
-        iconClass: 'text-primary',
     },
     {
         label: 'Cetak Surat',
-        icon: Printer,
-        iconClass: 'text-primary',
     },
     {
         label: 'Cetak Surat Rehab',
-        icon: Printer,
-        iconClass: 'text-primary',
     },
     {
         label: 'Pengantar Cek Lab',
-        icon: FlaskConical,
-        iconClass: 'text-primary',
     },
     {
         label: 'Refresh',
-        icon: RefreshCw,
-        iconClass: 'text-muted-foreground',
     },
     {
         label: 'Hapus Pendaftaran',
-        icon: Trash2,
-        iconClass: 'text-destructive',
         className: 'border-destructive/25 font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive',
     },
 ] as const
@@ -118,7 +95,7 @@ function FormBuatSkdpOffline({ onBack }: { onBack: () => void }) {
                                 onClick={onBack}
                                 className="h-8 gap-1.5 px-3"
                             >
-                                <ArrowLeft className="size-3.5" />
+                                
                                 <span>Kembali ke Daftar</span>
                             </Button>
                         </CardAction>
@@ -130,7 +107,7 @@ function FormBuatSkdpOffline({ onBack }: { onBack: () => void }) {
                     {/* Kolom Kiri: Form Kontrol & Keterangan */}
                     <Card size="sm" className="lg:col-span-6">
                         <CardHeader className="flex flex-row items-center gap-1.5 space-y-0">
-                            <CalendarClock className="size-4 shrink-0 text-primary" />
+                            
                             <CardTitle>Kontrol</CardTitle>
                         </CardHeader>
 
@@ -205,7 +182,7 @@ function FormBuatSkdpOffline({ onBack }: { onBack: () => void }) {
                             <Separator />
 
                             <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                                <ClipboardList className="size-3.5 shrink-0 text-primary" />
+                                
                                 <span>Keterangan</span>
                             </div>
 
@@ -265,7 +242,7 @@ function FormBuatSkdpOffline({ onBack }: { onBack: () => void }) {
                         <Card size="sm" className="flex-1">
                             <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
                                 <div className="flex items-start gap-2">
-                                    <FileText className="mt-0.5 size-4 shrink-0 text-primary" />
+                                    
                                     <div className="space-y-0.5">
                                         <CardTitle>Pratinjau SKDP Offline</CardTitle>
                                         <CardDescription className="text-2xs">
@@ -325,14 +302,13 @@ function FormBuatSkdpOffline({ onBack }: { onBack: () => void }) {
                         </Card>
 
                         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                            {ACTION_BUTTONS.map(({ label, icon: Icon, iconClass }) => (
+                            {ACTION_BUTTONS.map(({ label }) => (
                                 <Button
                                     key={label}
                                     type="button"
                                     variant="outline"
                                     className={cn('h-14 flex-col gap-1  text-xs font-medium')}
                                 >
-                                    <Icon className={cn('size-4', iconClass)} />
                                     <span className="text-center leading-tight">{label}</span>
                                 </Button>
                             ))}

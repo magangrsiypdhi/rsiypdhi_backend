@@ -1,4 +1,3 @@
-import { AlertTriangle, BedDouble, ClipboardList, FileText, Stethoscope } from 'lucide-react'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '~/components/ui/dialog'
@@ -20,7 +19,7 @@ export default function RenderDialogDocument() {
                         />
                     }
                 >
-                    <FileText className="size-3.5 shrink-0" />
+                    
                     <span>Lihat Dokumen</span>
                 </DialogTrigger>
 
@@ -52,7 +51,7 @@ export default function RenderDialogDocument() {
                         {/* 1. INFORMASI RAWAT & RUANG */}
                         <div className="rounded-lg border bg-muted/30 p-2.5">
                             <div className="mb-1.5 flex items-center gap-1.5">
-                                <BedDouble className="size-3.5 shrink-0 text-primary" />
+                                
                                 <span className="font-semibold text-foreground">Informasi Rawat &amp; Ruang</span>
                             </div>
                             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -75,7 +74,7 @@ export default function RenderDialogDocument() {
                         <div className="space-y-2 rounded-lg border bg-muted/30 p-2.5">
                             <div className="flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-1.5">
-                                    <FileText className="size-3.5 shrink-0 text-primary" />
+                                    
                                     <span className="font-semibold text-foreground">Ringkasan Perjalanan Penyakit &amp; Pemeriksaan Fisik</span>
                                 </div>
                                 <Badge variant="outline" className="rounded-md px-1.5 py-0 font-mono text-2xs font-medium text-primary">
@@ -105,7 +104,7 @@ export default function RenderDialogDocument() {
                         <div className="space-y-2 rounded-lg border bg-muted/30 p-2.5">
                             <div className="flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-1.5">
-                                    <Stethoscope className="size-3.5 shrink-0 text-primary" />
+                                    
                                     <span className="font-semibold text-foreground">Diagnosa Masuk &amp; Diagnosa Akhir</span>
                                 </div>
                                 <Badge variant="outline" className="rounded-md px-1.5 py-0 font-mono text-2xs font-medium text-primary">
@@ -133,7 +132,7 @@ export default function RenderDialogDocument() {
                         <div className="space-y-2 rounded-lg border bg-muted/30 p-2.5">
                             <div className="flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-1.5">
-                                    <ClipboardList className="size-3.5 shrink-0 text-primary" />
+                                    
                                     <span className="font-semibold text-foreground">Hasil Penunjang, Tindakan &amp; Terapi Pulang</span>
                                 </div>
                                 <Badge variant="outline" className="rounded-md px-1.5 py-0 font-mono text-2xs font-medium text-primary">
@@ -176,7 +175,7 @@ export default function RenderDialogDocument() {
                         <div className="space-y-1 rounded-lg border border-warning/25 bg-warning/10 p-2.5">
                             <div className="flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-1.5">
-                                    <AlertTriangle className="size-3.5 shrink-0 text-warning" />
+                                    
                                     <span className="font-semibold text-warning">Instruksi Pulang &amp; Catatan Penting</span>
                                 </div>
                                 <Badge

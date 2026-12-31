@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 import { useTable } from '@tanstack/react-table'
-import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
@@ -47,7 +46,7 @@ export function HistorySkdpRsTable() {
 
             <div className="flex w-full shrink-0 flex-wrap items-center justify-between gap-2">
                 <div className="relative w-full max-w-sm">
-                    <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                    
                     <Input
                         value={globalFilter ?? ''}
                         onChange={(e) => setGlobalFilter(e.target.value)}
@@ -63,7 +62,7 @@ export function HistorySkdpRsTable() {
                             aria-label="Hapus pencarian"
                             className="absolute top-1/2 right-1 -translate-y-1/2"
                         >
-                            <X className="h-3.5 w-3.5 text-muted-foreground" />
+                            ×
                         </Button>
                     )}
                 </div>
@@ -76,7 +75,7 @@ export function HistorySkdpRsTable() {
                             value="sebelumnya"
                         >
                             <div className="flex items-center">
-                                <ChevronLeft className="size-4" />
+                                
                                 Sebelumnya
                             </div>
                         </TabsTrigger>
@@ -87,7 +86,7 @@ export function HistorySkdpRsTable() {
                         >
                             <div className="flex items-center">
                                 Selanjutnya
-                                <ChevronRight className="size-4" />
+                                
                             </div>
                         </TabsTrigger>
                     </TabsList>

@@ -1,4 +1,3 @@
-import { Activity, Baby, HeartPulse, Stethoscope, UserCheck } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent } from "~/components/ui/card";
 import { Label } from "~/components/ui/label";
@@ -20,11 +19,11 @@ type AsesmenLanjutanSectionProps = {
 };
 
 const SUB_ASESMEN_OPTIONS = [
-    ["Kebidanan", Stethoscope],
-    ["Neonatus", Baby],
-    ["Geriatri", UserCheck],
-    ["UGD", Activity],
-    ["Primary Survey", HeartPulse],
+    "Kebidanan",
+    "Neonatus",
+    "Geriatri",
+    "UGD",
+    "Primary Survey",
 ] as const;
 
 export function AsesmenLanjutanSection({
@@ -49,7 +48,7 @@ export function AsesmenLanjutanSection({
                         )}
                     </div>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
-                        {SUB_ASESMEN_OPTIONS.map(([label, Icon]) => {
+                        {SUB_ASESMEN_OPTIONS.map((label) => {
                             const active =
                                 asesmenLanjutan.subAsesmenAktif === label;
 
@@ -76,14 +75,6 @@ export function AsesmenLanjutanSection({
                                             : "text-foreground",
                                     )}
                                 >
-                                    <Icon
-                                        className={cn(
-                                            "size-3.5 shrink-0",
-                                            active
-                                                ? "text-primary"
-                                                : "text-muted-foreground",
-                                        )}
-                                    />
                                     {label}
                                 </Button>
                             );

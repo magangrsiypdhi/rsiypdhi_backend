@@ -1,5 +1,4 @@
 import { router, usePage } from "@inertiajs/react";
-import { Pill, Plus, Trash2, X } from "lucide-react";
 import {
     type Dispatch,
     type ReactNode,
@@ -746,13 +745,7 @@ export default function AssesmentKeperawatan({
                         onClick={() => setIsRekonsiliasiOpen((prev) => !prev)}
                         className="h-7 gap-1.5 px-2.5 text-xs font-medium"
                     >
-                        <Pill
-                            className={
-                                isRekonsiliasiOpen
-                                    ? "size-3.5 text-primary-foreground"
-                                    : "size-3.5 text-primary"
-                            }
-                        />
+                        
                         Rekonsiliasi Obat ({rekonsiliasiObat.length})
                     </Button>
                 </CardContent>
@@ -770,7 +763,7 @@ export default function AssesmentKeperawatan({
                                 onClick={() => setIsRekonsiliasiOpen(false)}
                                 aria-label="Tutup rekonsiliasi obat"
                             >
-                                <X className="size-3.5" />
+                                ×
                             </Button>
                         </div>
 
@@ -842,7 +835,7 @@ export default function AssesmentKeperawatan({
                                 onClick={addRekonsiliasi}
                                 className="h-8 gap-1.5 text-xs"
                             >
-                                <Plus className="size-3.5" />
+                                
                                 {isAddingRekonsiliasi
                                     ? "Menambah..."
                                     : "Tambah Obat"}
@@ -881,7 +874,7 @@ export default function AssesmentKeperawatan({
                                                 <Button
                                                     type="button"
                                                     variant="ghost"
-                                                    size="icon-xs"
+                                                    size="xs"
                                                     disabled={
                                                         isDeletingRekonsiliasi
                                                     }
@@ -892,7 +885,7 @@ export default function AssesmentKeperawatan({
                                                     }
                                                     aria-label={`Hapus ${item.nama_obat}`}
                                                 >
-                                                    <Trash2 className="size-3.5 text-destructive" />
+                                                    Hapus
                                                 </Button>
                                             </TableCell>
                                         </TableRow>

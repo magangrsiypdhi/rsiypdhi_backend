@@ -1,4 +1,3 @@
-import { FileCheck2 } from 'lucide-react'
 import { Badge } from '~/components/ui/badge'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
 import { ScrollArea } from '~/components/ui/scroll-area'
@@ -11,7 +10,7 @@ export default function FileScan() {
             <div className="p-px">
                 <Card size="sm">
                     <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-1">
-                        <CardTitle className="flex items-center gap-2 text-sm">
+                        <CardTitle>
                             <span>Berkas Scan Rekam Medis</span>
                         </CardTitle>
                         <CardAction className="flex items-center gap-1.5">

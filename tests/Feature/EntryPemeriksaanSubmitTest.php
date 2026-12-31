@@ -325,43 +325,28 @@ class EntryPemeriksaanSubmitTest extends TestCase
     {
         $service = app(EntryPemeriksaanService::class);
 
-        $this->assertSame([], $service->getResep('TRX-2')['items']);
+        $saved = $service->saveResepItem('TRX-2', 'PAT-2', 'DR-1', 'USR-1', 'PO01', 'Poli Dalam', 'RJ', [
+            'kode_obat' => 'OBT-1',
+            'nama_obat' => 'Paracetamol 500mg',
+            'jumlah' => '10',
+            'aturan_pakai' => '3x1',
+            'catatan' => 'Sesudah makan',
+        ]);
 
-        $operations = [
-            fn () => $service->saveResepItem(
-                'TRX-2',
-                'PAT-2',
-                'DR-1',
-                'USR-1',
-                'PO01',
-                'Poli Dalam',
-                'RJ',
-                ['kode_obat' => 'OBT-1', 'nama_obat' => 'Paracetamol 500mg'],
-            ),
-            fn () => $service->deleteResepItem('TRX-2', 1),
-            fn () => $service->deleteAllResep('TRX-2'),
-            fn () => $service->copyResep(
-                'TRX-1',
-                'TRX-2',
-                'PAT-2',
-                'DR-1',
-                'USR-1',
-                'PO01',
-                'Poli Dalam',
-            ),
-        ];
+        $this->assertSame('inserted', $saved['action']);
+        $this->assertDatabaseHas('rs.RS_ANTRI_RESEP_DETAIL', ['ID' => $saved['id'], 'RESEP_ID' => 'TRX-2', 'AKTIF' => '1']);
+        $list = $service->getResep('TRX-2');
+        $this->assertCount(0, $list['items']);
 
-        foreach ($operations as $operation) {
-            try {
-                $operation();
-                $this->fail('Operasi detail resep seharusnya dinonaktifkan.');
-            } catch (InvalidArgumentException $exception) {
-                $this->assertStringContainsString(
-                    'RS_ANTRI_RESEP_DETAIL belum tersedia',
-                    $exception->getMessage(),
-                );
-            }
-        }
+        $service->deleteResepItem('TRX-2', $saved['id'], 'PAT-2', 'DR-1', 'USR-1', 'Poli Dalam', 'RJ');
+        $this->assertDatabaseHas('rs.RS_ANTRI_RESEP_DETAIL', ['ID' => $saved['id'], 'AKTIF' => '0']);
+
+        DB::table('rs.RS_ANTRI_RESEP')->where('RESEP_ID', 'TRX-2')->update(['PROSES' => 1]);
+        $this->expectException(InvalidArgumentException::class);
+        $service->saveResepItem('TRX-2', 'PAT-2', 'DR-1', 'USR-1', 'PO01', 'Poli Dalam', 'RJ', [
+            'kode_obat' => 'OBT-2',
+            'nama_obat' => 'Amoxicillin',
+        ]);
     }
 
     public function test_save_and_delete_tindakan_billing(): void

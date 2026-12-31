@@ -1,4 +1,3 @@
-import { FileText, Printer, Save, Trash2, User, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
@@ -59,23 +58,15 @@ const DEFAULT_DATA: SuratKeteranganSakitData = {
 const ACTION_BUTTONS = [
     {
         label: 'Simpan',
-        icon: Save,
-        iconClass: 'text-primary',
     },
     {
         label: 'Cetak Surat',
-        icon: Printer,
-        iconClass: 'text-primary',
     },
     {
         label: 'Hapus',
-        icon: Trash2,
-        iconClass: 'text-muted-foreground',
     },
     {
         label: 'Selesai',
-        icon: X,
-        iconClass: 'text-destructive',
         className: 'border-destructive/25 font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive',
     },
 ] as const
@@ -97,7 +88,7 @@ export default function KeteranganSakit() {
                 <Card size="sm" className="lg:col-span-6">
                     <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
                         <CardTitle className="flex items-center gap-2">
-                            <FileText className="size-4 shrink-0 text-primary" />
+                            
                             <span>Formulir Surat Keterangan Sakit</span>
                         </CardTitle>
                         <CardAction>
@@ -243,7 +234,7 @@ export default function KeteranganSakit() {
                     <Card size="sm" className="flex-1">
                         <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
                             <div className="flex items-start gap-2">
-                                <FileText className="mt-0.5 size-4 shrink-0 text-primary" />
+                                
                                 <div className="space-y-0.5">
                                     <CardTitle>
                                         Pratinjau Surat Keterangan Sakit
@@ -266,7 +257,7 @@ export default function KeteranganSakit() {
                             {/* Section Identitas Pasien (tanpa card tambahan) */}
                             <div className="space-y-1.5">
                                 <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                                    <User className="size-3.5 shrink-0 text-primary" />
+                                    
                                     <span>Identitas Pasien</span>
                                 </div>
                                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -316,14 +307,13 @@ export default function KeteranganSakit() {
                     </Card>
 
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                        {ACTION_BUTTONS.map(({ label, icon: Icon, iconClass }) => (
+                        {ACTION_BUTTONS.map(({ label }) => (
                             <Button
                                 key={label}
                                 type="button"
                                 variant="outline"
                                 className={cn('h-14 flex-col gap-1 bg-background text-xs font-medium')}
                             >
-                                <Icon className={cn('size-4', iconClass)} />
                                 <span>{label}</span>
                             </Button>
                         ))}

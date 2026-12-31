@@ -1,4 +1,3 @@
-import { ArrowLeft, ClipboardList, FileText, Printer, RefreshCw, Save, Stethoscope, Trash2, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
@@ -44,19 +43,13 @@ const DEFAULT_SPM_FORM: SpmFormState = {
 const TOP_ACTION_BUTTONS = [
     {
         label: 'Cetak Surat',
-        icon: Printer,
-        iconClass: 'text-primary',
     },
     {
         label: 'Hapus Surat',
-        icon: Trash2,
-        iconClass: 'text-destructive',
         className: 'border-destructive/25 font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive',
     },
     {
         label: 'Refresh',
-        icon: RefreshCw,
-        iconClass: 'text-muted-foreground',
         className: 'col-span-2',
     },
 ] as const
@@ -93,7 +86,7 @@ function FormBuatSuratPerintahMondok({ onBack }: { onBack: () => void }) {
                                 onClick={onBack}
                                 className="h-8 gap-1.5 px-3"
                             >
-                                <ArrowLeft className="size-3.5" />
+                                
                                 <span>Kembali ke Daftar</span>
                             </Button>
                         </CardAction>
@@ -105,7 +98,7 @@ function FormBuatSuratPerintahMondok({ onBack }: { onBack: () => void }) {
                     {/* Kolom Kiri: Form Rujukan, Ruang & Diagnosa */}
                     <Card size="sm" className="lg:col-span-6">
                         <CardHeader className="flex flex-row items-center gap-1.5 space-y-0">
-                            <Stethoscope className="size-4 shrink-0 text-primary" />
+                            
                             <CardTitle>Rujukan &amp; Ruang Rawat</CardTitle>
                         </CardHeader>
 
@@ -158,7 +151,7 @@ function FormBuatSuratPerintahMondok({ onBack }: { onBack: () => void }) {
                             <Separator />
 
                             <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                                <ClipboardList className="size-3.5 shrink-0 text-primary" />
+                                
                                 <span>Kondisi &amp; Diagnosa</span>
                             </div>
 
@@ -219,7 +212,7 @@ function FormBuatSuratPerintahMondok({ onBack }: { onBack: () => void }) {
                         <Card size="sm" className="flex-1">
                             <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
                                 <div className="flex items-start gap-2">
-                                    <FileText className="mt-0.5 size-4 shrink-0 text-primary" />
+                                    
                                     <div className="space-y-0.5">
                                         <CardTitle>
                                             Ringkasan Surat Perintah Mondok
@@ -273,7 +266,7 @@ function FormBuatSuratPerintahMondok({ onBack }: { onBack: () => void }) {
                                     onClick={onBack}
                                     className="h-8 gap-1 px-3 text-xs font-medium"
                                 >
-                                    <X className="size-3.5 text-muted-foreground" />
+                                    
                                     <span>Selesai</span>
                                 </Button>
                                 <Button
@@ -281,21 +274,20 @@ function FormBuatSuratPerintahMondok({ onBack }: { onBack: () => void }) {
                                     size="xs"
                                     className="h-8 gap-1.5 px-4 text-xs font-medium text-primary-foreground"
                                 >
-                                    <Save className="size-3.5" />
+                                    
                                     <span>Simpan</span>
                                 </Button>
                             </CardFooter>
                         </Card>
 
                         <div className="grid grid-cols-2 gap-2">
-                            {TOP_ACTION_BUTTONS.map(({ label, icon: Icon, iconClass }) => (
+                            {TOP_ACTION_BUTTONS.map(({ label }) => (
                                 <Button
                                     key={label}
                                     type="button"
                                     variant="outline"
                                     className={cn('h-14 flex-col gap-1  text-xs font-medium')}
                                 >
-                                    <Icon className={cn('size-4', iconClass)} />
                                     <span>{label}</span>
                                 </Button>
                             ))}
