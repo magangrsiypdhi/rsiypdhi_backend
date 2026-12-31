@@ -13,8 +13,6 @@ class EntryPemeriksaanService
 {
     private const RIWAYAT_ANAMNESA_YEARS = 5;
 
-    private const RESEP_DETAIL_UNAVAILABLE = 'Pengelolaan item resep sementara dinonaktifkan karena tabel RS_ANTRI_RESEP_DETAIL belum tersedia.';
-
     private const DEFAULT_ANAMNESA_FIELDS = [
         'keluhan_utama' => ['Keluhan Utama', '-'],
         'rps' => ['Riwayat Penyakit Sekarang', ''],
@@ -1160,8 +1158,6 @@ class EntryPemeriksaanService
                 'tipe_racik' => trim((string) ($row->TIPE_RACIK ?? $row->tipe_racik ?? '')),
             ];
         })->all();
-        */
-        $items = [];
 
         $resepText = (string) ($antri->RESEP ?? $antri->resep ?? '');
         if ($resepText === '' && $items !== []) {
@@ -1239,7 +1235,6 @@ class EntryPemeriksaanService
             throw new InvalidArgumentException('Gagal menambah atau mengubah obat, resep sudah diproses farmasi.');
         }
 
-        /*
         $deskripsi = "R/{$namaObat}, Jumlah: {$jumlah}\r\n"
             ."               {$aturanPakai}, {$catatan}\r\n"
             .'___________________________________';
@@ -1308,9 +1303,6 @@ class EntryPemeriksaanService
                 'resep_text' => $resepText,
             ];
         });
-        */
-
-        throw new InvalidArgumentException(self::RESEP_DETAIL_UNAVAILABLE);
     }
 
     public function deleteResepItem(
@@ -1331,7 +1323,6 @@ class EntryPemeriksaanService
             throw new InvalidArgumentException('Gagal menghapus obat, resep sudah diproses farmasi.');
         }
 
-        /*
         return DB::transaction(function () use ($trxId, $id, $pasienId, $drId, $userId, $namaPoli, $perawatan): array {
             $row = DB::table('rs.RS_ANTRI_RESEP_DETAIL')
                 ->select(['ID', 'KDOBAT', 'JENIS_OBAT'])
@@ -1362,9 +1353,6 @@ class EntryPemeriksaanService
                 'resep_text' => $resepText,
             ];
         });
-        */
-
-        throw new InvalidArgumentException(self::RESEP_DETAIL_UNAVAILABLE);
     }
 
     public function deleteAllResep(
@@ -1384,7 +1372,6 @@ class EntryPemeriksaanService
             throw new InvalidArgumentException('Gagal menghapus obat, resep sudah diproses farmasi.');
         }
 
-        /*
         return DB::transaction(function () use ($trxId, $pasienId, $drId, $userId, $namaPoli, $perawatan): array {
             $racikIds = DB::table('rs.RS_ANTRI_RESEP_DETAIL')
                 ->select(['KDOBAT'])
@@ -1412,9 +1399,6 @@ class EntryPemeriksaanService
                 'affected_rows' => $affected,
             ];
         });
-        */
-
-        throw new InvalidArgumentException(self::RESEP_DETAIL_UNAVAILABLE);
     }
 
     public function copyResep(
@@ -1438,7 +1422,6 @@ class EntryPemeriksaanService
             throw new InvalidArgumentException('Gagal salin resep, resep pemeriksaan ini sudah diproses farmasi.');
         }
 
-        /*
         return DB::transaction(function () use (
             $sourceTrxId, $targetTrxId, $pasienId, $drId, $userId, $poliId, $namaPoli, $perawatan
         ): array {
@@ -1546,9 +1529,6 @@ class EntryPemeriksaanService
                 'resep_text' => $resepText,
             ];
         });
-        */
-
-        throw new InvalidArgumentException(self::RESEP_DETAIL_UNAVAILABLE);
     }
 
     private function ensureAntriResepHeader(
@@ -1599,8 +1579,6 @@ class EntryPemeriksaanService
         $resepText = $descriptions !== []
             ? implode("\r\n", $descriptions)
             : trim((string) ($fallbackResepText ?? ''));
-        */
-        $resepText = trim((string) ($fallbackResepText ?? ''));
         $ket = (strtoupper($perawatan) === 'RI' ? 'RANAP - ' : 'RAJAL - ').$namaPoli;
 
         $exists = DB::table('rs.RS_ANTRI_RESEP')
