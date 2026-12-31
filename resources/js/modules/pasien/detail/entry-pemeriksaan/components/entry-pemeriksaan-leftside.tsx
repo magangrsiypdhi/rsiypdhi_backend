@@ -287,6 +287,7 @@ type Props = {
         value: PemeriksaanUIState[K],
     ) => void;
     onSimpan?: () => void;
+    isSubmitting?: boolean;
     onCetakResume?: () => void;
 };
 
@@ -296,6 +297,7 @@ export default function EntryPemeriksaanLeftside({
     state,
     onUpdate,
     onSimpan,
+    isSubmitting = false,
     onCetakResume,
 }: Props) {
     const activeId = resolveActiveTab(searchParams.get("tab"));
@@ -431,10 +433,11 @@ export default function EntryPemeriksaanLeftside({
                             type="button"
                             size="sm"
                             onClick={onSimpan}
+                            disabled={isSubmitting}
                             className="h-8 flex-1 gap-1.5 text-xs"
                         >
                             <Save className="size-3.5" />
-                            Simpan & Selesai
+                            {isSubmitting ? "Menyimpan..." : "Simpan & Selesai"}
                         </Button>
                         <Button
                             type="button"

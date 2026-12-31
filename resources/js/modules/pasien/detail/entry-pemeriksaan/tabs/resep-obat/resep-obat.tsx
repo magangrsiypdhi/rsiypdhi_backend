@@ -1,3 +1,4 @@
+import { router } from "@inertiajs/react";
 import {
     Copy,
     FileSpreadsheet,
@@ -7,6 +8,7 @@ import {
     Plus,
     Trash2,
 } from "lucide-react";
+import { useState } from "react";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
@@ -42,7 +44,8 @@ import {
     TableRow,
 } from "~/components/ui/table";
 import { Textarea } from "~/components/ui/textarea";
-import { HARDCODED_PEMERIKSAAN_STATE } from "../persistance/mock-data";
+import { toast } from "~/components/ui/toast";
+import { useEntryPemeriksaan } from "../../context/entry-pemeriksaan-context";
 
 const ATURAN_PAKAI_OPTIONS = [
     "1x1",
@@ -54,7 +57,14 @@ const ATURAN_PAKAI_OPTIONS = [
 ] as const;
 
 export default function ResepObat() {
-    const state = HARDCODED_PEMERIKSAAN_STATE;
+    const { state, pasienId, trxId, updateField } = useEntryPemeriksaan();
+
+    const [kodeObat, setKodeObat] = useState("");
+    const [namaObat, setNamaObat] = useState("");
+    const [jumlah, setJumlah] = useState("10");
+    const [aturanPakai, setAturanPakai] = useState("3x1");
+    const [catatan, setCatatan] = useState("Sesudah makan");
+    const [isSaving, setIsSaving] = useState(false);
 
     const previewResepText = state.resepList
         .map((item) =>
@@ -63,6 +73,89 @@ export default function ResepObat() {
                 : `R/ ${item.namaObat}, Jumlah: ${item.jumlah}\n   ${item.aturanPakai} ${item.catatan ? `(${item.catatan})` : ""}`,
         )
         .join("\n-----------------------------------\n");
+
+    const handleTambahObat = () => {
+        if (!namaObat.trim()) {
+            toast.add({
+                type: "error",
+                description: "Nama obat wajib diisi.",
+            });
+            return;
+        }
+
+        const resolvedKode =
+            kodeObat.trim() ||
+            `OBT-${namaObat.trim().slice(0, 6).toUpperCase()}`;
+
+        router.post(
+            `/dashboard/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/resep`,
+            {
+                trx_id: trxId,
+                kode_obat: resolvedKode,
+                nama_obat: namaObat.trim(),
+                jumlah: jumlah.trim(),
+                aturan_pakai: aturanPakai,
+                catatan: catatan.trim(),
+                poli_id: state.poliId,
+                nama_poli: state.namaPoli,
+                perawatan: state.jenisLayanan === "RAWAT INAP" ? "RI" : "RJ",
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                only: ["resep", "flash"],
+                onStart: () => setIsSaving(true),
+                onFinish: () => setIsSaving(false),
+                onSuccess: () => {
+                    setKodeObat("");
+                    setNamaObat("");
+                    setJumlah("10");
+                    setCatatan("Sesudah makan");
+                    toast.add({
+                        type: "success",
+                        description: "Berhasil menambahkan obat ke resep.",
+                    });
+                },
+                onError: (errors) => {
+                    const first = Object.values(errors)[0];
+                    toast.add({
+                        type: "error",
+                        description:
+                            typeof first === "string"
+                                ? first
+                                : "Gagal menambahkan obat.",
+                    });
+                },
+            },
+        );
+    };
+
+    const handleHapusObat = (id: string) => {
+        router.post(
+            `/dashboard/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/resep/delete`,
+            {
+                trx_id: trxId,
+                id: Number(id),
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                only: ["resep", "flash"],
+                onSuccess: () => {
+                    toast.add({
+                        type: "success",
+                        description: "Item resep berhasil dihapus.",
+                    });
+                },
+                onError: () => {
+                    toast.add({
+                        type: "error",
+                        description: "Gagal menghapus item resep.",
+                    });
+                },
+            },
+        );
+    };
 
     return (
         <div className="space-y-3 p-px text-xs">
@@ -77,7 +170,10 @@ export default function ResepObat() {
                         <div className="flex items-center gap-1.5">
                             <Checkbox
                                 id="resep-iter"
-                                defaultChecked={state.isIter}
+                                checked={state.isIter}
+                                onCheckedChange={(checked) =>
+                                    updateField("isIter", Boolean(checked))
+                                }
                                 className="size-3.5"
                             />
                             <Label
@@ -89,6 +185,12 @@ export default function ResepObat() {
                             <DatePicker
                                 id="resep-tgl-iter"
                                 value={state.tglIter || "2026-12-10"}
+                                onChange={(val) =>
+                                    updateField(
+                                        "tglIter",
+                                        typeof val === "string" ? val : "",
+                                    )
+                                }
                                 className="w-32"
                             />
                         </div>
@@ -223,6 +325,8 @@ export default function ResepObat() {
                             </Label>
                             <Input
                                 id="resep-nama-obat"
+                                value={namaObat}
+                                onChange={(e) => setNamaObat(e.target.value)}
                                 placeholder="Ketik nama obat..."
                                 className="h-8 text-xs"
                             />
@@ -238,7 +342,8 @@ export default function ResepObat() {
                             <Input
                                 id="resep-jumlah"
                                 placeholder="10"
-                                defaultValue="10"
+                                value={jumlah}
+                                onChange={(e) => setJumlah(e.target.value)}
                                 className="h-8 font-mono text-xs"
                             />
                         </div>
@@ -250,7 +355,12 @@ export default function ResepObat() {
                             >
                                 Aturan Pakai
                             </Label>
-                            <Select defaultValue="3x1">
+                            <Select
+                                value={aturanPakai}
+                                onValueChange={(val) =>
+                                    setAturanPakai(val ?? "3x1")
+                                }
+                            >
                                 <SelectTrigger
                                     id="resep-aturan"
                                     className="h-8 w-full text-xs"
@@ -281,7 +391,8 @@ export default function ResepObat() {
                             <Input
                                 id="resep-catatan"
                                 placeholder="Sesudah makan"
-                                defaultValue="Sesudah makan"
+                                value={catatan}
+                                onChange={(e) => setCatatan(e.target.value)}
                                 className="h-8 text-xs"
                             />
                         </div>
@@ -290,10 +401,12 @@ export default function ResepObat() {
                             <Button
                                 type="button"
                                 size="xs"
+                                disabled={isSaving}
+                                onClick={handleTambahObat}
                                 className="h-8 w-full gap-1 bg-primary text-xs font-medium text-primary-foreground hover:bg-primary/90"
                             >
                                 <Plus className="size-3.5" />
-                                <span>Obat</span>
+                                <span>{isSaving ? "Menyimpan..." : "Obat"}</span>
                             </Button>
                         </div>
                     </div>
@@ -366,6 +479,9 @@ export default function ResepObat() {
                                                     type="button"
                                                     variant="ghost"
                                                     size="icon-xs"
+                                                    onClick={() =>
+                                                        handleHapusObat(item.id)
+                                                    }
                                                     aria-label={`Hapus obat ${item.namaObat}`}
                                                     className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                                                 >
@@ -414,7 +530,7 @@ export default function ResepObat() {
                 <CardContent>
                     <Textarea
                         readOnly
-                        defaultValue={previewResepText || "R/ ..."}
+                        value={previewResepText || "R/ ..."}
                         rows={5}
                         className="min-h-32 resize-y font-mono text-2xs leading-relaxed"
                     />

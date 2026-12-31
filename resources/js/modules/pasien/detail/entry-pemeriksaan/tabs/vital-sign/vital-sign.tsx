@@ -1,6 +1,7 @@
 import { useForm, usePage } from "@inertiajs/react";
 import { Activity, Ruler, Save } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { useEntryPemeriksaan } from "../../context/entry-pemeriksaan-context";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
@@ -74,9 +75,27 @@ type VitalSignFormProps = {
 
 function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
     const endpointUrl = `/dashboard/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/vital_sign?trx_id=${encodeURIComponent(trxId)}`;
+    const { patchState } = useEntryPemeriksaan();
 
     const { data, setData, post, processing, isDirty, transform, setDefaults } =
         useForm<VitalSignFormValues>(defaultValues);
+
+    useEffect(() => {
+        const mapped = mapVitalSignPayload(data);
+        patchState({
+            tensi: mapped.tensi,
+            suhu: mapped.suhu,
+            nadi: mapped.nadi,
+            resp: mapped.resp,
+            keadaanUmum: mapped.ku,
+            bb: mapped.bb,
+            tb: mapped.tb,
+            nyeri: mapped.nyeri,
+            lk: mapped.lk,
+            kesadaran: mapped.kesadaran,
+            spo2: mapped.saturasi,
+        });
+    }, [data, patchState]);
 
     // Transform payload sebelum dikirim oleh Inertia `post()`
     transform((currentData) => mapVitalSignPayload(currentData));

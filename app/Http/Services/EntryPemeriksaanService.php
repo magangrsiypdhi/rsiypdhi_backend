@@ -1108,4 +1108,1293 @@ class EntryPemeriksaanService
             ];
         });
     }
+
+    // RESEP OBAT
+    public function isResepProcessed(string $trxId): bool
+    {
+        $row = DB::table('rs.RS_ANTRI_RESEP')
+            ->select(['PROSES'])
+            ->where('RESEP_ID', $trxId)
+            ->first();
+
+        if ($row === null) {
+            return false;
+        }
+
+        return (int) ($row->PROSES ?? $row->proses ?? 0) === 1;
+    }
+
+    public function getResep(string $trxId): array
+    {
+        $trxId = trim($trxId);
+        if ($trxId === '') {
+            throw new InvalidArgumentException('TRX_ID tidak boleh kosong.');
+        }
+
+        $antri = DB::table('rs.RS_ANTRI_RESEP')
+            ->select(['IDANTRI', 'RESEP', 'PROSES', 'ITER'])
+            ->where('RESEP_ID', $trxId)
+            ->first();
+
+        $rows = DB::table('rs.RS_ANTRI_RESEP_DETAIL as A')
+            ->leftJoin('rs.RS_MASTER_ITEM as B', 'B.ITEM_CODE', '=', 'A.KDOBAT')
+            ->select([
+                'A.ID',
+                'A.RESEP_ID',
+                'A.KDOBAT',
+                'A.NAMA',
+                'B.ITEM_NAME',
+                'A.JUMLAH',
+                'A.ATURAN_PAKAI',
+                'A.CATATAN',
+                'A.DESKRIPSI',
+                'A.JENIS_OBAT',
+                'A.NO_RACIK',
+                'A.TIPE_RACIK',
+            ])
+            ->where('A.RESEP_ID', $trxId)
+            ->where(function ($q): void {
+                $q->whereNull('A.AKTIF')->orWhere('A.AKTIF', '1');
+            })
+            ->orderByDesc('A.ID')
+            ->get();
+
+        $items = $rows->map(function (object $row): array {
+            $jenisObat = trim((string) ($row->JENIS_OBAT ?? $row->jenis_obat ?? '0'));
+            $isRacikan = $jenisObat === '1';
+            $namaObat = $isRacikan
+                ? trim((string) ($row->NAMA ?? $row->nama ?? ''))
+                : trim((string) ($row->ITEM_NAME ?? $row->item_name ?? $row->NAMA ?? $row->nama ?? ''));
+
+            return [
+                'id' => (int) ($row->ID ?? $row->id ?? 0),
+                'kode_obat' => trim((string) ($row->KDOBAT ?? $row->kdobat ?? '')),
+                'nama_obat' => $namaObat,
+                'jumlah' => trim((string) ($row->JUMLAH ?? $row->jumlah ?? '')),
+                'aturan_pakai' => trim((string) ($row->ATURAN_PAKAI ?? $row->aturan_pakai ?? '')),
+                'catatan' => trim((string) ($row->CATATAN ?? $row->catatan ?? '')),
+                'deskripsi' => (string) ($row->DESKRIPSI ?? $row->deskripsi ?? ''),
+                'is_racikan' => $isRacikan,
+                'tipe_racik' => trim((string) ($row->TIPE_RACIK ?? $row->tipe_racik ?? '')),
+            ];
+        })->all();
+
+        $resepText = (string) ($antri->RESEP ?? $antri->resep ?? '');
+        if ($resepText === '' && $items !== []) {
+            $resepText = implode("\r\n", array_filter(array_column($items, 'deskripsi')));
+        }
+
+        return [
+            'trx_id' => $trxId,
+            'is_processed' => (int) ($antri->PROSES ?? $antri->proses ?? 0) === 1,
+            'is_iter' => (string) ($antri->ITER ?? $antri->iter ?? '0') === '1',
+            'resep_text' => $resepText,
+            'items' => $items,
+        ];
+    }
+
+    public function searchObatMaster(string $query): array
+    {
+        $q = trim($query);
+        if ($q === '') {
+            return [];
+        }
+
+        return DB::table('rs.RS_MASTER_ITEM as A')
+            ->leftJoin('rs.RS_ETIKET as B', 'B.ITEM_CODE', '=', 'A.ITEM_CODE')
+            ->select([
+                'A.ITEM_CODE',
+                'A.ITEM_NAME',
+                'A.QTY_STOCK',
+                'A.ITEM_PRICE',
+                'B.KALI',
+                'B.BERAPA',
+            ])
+            ->where('A.ITEM_NAME', 'like', "%{$q}%")
+            ->orderBy('A.ITEM_NAME')
+            ->limit(50)
+            ->get()
+            ->map(function (object $row): array {
+                $kali = trim((string) ($row->KALI ?? $row->kali ?? ''));
+                $berapa = trim((string) ($row->BERAPA ?? $row->berapa ?? ''));
+                $defaultAturan = ($kali !== '' && $berapa !== '') ? "{$kali}x{$berapa}" : '';
+
+                return [
+                    'kode_obat' => trim((string) ($row->ITEM_CODE ?? $row->item_code ?? '')),
+                    'nama_obat' => trim((string) ($row->ITEM_NAME ?? $row->item_name ?? '')),
+                    'stok' => (float) ($row->QTY_STOCK ?? $row->qty_stock ?? 0),
+                    'harga' => (float) ($row->ITEM_PRICE ?? $row->item_price ?? 0),
+                    'default_aturan' => $defaultAturan,
+                ];
+            })
+            ->all();
+    }
+
+    public function saveResepItem(
+        string $trxId,
+        string $pasienId,
+        string $drId,
+        string $userId,
+        string $poliId,
+        string $namaPoli,
+        string $perawatan,
+        array $payload
+    ): array {
+        $trxId = trim($trxId);
+        $kodeObat = trim((string) ($payload['kode_obat'] ?? ''));
+        $namaObat = trim((string) ($payload['nama_obat'] ?? ''));
+        $jumlah = trim((string) ($payload['jumlah'] ?? ''));
+        $aturanPakai = trim((string) ($payload['aturan_pakai'] ?? ''));
+        $catatan = trim((string) ($payload['catatan'] ?? ''));
+
+        if ($trxId === '' || $kodeObat === '' || $namaObat === '') {
+            throw new InvalidArgumentException('TRX_ID, kode obat, dan nama obat wajib diisi.');
+        }
+
+        if ($this->isResepProcessed($trxId)) {
+            throw new InvalidArgumentException('Gagal menambah atau mengubah obat, resep sudah diproses farmasi.');
+        }
+
+        $deskripsi = "R/{$namaObat}, Jumlah: {$jumlah}\r\n"
+            ."               {$aturanPakai}, {$catatan}\r\n"
+            .'___________________________________';
+
+        return DB::transaction(function () use (
+            $trxId, $pasienId, $drId, $userId, $poliId, $namaPoli, $perawatan,
+            $kodeObat, $namaObat, $jumlah, $aturanPakai, $catatan, $deskripsi, $payload
+        ): array {
+            $idAntri = $this->ensureAntriResepHeader($trxId, $pasienId, $drId, $userId, $namaPoli, $perawatan);
+
+            $editId = isset($payload['id']) && $payload['id'] !== null ? (int) $payload['id'] : null;
+
+            $existing = DB::table('rs.RS_ANTRI_RESEP_DETAIL')
+                ->where('RESEP_ID', $trxId)
+                ->when(
+                    $editId !== null && $editId > 0,
+                    fn ($q) => $q->where('ID', $editId),
+                    fn ($q) => $q->where('KDOBAT', $kodeObat)->where(function ($sub): void {
+                        $sub->whereNull('AKTIF')->orWhere('AKTIF', '1');
+                    })
+                )
+                ->first();
+
+            if ($existing !== null) {
+                $targetId = (int) ($existing->ID ?? $existing->id);
+                DB::table('rs.RS_ANTRI_RESEP_DETAIL')
+                    ->where('ID', $targetId)
+                    ->update([
+                        'JUMLAH' => $jumlah,
+                        'ATURAN_PAKAI' => $aturanPakai,
+                        'CATATAN' => $catatan,
+                        'MODIBY' => $userId,
+                        'MODIDATE' => now()->format('Y-m-d H:i:s'),
+                        'DESKRIPSI' => $deskripsi,
+                        'IDANTRI' => $idAntri,
+                    ]);
+                $action = 'updated';
+                $recordId = $targetId;
+            } else {
+                $recordId = (int) DB::table('rs.RS_ANTRI_RESEP_DETAIL')->insertGetId([
+                    'RESEP_ID' => $trxId,
+                    'KDOBAT' => $kodeObat,
+                    'NAMA' => $namaObat,
+                    'JUMLAH' => $jumlah,
+                    'ATURAN_PAKAI' => $aturanPakai,
+                    'CATATAN' => $catatan,
+                    'AKTIF' => '1',
+                    'MODIBY' => $userId,
+                    'MODIDATE' => now()->format('Y-m-d H:i:s'),
+                    'DESKRIPSI' => $deskripsi,
+                    'RAWAT' => strtoupper($perawatan) === 'RI' ? 'RI' : 'RJ',
+                    'DR_ID' => $drId,
+                    'POLI_ID' => $poliId,
+                    'JENIS_OBAT' => '0',
+                    'IDANTRI' => $idAntri,
+                ]);
+                $action = 'inserted';
+            }
+
+            $resepText = $this->syncAntriResepSummary($trxId, $pasienId, $drId, $userId, $namaPoli, $perawatan);
+
+            return [
+                'action' => $action,
+                'id' => $recordId,
+                'trx_id' => $trxId,
+                'resep_text' => $resepText,
+            ];
+        });
+    }
+
+    public function deleteResepItem(
+        string $trxId,
+        int $id,
+        string $pasienId = '',
+        string $drId = '',
+        string $userId = '',
+        string $namaPoli = '',
+        string $perawatan = 'RJ'
+    ): array {
+        $trxId = trim($trxId);
+        if ($trxId === '' || $id <= 0) {
+            throw new InvalidArgumentException('TRX_ID dan ID resep tidak valid.');
+        }
+
+        if ($this->isResepProcessed($trxId)) {
+            throw new InvalidArgumentException('Gagal menghapus obat, resep sudah diproses farmasi.');
+        }
+
+        return DB::transaction(function () use ($trxId, $id, $pasienId, $drId, $userId, $namaPoli, $perawatan): array {
+            $row = DB::table('rs.RS_ANTRI_RESEP_DETAIL')
+                ->select(['ID', 'KDOBAT', 'JENIS_OBAT'])
+                ->where('ID', $id)
+                ->where('RESEP_ID', $trxId)
+                ->first();
+
+            $affected = DB::table('rs.RS_ANTRI_RESEP_DETAIL')
+                ->where('ID', $id)
+                ->where('RESEP_ID', $trxId)
+                ->update(['AKTIF' => '0']);
+
+            if ($row !== null && trim((string) ($row->JENIS_OBAT ?? $row->jenis_obat ?? '0')) === '1') {
+                $racikId = trim((string) ($row->KDOBAT ?? $row->kdobat ?? ''));
+                if ($racikId !== '') {
+                    DB::table('rs.RS_ANTRI_RESEP_RACIK_DETAIL')
+                        ->where('RACIK_ID', $racikId)
+                        ->update(['AKTIF' => '0']);
+                }
+            }
+
+            $resepText = $this->syncAntriResepSummary($trxId, $pasienId, $drId, $userId, $namaPoli, $perawatan);
+
+            return [
+                'trx_id' => $trxId,
+                'id' => $id,
+                'deleted' => $affected > 0,
+                'resep_text' => $resepText,
+            ];
+        });
+    }
+
+    public function deleteAllResep(
+        string $trxId,
+        string $pasienId = '',
+        string $drId = '',
+        string $userId = '',
+        string $namaPoli = '',
+        string $perawatan = 'RJ'
+    ): array {
+        $trxId = trim($trxId);
+        if ($trxId === '') {
+            throw new InvalidArgumentException('TRX_ID tidak boleh kosong.');
+        }
+
+        if ($this->isResepProcessed($trxId)) {
+            throw new InvalidArgumentException('Gagal menghapus obat, resep sudah diproses farmasi.');
+        }
+
+        return DB::transaction(function () use ($trxId, $pasienId, $drId, $userId, $namaPoli, $perawatan): array {
+            $racikIds = DB::table('rs.RS_ANTRI_RESEP_DETAIL')
+                ->select(['KDOBAT'])
+                ->where('RESEP_ID', $trxId)
+                ->where('JENIS_OBAT', '1')
+                ->get()
+                ->map(fn (object $row): string => trim((string) ($row->KDOBAT ?? $row->kdobat ?? '')))
+                ->filter()
+                ->all();
+
+            if ($racikIds !== []) {
+                DB::table('rs.RS_ANTRI_RESEP_RACIK_DETAIL')
+                    ->whereIn('RACIK_ID', $racikIds)
+                    ->update(['AKTIF' => '0']);
+            }
+
+            $affected = DB::table('rs.RS_ANTRI_RESEP_DETAIL')
+                ->where('RESEP_ID', $trxId)
+                ->update(['AKTIF' => '0']);
+
+            $this->syncAntriResepSummary($trxId, $pasienId, $drId, $userId, $namaPoli, $perawatan);
+
+            return [
+                'trx_id' => $trxId,
+                'affected_rows' => $affected,
+            ];
+        });
+    }
+
+    public function copyResep(
+        string $sourceTrxId,
+        string $targetTrxId,
+        string $pasienId,
+        string $drId,
+        string $userId,
+        string $poliId,
+        string $namaPoli,
+        string $perawatan = 'RJ'
+    ): array {
+        $sourceTrxId = trim($sourceTrxId);
+        $targetTrxId = trim($targetTrxId);
+
+        if ($sourceTrxId === '' || $targetTrxId === '') {
+            throw new InvalidArgumentException('Source dan target TRX_ID wajib diisi.');
+        }
+
+        if ($this->isResepProcessed($targetTrxId)) {
+            throw new InvalidArgumentException('Gagal salin resep, resep pemeriksaan ini sudah diproses farmasi.');
+        }
+
+        return DB::transaction(function () use (
+            $sourceTrxId, $targetTrxId, $pasienId, $drId, $userId, $poliId, $namaPoli, $perawatan
+        ): array {
+            DB::table('rs.RS_ANTRI_RESEP_DETAIL')
+                ->where('RESEP_ID', $targetTrxId)
+                ->update(['AKTIF' => '0']);
+
+            $sourceRows = DB::table('rs.RS_ANTRI_RESEP_DETAIL')
+                ->where('RESEP_ID', $sourceTrxId)
+                ->where(function ($q): void {
+                    $q->whereNull('AKTIF')->orWhere('AKTIF', '1');
+                })
+                ->orderByDesc('ID')
+                ->get();
+
+            if ($sourceRows->isEmpty()) {
+                throw new InvalidArgumentException('Gagal copy resep, tidak ada item resep pada kunjungan sumber.');
+            }
+
+            $idAntri = $this->ensureAntriResepHeader($targetTrxId, $pasienId, $drId, $userId, $namaPoli, $perawatan);
+            $copiedCount = 0;
+
+            foreach ($sourceRows as $row) {
+                $deskripsi = (string) ($row->DESKRIPSI ?? $row->deskripsi ?? '');
+                if ($deskripsi === '') {
+                    continue;
+                }
+
+                $jenisObat = (string) ($row->JENIS_OBAT ?? $row->jenis_obat ?? '0');
+                $kodeItem = (string) ($row->KDOBAT ?? $row->kdobat ?? '');
+
+                if ($jenisObat === '1') {
+                    $noRacik = ((int) DB::table('rs.RS_ANTRI_RESEP_DETAIL')
+                        ->where('RESEP_ID', $targetTrxId)
+                        ->where('JENIS_OBAT', '1')
+                        ->max('NO_RACIK')) + 1;
+                    $sno = str_pad((string) $noRacik, 2, '0', STR_PAD_LEFT);
+                    $newRacikId = $targetTrxId.$sno;
+
+                    $racikDetails = DB::table('rs.RS_ANTRI_RESEP_RACIK_DETAIL')
+                        ->where('AKTIF', '1')
+                        ->where('RACIK_ID', $kodeItem)
+                        ->get();
+
+                    foreach ($racikDetails as $rd) {
+                        DB::table('rs.RS_ANTRI_RESEP_RACIK_DETAIL')->insert([
+                            'RACIK_ID' => $newRacikId,
+                            'KODE_OBAT' => $rd->KODE_OBAT ?? $rd->kode_obat ?? '',
+                            'NAMA' => $rd->NAMA ?? $rd->nama ?? '',
+                            'DOSIS' => $rd->DOSIS ?? $rd->dosis ?? '',
+                            'AKTIF' => '1',
+                            'MODIBY' => $userId,
+                            'MODIDATE' => now()->format('Y-m-d H:i:s'),
+                        ]);
+                    }
+
+                    DB::table('rs.RS_ANTRI_RESEP_DETAIL')->insert([
+                        'RESEP_ID' => $targetTrxId,
+                        'KDOBAT' => $newRacikId,
+                        'NAMA' => $row->NAMA ?? $row->nama ?? '',
+                        'JUMLAH' => $row->JUMLAH ?? $row->jumlah ?? '',
+                        'ATURAN_PAKAI' => $row->ATURAN_PAKAI ?? $row->aturan_pakai ?? '',
+                        'CATATAN' => $row->CATATAN ?? $row->catatan ?? '',
+                        'DESKRIPSI' => $deskripsi,
+                        'RAWAT' => strtoupper($perawatan) === 'RI' ? 'RI' : 'RJ',
+                        'DR_ID' => $drId,
+                        'POLI_ID' => $poliId,
+                        'JENIS_OBAT' => '1',
+                        'NO_RACIK' => $noRacik,
+                        'SNO' => $sno,
+                        'TIPE_RACIK' => $row->TIPE_RACIK ?? $row->tipe_racik ?? '',
+                        'AKTIF' => '1',
+                        'MODIBY' => $userId,
+                        'MODIDATE' => now()->format('Y-m-d H:i:s'),
+                        'IDANTRI' => $idAntri,
+                    ]);
+                } else {
+                    DB::table('rs.RS_ANTRI_RESEP_DETAIL')->insert([
+                        'RESEP_ID' => $targetTrxId,
+                        'KDOBAT' => $kodeItem,
+                        'NAMA' => $row->NAMA ?? $row->nama ?? '',
+                        'JUMLAH' => $row->JUMLAH ?? $row->jumlah ?? '',
+                        'ATURAN_PAKAI' => $row->ATURAN_PAKAI ?? $row->aturan_pakai ?? '',
+                        'CATATAN' => $row->CATATAN ?? $row->catatan ?? '',
+                        'DESKRIPSI' => $deskripsi,
+                        'RAWAT' => strtoupper($perawatan) === 'RI' ? 'RI' : 'RJ',
+                        'DR_ID' => $drId,
+                        'POLI_ID' => $poliId,
+                        'JENIS_OBAT' => '0',
+                        'AKTIF' => '1',
+                        'MODIBY' => $userId,
+                        'MODIDATE' => now()->format('Y-m-d H:i:s'),
+                        'IDANTRI' => $idAntri,
+                    ]);
+                }
+
+                $copiedCount++;
+            }
+
+            $resepText = $this->syncAntriResepSummary($targetTrxId, $pasienId, $drId, $userId, $namaPoli, $perawatan);
+
+            return [
+                'trx_id' => $targetTrxId,
+                'copied_count' => $copiedCount,
+                'resep_text' => $resepText,
+            ];
+        });
+    }
+
+    private function ensureAntriResepHeader(
+        string $trxId,
+        string $pasienId,
+        string $drId,
+        string $userId,
+        string $namaPoli,
+        string $perawatan
+    ): int {
+        $existing = DB::table('rs.RS_ANTRI_RESEP')
+            ->select(['IDANTRI'])
+            ->where('RESEP_ID', $trxId)
+            ->first();
+
+        if ($existing !== null) {
+            return (int) ($existing->IDANTRI ?? $existing->idantri);
+        }
+
+        $ket = (strtoupper($perawatan) === 'RI' ? 'RANAP - ' : 'RAJAL - ').$namaPoli;
+
+        return (int) DB::table('rs.RS_ANTRI_RESEP')->insertGetId([
+            'RESEP_ID' => $trxId,
+            'RESEP' => '',
+            'RESEP_FIX' => '',
+            'DOKTER_ID' => $drId,
+            'MODIBY' => $userId,
+            'MODIDATE' => now()->format('Y-m-d H:i:s'),
+            'KET' => $ket,
+            'PASIEN_ID' => $pasienId,
+            'APPROVED' => 0,
+        ], 'IDANTRI');
+    }
+
+    private function syncAntriResepSummary(
+        string $trxId,
+        string $pasienId,
+        string $drId,
+        string $userId,
+        string $namaPoli,
+        string $perawatan,
+        ?bool $isIter = null,
+        ?string $fallbackResepText = null
+    ): string {
+        $descriptions = DB::table('rs.RS_ANTRI_RESEP_DETAIL')
+            ->select(['DESKRIPSI'])
+            ->where('RESEP_ID', $trxId)
+            ->where(function ($q): void {
+                $q->whereNull('AKTIF')->orWhere('AKTIF', '1');
+            })
+            ->orderByDesc('ID')
+            ->get()
+            ->map(fn (object $row): string => trim((string) ($row->DESKRIPSI ?? $row->deskripsi ?? '')))
+            ->filter(fn (string $v): bool => $v !== '')
+            ->all();
+
+        $resepText = $descriptions !== []
+            ? implode("\r\n", $descriptions)
+            : trim((string) ($fallbackResepText ?? ''));
+        $ket = (strtoupper($perawatan) === 'RI' ? 'RANAP - ' : 'RAJAL - ').$namaPoli;
+
+        $exists = DB::table('rs.RS_ANTRI_RESEP')
+            ->where('RESEP_ID', $trxId)
+            ->exists();
+
+        $updateData = [
+            'PASIEN_ID' => $pasienId,
+            'APPROVED' => 0,
+            'RESEP_FIX' => $resepText,
+            'RESEP' => $resepText,
+            'DOKTER_ID' => $drId,
+            'MODIBY' => $userId,
+            'MODIDATE' => now()->format('Y-m-d H:i:s'),
+        ];
+
+        if ($isIter !== null) {
+            $updateData['ITER'] = $isIter ? '1' : '0';
+        }
+
+        if ($exists) {
+            DB::table('rs.RS_ANTRI_RESEP')->where('RESEP_ID', $trxId)->update($updateData);
+        } elseif ($resepText !== '') {
+            DB::table('rs.RS_ANTRI_RESEP')->insert([
+                'RESEP_ID' => $trxId,
+                'KET' => $ket,
+                ...$updateData,
+            ]);
+        }
+
+        return $resepText;
+    }
+
+    // TINDAKAN BILLING
+    public function getTindakan(string $trxId, string $perawatan = 'RJ'): array
+    {
+        $trxId = trim($trxId);
+        if ($trxId === '') {
+            throw new InvalidArgumentException('TRX_ID tidak boleh kosong.');
+        }
+
+        $isRajal = strtoupper($perawatan) === 'RJ';
+        $table = $isRajal ? 'rs.RS_MEDIS_TINDAKAN as P' : 'rs.RS_OPNAME_TINDAKAN as P';
+        $fkCol = $isRajal ? 'P.MEDIS_ID' : 'P.OPNAME_ID';
+
+        $rows = DB::table($table)
+            ->leftJoin('rs.RS_TINDAKAN as Q', 'P.TINDAKAN_ID', '=', 'Q.TINDAKAN_ID')
+            ->leftJoin('rs.RS_OPERASI as R', 'P.OPERASI_ID', '=', 'R.OPERASI_ID')
+            ->leftJoin('rs.RS_PERSALINAN as S', 'P.PERSALINAN_ID', '=', 'S.PERSALINAN_ID')
+            ->select([
+                'P.TINDAKAN_ID',
+                'P.OPERASI_ID',
+                'P.PERSALINAN_ID',
+                'Q.NAME as TINDAKAN_NAME',
+                'R.NAME as OPERASI_NAME',
+                'S.NAME as PERSALINAN_NAME',
+                'P.SEQ_NO',
+                'P.NOTE',
+                'P.TINDAKAN_MODE',
+                'P.HARGA',
+                'P.DATE_TIME',
+            ])
+            ->where($fkCol, $trxId)
+            ->orderByDesc('P.DATE_TIME')
+            ->get();
+
+        $items = $rows->map(function (object $row): array {
+            $kode = trim((string) (
+                $row->TINDAKAN_ID ?? $row->tindakan_id
+                ?? $row->OPERASI_ID ?? $row->operasi_id
+                ?? $row->PERSALINAN_ID ?? $row->persalinan_id
+                ?? ''
+            ));
+            $nama = trim((string) (
+                $row->TINDAKAN_NAME ?? $row->tindakan_name
+                ?? $row->OPERASI_NAME ?? $row->operasi_name
+                ?? $row->PERSALINAN_NAME ?? $row->persalinan_name
+                ?? ''
+            ));
+            $modeVal = (string) ($row->TINDAKAN_MODE ?? $row->tindakan_mode ?? '0');
+
+            return [
+                'seq_no' => (int) ($row->SEQ_NO ?? $row->seq_no ?? 0),
+                'kode_tindakan' => $kode,
+                'nama_tindakan' => $nama,
+                'mode' => $modeVal === '1' ? 'Cito' : 'Reguler',
+                'keterangan' => trim((string) ($row->NOTE ?? $row->note ?? '')),
+                'harga' => (float) ($row->HARGA ?? $row->harga ?? 0),
+            ];
+        })->all();
+
+        return [
+            'trx_id' => $trxId,
+            'items' => $items,
+        ];
+    }
+
+    public function searchTindakanMaster(string $query, int $mode = 0): array
+    {
+        $q = trim($query);
+        if ($q === '') {
+            return [];
+        }
+
+        return DB::table('rs.RS_TINDAKAN')
+            ->select(['TINDAKAN_ID', 'NAME', 'TINDAKAN_MODE'])
+            ->where(function ($builder) use ($q, $mode): void {
+                $builder->where(function ($sub) use ($q, $mode): void {
+                    $sub->where('TINDAKAN_MODE', $mode)
+                        ->where('NAME', 'like', "%{$q}%");
+                })->orWhere(function ($sub) use ($q): void {
+                    $sub->where('TINDAKAN_MODE', 0)
+                        ->where('TINDAKAN_ID', 'like', "%{$q}%");
+                });
+            })
+            ->orderBy('NAME')
+            ->limit(100)
+            ->get()
+            ->map(fn (object $row): array => [
+                'kode_tindakan' => trim((string) ($row->TINDAKAN_ID ?? $row->tindakan_id ?? '')),
+                'nama_tindakan' => trim((string) ($row->NAME ?? $row->name ?? '')),
+                'mode' => (int) ($row->TINDAKAN_MODE ?? $row->tindakan_mode ?? 0) === 1 ? 'Cito' : 'Reguler',
+            ])
+            ->all();
+    }
+
+    public function saveTindakan(
+        string $trxId,
+        string $drId,
+        string $userId,
+        string $perawatan,
+        array $payload
+    ): array {
+        $trxId = trim($trxId);
+        $kodeTindakan = trim((string) ($payload['kode_tindakan'] ?? ''));
+
+        if ($trxId === '' || $kodeTindakan === '') {
+            throw new InvalidArgumentException('TRX_ID dan kode tindakan wajib diisi.');
+        }
+
+        $isRajal = strtoupper($perawatan) === 'RJ';
+        $table = $isRajal ? 'rs.RS_MEDIS_TINDAKAN' : 'rs.RS_OPNAME_TINDAKAN';
+        $fkCol = $isRajal ? 'MEDIS_ID' : 'OPNAME_ID';
+        $modeStr = strtolower(trim((string) ($payload['mode'] ?? 'reguler')));
+        $tindakanMode = ($modeStr === 'cito' || $modeStr === '1') ? '1' : '0';
+        $note = trim((string) ($payload['keterangan'] ?? ''));
+        $harga = (float) ($payload['harga'] ?? 0);
+        $dtDate = now()->format('Y-m-d H:i:s');
+
+        return DB::transaction(function () use (
+            $table, $fkCol, $trxId, $kodeTindakan, $drId, $userId, $dtDate, $note, $tindakanMode, $harga
+        ): array {
+            $maxSeq = (int) DB::table($table)->where($fkCol, $trxId)->max('SEQ_NO');
+            $seqNo = $maxSeq + 1;
+
+            DB::table($table)->insert([
+                $fkCol => $trxId,
+                'SEQ_NO' => $seqNo,
+                'TINDAKAN_ID' => $kodeTindakan,
+                'DR_ID' => $drId,
+                'DATE_TIME' => $dtDate,
+                'NOTE' => $note,
+                'PERAWAT_ID' => null,
+                'TINDAKAN_MODE' => $tindakanMode,
+                'HARGA' => $harga,
+                'BILL_TYPE' => '1',
+                'MODIBY' => $userId,
+                'MODIDATE' => now()->format('Y-m-d H:i:s'),
+            ]);
+
+            return [
+                'trx_id' => $trxId,
+                'seq_no' => $seqNo,
+                'kode_tindakan' => $kodeTindakan,
+                'mode' => $tindakanMode === '1' ? 'Cito' : 'Reguler',
+                'keterangan' => $note,
+            ];
+        });
+    }
+
+    public function updateTindakanNote(
+        string $trxId,
+        string $tindakanId,
+        string $note,
+        ?int $seqNo = null,
+        string $perawatan = 'RJ'
+    ): array {
+        $trxId = trim($trxId);
+        $tindakanId = trim($tindakanId);
+
+        if ($trxId === '' || $tindakanId === '') {
+            throw new InvalidArgumentException('TRX_ID dan kode tindakan wajib diisi.');
+        }
+
+        $isRajal = strtoupper($perawatan) === 'RJ';
+        $table = $isRajal ? 'rs.RS_MEDIS_TINDAKAN' : 'rs.RS_OPNAME_TINDAKAN';
+        $fkCol = $isRajal ? 'MEDIS_ID' : 'OPNAME_ID';
+
+        $affected = DB::table($table)
+            ->where($fkCol, $trxId)
+            ->where('TINDAKAN_ID', $tindakanId)
+            ->when($seqNo !== null, fn ($q) => $q->where('SEQ_NO', $seqNo))
+            ->update(['NOTE' => $note]);
+
+        return [
+            'trx_id' => $trxId,
+            'kode_tindakan' => $tindakanId,
+            'affected_rows' => $affected,
+        ];
+    }
+
+    public function deleteTindakan(
+        string $trxId,
+        string $tindakanId,
+        ?int $seqNo = null,
+        string $perawatan = 'RJ'
+    ): array {
+        $trxId = trim($trxId);
+        $tindakanId = trim($tindakanId);
+
+        if ($trxId === '' || $tindakanId === '') {
+            throw new InvalidArgumentException('TRX_ID dan kode tindakan wajib diisi.');
+        }
+
+        $isRajal = strtoupper($perawatan) === 'RJ';
+        $table = $isRajal ? 'rs.RS_MEDIS_TINDAKAN' : 'rs.RS_OPNAME_TINDAKAN';
+        $fkCol = $isRajal ? 'MEDIS_ID' : 'OPNAME_ID';
+
+        $affected = DB::table($table)
+            ->where($fkCol, $trxId)
+            ->where('TINDAKAN_ID', $tindakanId)
+            ->when($seqNo !== null, fn ($q) => $q->where('SEQ_NO', $seqNo))
+            ->delete();
+
+        return [
+            'trx_id' => $trxId,
+            'kode_tindakan' => $tindakanId,
+            'deleted' => $affected > 0,
+        ];
+    }
+
+    // TATA LAKSANA, KFR, CATATAN PENTING & STATUS
+    public function getTataLaksanaAndStatus(string $trxId, string $pasienId, string $drId): array
+    {
+        $trxId = trim($trxId);
+        if ($trxId === '') {
+            throw new InvalidArgumentException('TRX_ID tidak boleh kosong.');
+        }
+
+        $periksa = DB::table('rs.RS_PERIKSA')
+            ->select([
+                'PREVENTIF',
+                'PROMOTIF',
+                'REHABILITATIF',
+                'KURATIF',
+                'PENUNJANG',
+                'PLANING',
+                'DAFTAR_KEBUTUHAN',
+                'INTERVENSI_SPIRITUAL',
+                'KET_INT_SPIRITUAL',
+                'KET_PULANG',
+                'KET_PULANG_DETAIL',
+                'EDUKASI_KEPADA',
+                'NAMA_KELUARGA',
+                'HUBUNGAN_KELUARGA',
+                'ALASAN_EDUKASI',
+                'REHAB_ANJURAN',
+                'REHAB_EVALUASI',
+                'REHAB_SUSPEK_PENYAKIT_KERJA',
+                'REHAB_FREKUENSI_TINDAKAN_SIKLUS',
+                'REHAB_TINDAKAN',
+                'JENIS_KEWASPADAAN',
+                'TINGKAT_PENULARAN',
+                'RUANG_ISOLASI',
+                'CATATAN_PENTING',
+            ])
+            ->where('TRX_ID', $trxId)
+            ->first();
+
+        $terapi = DB::table('rs.RS_TEMP_TERAPI')
+            ->select(['FT', 'OT', 'TW'])
+            ->where('TRX_ID', $trxId)
+            ->first();
+
+        $medis = DB::table('rs.RS_PASIEN_MEDIS')
+            ->select(['STATUS_KASUS', 'STATUS_KRONIS_AKUT', 'PRMRJ', 'POLI_ID'])
+            ->where('MEDIS_ID', $trxId)
+            ->first();
+
+        $catatanMedis = null;
+        if (trim($pasienId) !== '' && trim($drId) !== '') {
+            $catatanMedis = DB::table('rs.RS_CATATAN_MEDIS_PASIEN')
+                ->select(['CATATAN'])
+                ->where('PASIEN_ID', $pasienId)
+                ->where('DOKTER_ID', $drId)
+                ->where('STATUS', 1)
+                ->orderByDesc('ID')
+                ->first();
+        }
+
+        $kuratifRaw = (string) ($periksa->KURATIF ?? $periksa->kuratif ?? '');
+        $kuratifTambahan = '';
+        if ($kuratifRaw !== '' && str_contains($kuratifRaw, '|')) {
+            $kuratifTambahan = trim(explode(' | ', $kuratifRaw, 2)[0]);
+        }
+
+        $kewaspadaanRaw = trim((string) ($periksa->JENIS_KEWASPADAAN ?? $periksa->jenis_kewaspadaan ?? ''));
+        $kewaspadaan = $kewaspadaanRaw !== '' ? array_values(array_filter(explode('|', $kewaspadaanRaw))) : [];
+
+        $tingkatPenularanRaw = strtolower(trim((string) ($periksa->TINGKAT_PENULARAN ?? $periksa->tingkat_penularan ?? '')));
+        $tingkatPenularan = match ($tingkatPenularanRaw) {
+            'menular' => 'menular',
+            'mudah menular' => 'mudah-menular',
+            default => 'tidak-menular',
+        };
+
+        $ruangIsolasiRaw = strtolower(trim((string) ($periksa->RUANG_ISOLASI ?? $periksa->ruang_isolasi ?? '')));
+        $ruangIsolasi = $ruangIsolasiRaw === 'ya' ? 'ya' : 'tidak';
+
+        $sifatPenyakitRaw = $medis->STATUS_KRONIS_AKUT ?? $medis->status_kronis_akut ?? null;
+        $sifatPenyakit = ((int) $sifatPenyakitRaw === 0) ? 'kronis' : 'akut';
+
+        $statusKasusRaw = $medis->STATUS_KASUS ?? $medis->status_kasus ?? null;
+        $statusKasus = ((int) $statusKasusRaw === 1) ? 'lama' : 'baru';
+
+        $edukasiRaw = strtolower(trim((string) ($periksa->EDUKASI_KEPADA ?? $periksa->edukasi_kepada ?? 'pasien')));
+        $edukasiKepada = in_array($edukasiRaw, ['pasien', 'keluarga', 'tidak'], true) ? $edukasiRaw : 'pasien';
+
+        $suspekRaw = trim((string) ($periksa->REHAB_SUSPEK_PENYAKIT_KERJA ?? $periksa->rehab_suspek_penyakit_kerja ?? 'Tidak'));
+        $rehabSuspek = strtolower($suspekRaw) === 'ya' ? 'Ya' : 'Tidak';
+
+        $catatanPenting = trim((string) (
+            $catatanMedis->CATATAN ?? $catatanMedis->catatan
+            ?? $periksa->CATATAN_PENTING ?? $periksa->catatan_penting
+            ?? ''
+        ));
+
+        return [
+            'trx_id' => $trxId,
+            'preventif' => (string) ($periksa->PREVENTIF ?? $periksa->preventif ?? ''),
+            'promotif' => (string) ($periksa->PROMOTIF ?? $periksa->promotif ?? ''),
+            'rehabilitatif' => (string) ($periksa->REHABILITATIF ?? $periksa->rehabilitatif ?? ''),
+            'kuratif_tambahan' => $kuratifTambahan,
+            'rencana_penunjang' => (string) ($periksa->PENUNJANG ?? $periksa->penunjang ?? ''),
+            'intervensi_spiritual' => (string) ($periksa->INTERVENSI_SPIRITUAL ?? $periksa->intervensi_spiritual ?? ''),
+            'ket_int_spiritual' => (string) ($periksa->KET_INT_SPIRITUAL ?? $periksa->ket_int_spiritual ?? ''),
+            'ket_pulang' => (string) ($periksa->KET_PULANG ?? $periksa->ket_pulang ?? ''),
+            'ket_pulang_detail' => (string) ($periksa->KET_PULANG_DETAIL ?? $periksa->ket_pulang_detail ?? ''),
+            'edukasi_kepada' => $edukasiKepada,
+            'nama_keluarga' => (string) ($periksa->NAMA_KELUARGA ?? $periksa->nama_keluarga ?? ''),
+            'hubungan_keluarga' => (string) ($periksa->HUBUNGAN_KELUARGA ?? $periksa->hubungan_keluarga ?? ''),
+            'alasan_edukasi' => (string) ($periksa->ALASAN_EDUKASI ?? $periksa->alasan_edukasi ?? ''),
+            'terapi_ft' => (int) ($terapi->FT ?? $terapi->ft ?? 0) === 1,
+            'terapi_ot' => (int) ($terapi->OT ?? $terapi->ot ?? 0) === 1,
+            'terapi_tw' => (int) ($terapi->TW ?? $terapi->tw ?? 0) === 1,
+            'rehab_anjuran' => (string) ($periksa->REHAB_ANJURAN ?? $periksa->rehab_anjuran ?? ''),
+            'rehab_evaluasi' => (string) ($periksa->REHAB_EVALUASI ?? $periksa->rehab_evaluasi ?? ''),
+            'rehab_suspek_penyakit_kerja' => $rehabSuspek,
+            'rehab_frekuensi' => (string) ($periksa->REHAB_FREKUENSI_TINDAKAN_SIKLUS ?? $periksa->rehab_frekuensi_tindakan_siklus ?? ''),
+            'rehab_tindakan' => (string) ($periksa->REHAB_TINDAKAN ?? $periksa->rehab_tindakan ?? ''),
+            'catatan_penting' => $catatanPenting,
+            'status_kasus' => $statusKasus,
+            'sifat_penyakit' => $sifatPenyakit,
+            'is_prmrj' => (string) ($medis->PRMRJ ?? $medis->prmrj ?? '0') === '1',
+            'kewaspadaan' => $kewaspadaan,
+            'tingkat_penularan' => $tingkatPenularan,
+            'ruang_isolasi' => $ruangIsolasi,
+        ];
+    }
+
+    // HISTORI KUNJUNGAN & RESEP
+    public function getHistoriKunjungan(string $pasienId, string $drId = ''): array
+    {
+        $pasienId = trim($pasienId);
+        if ($pasienId === '') {
+            throw new InvalidArgumentException('PASIEN_ID tidak boleh kosong.');
+        }
+
+        return DB::table('rs.RS_PASIEN_MEDIS as A')
+            ->leftJoin('rs.RS_DOKTER as D', 'D.DR_ID', '=', 'A.DR_ID')
+            ->leftJoin('rs.RS_POLIKLINIK as P', 'P.POLI_ID', '=', 'A.POLI_ID')
+            ->select([
+                'A.MEDIS_ID as trx_id',
+                'A.DATETIME_MEDIS as datetime_medis',
+                'D.NAME as nama_dokter',
+                'P.NAME as nama_poli',
+            ])
+            ->where('A.PASIEN_ID', $pasienId)
+            ->when(trim($drId) !== '', fn ($q) => $q->where('A.DR_ID', trim($drId)))
+            ->orderByDesc('A.DATETIME_MEDIS')
+            ->limit(25)
+            ->get()
+            ->map(fn (object $row): array => [
+                'trx_id' => trim((string) ($row->trx_id ?? '')),
+                'tanggal' => (string) ($row->datetime_medis ?? ''),
+                'nama_dokter' => trim((string) ($row->nama_dokter ?? '')),
+                'nama_poli' => trim((string) ($row->nama_poli ?? '')),
+            ])
+            ->all();
+    }
+
+    public function lihatResepHistori(string $trxId): array
+    {
+        $trxId = trim($trxId);
+        if ($trxId === '') {
+            throw new InvalidArgumentException('TRX_ID tidak boleh kosong.');
+        }
+
+        $antri = DB::table('rs.RS_ANTRI_RESEP')
+            ->select(['RESEP'])
+            ->where('RESEP_ID', $trxId)
+            ->first();
+
+        $resepText = trim((string) ($antri->RESEP ?? $antri->resep ?? ''));
+
+        if ($resepText === '') {
+            $notes = DB::table('rs.RS_RESEP')
+                ->select(['NOTE'])
+                ->where('MEDIS_ID', $trxId)
+                ->get()
+                ->map(fn (object $row): string => trim((string) ($row->NOTE ?? $row->note ?? '')))
+                ->filter()
+                ->all();
+
+            $resepText = $notes !== [] ? implode("\r\n", $notes) : 'Tidak Ada Resep';
+        }
+
+        return [
+            'trx_id' => $trxId,
+            'resep' => $resepText,
+        ];
+    }
+
+    // MASTER SUBMIT (cmdGantipasien_Click + isiPeriksa + simpanCPPT + SimpanResep)
+    public function submitPemeriksaan(
+        string $trxId,
+        string $pasienId,
+        string $drId,
+        string $userId,
+        string $perawatan,
+        array $payload
+    ): array {
+        $trxId = trim($trxId);
+        if ($trxId === '') {
+            throw new InvalidArgumentException('TRX_ID tidak boleh kosong.');
+        }
+
+        $rps = trim((string) ($payload['rps'] ?? ''));
+        if (mb_strlen($rps) < 10) {
+            throw new InvalidArgumentException('Deskripsi Riwayat Penyakit Sekarang (RPS) mohon lebih detail (minimal 10 karakter).');
+        }
+
+        $fields = self::DEFAULT_ANAMNESA_FIELDS;
+        $anamnesa = [];
+        foreach ($fields as $key => [$label, $default]) {
+            $anamnesa[$key] = $this->entryPemeriksaanHelper->formatAnamnesaField($payload, $key, $label, $default);
+        }
+
+        $subjAkhir = implode('', array_intersect_key(
+            $anamnesa,
+            array_flip(['keluhan_utama', 'rps', 'rpd', 'rpk', 'informasi_lain'])
+        ));
+        $objAkhir = implode('', array_intersect_key(
+            $anamnesa,
+            array_flip([
+                'kepala', 'leher', 'thorax', 'cor', 'pulmo', 'abdomen', 'ekstremitas',
+                'status_lokalis', 'pemeriksaan_lain', 'status_mental',
+            ])
+        ));
+
+        $tensi = trim((string) ($payload['tensi'] ?? ''));
+        $nadi = trim((string) ($payload['nadi'] ?? ''));
+        $resp = trim((string) ($payload['resp'] ?? ''));
+        $suhu = trim((string) ($payload['suhu'] ?? ''));
+        $spo2 = trim((string) ($payload['spo2'] ?? ''));
+        $nyeri = trim((string) ($payload['nyeri'] ?? ''));
+        $bb = trim((string) ($payload['bb'] ?? ''));
+        $tb = trim((string) ($payload['tb'] ?? ''));
+        $lk = trim((string) ($payload['lk'] ?? ''));
+        $keadaanUmum = trim((string) ($payload['keadaan_umum'] ?? ''));
+        $kesadaran = trim((string) ($payload['kesadaran'] ?? ''));
+
+        $preventif = trim((string) ($payload['preventif'] ?? ''));
+        $promotif = trim((string) ($payload['promotif'] ?? ''));
+        $rehabilitatif = trim((string) ($payload['rehabilitatif'] ?? ''));
+        $kuratifTambahan = trim((string) ($payload['kuratif_tambahan'] ?? ''));
+        $resepText = trim((string) ($payload['resep_text'] ?? ''));
+        $rencanaPenunjang = trim((string) ($payload['rencana_penunjang'] ?? ''));
+
+        $sKuratif = $kuratifTambahan !== '' ? "{$kuratifTambahan} | {$resepText}" : $resepText;
+        $planText = "Daftar Kebutuhan Pasien: \r\n"
+            ."Preventif :\r\n{$preventif}\r\n"
+            ."Promotif :\r\n{$promotif}\r\n"
+            ."Rehabilitatif : \r\n{$rehabilitatif}\r\n"
+            ."Kuratif : \r\n{$sKuratif}\r\n"
+            .$rencanaPenunjang;
+
+        $daftarKebutuhan = "Daftar Kebutuhan Pasien: \r\n"
+            ."Preventif:\r\n{$preventif}\r\n"
+            ."Promotif:\r\n{$promotif}\r\n"
+            ."Rehabilitatif:\r\n{$rehabilitatif}\r\n";
+
+        $tolakUkur = trim((string) ($payload['tolak_ukur'] ?? ''));
+        $catatanPenting = trim((string) ($payload['catatan_penting'] ?? ''));
+
+        $kewaspadaanArr = is_array($payload['kewaspadaan'] ?? null) ? $payload['kewaspadaan'] : [];
+        $rip = implode('|', array_filter(array_map('trim', $kewaspadaanArr)));
+
+        $tingkatPenularan = match ((string) ($payload['tingkat_penularan'] ?? 'tidak-menular')) {
+            'menular' => 'menular',
+            'mudah-menular' => 'mudah menular',
+            default => 'tidak menular',
+        };
+        $ruangIsolasi = ((string) ($payload['ruang_isolasi'] ?? 'tidak')) === 'ya' ? 'ya' : 'tidak';
+        $edukasiKepadaRaw = (string) ($payload['edukasi_kepada'] ?? 'pasien');
+        $edukasiKepada = in_array($edukasiKepadaRaw, ['pasien', 'keluarga', 'tidak'], true)
+            ? $edukasiKepadaRaw
+            : 'pasien';
+
+        $rehabSuspek = ((string) ($payload['rehab_suspek_penyakit_kerja'] ?? 'Tidak')) === 'Ya' ? 'Ya' : 'Tidak';
+        $terapiFt = ! empty($payload['terapi_ft']) ? 1 : 0;
+        $terapiOt = ! empty($payload['terapi_ot']) ? 1 : 0;
+        $terapiTw = ! empty($payload['terapi_tw']) ? 1 : 0;
+        $isPrmrj = ! empty($payload['is_prmrj']);
+        $sendToCppt = ! empty($payload['send_to_cppt']);
+        $statusKasus = ((string) ($payload['status_kasus'] ?? 'baru')) === 'lama' ? 1 : 0;
+        $sifatPenyakit = ((string) ($payload['sifat_penyakit'] ?? 'akut')) === 'kronis' ? 0 : 1;
+        $namaPoli = trim((string) ($payload['nama_poli'] ?? ''));
+        $noRm = trim((string) ($payload['no_rm'] ?? $pasienId));
+        $namaDokter = trim((string) ($payload['nama_dokter'] ?? ''));
+
+        return DB::transaction(function () use (
+            $trxId, $pasienId, $drId, $userId, $perawatan,
+            $anamnesa, $subjAkhir, $objAkhir,
+            $tensi, $nadi, $resp, $suhu, $spo2, $nyeri, $bb, $tb, $lk, $keadaanUmum, $kesadaran,
+            $preventif, $promotif, $rehabilitatif, $sKuratif, $rencanaPenunjang, $planText, $daftarKebutuhan,
+            $tolakUkur, $catatanPenting, $rip, $tingkatPenularan, $ruangIsolasi, $edukasiKepada,
+            $rehabSuspek, $terapiFt, $terapiOt, $terapiTw, $isPrmrj, $sendToCppt,
+            $statusKasus, $sifatPenyakit, $resepText, $namaPoli, $noRm, $namaDokter, $payload
+        ): array {
+            $diagnosaRows = DB::table('rs.RS_DIAGNOSA_DOKTER')
+                ->select(['DIAGNOSA'])
+                ->where('DIAGNOSA_ID', $trxId)
+                ->where('ACTIVE', 1)
+                ->orderByDesc('PS')
+                ->orderBy('SEQ_NO')
+                ->get()
+                ->map(fn (object $row): string => trim((string) ($row->DIAGNOSA ?? $row->diagnosa ?? '')))
+                ->all();
+
+            $assText = 'Diagnosa dokter: ';
+            foreach ($diagnosaRows as $dx) {
+                $assText .= "\r\n\t° ".trim((string) $dx);
+            }
+
+            $masalahRows = DB::table('rs.RS_PERMASALAHAN_MEDIS_PASIEN')
+                ->select(['NAMA_MASALAH'])
+                ->where('MEDIS_ID', $trxId)
+                ->orderBy('ID')
+                ->get()
+                ->map(fn (object $row): string => trim((string) ($row->NAMA_MASALAH ?? $row->nama_masalah ?? '')))
+                ->all();
+            $masalahText = implode("\r\n", array_map(fn ($m): string => "\t° ".trim((string) $m), $masalahRows));
+
+            $sNote = "- Subyektif\t: {$subjAkhir}\r\n"
+                ."- Obyektif\t: {$objAkhir}\r\n"
+                ."  * Vital Signs\t: \r\n"
+                ."\tTD\t: {$tensi} mmHg \r\n"
+                ."\tN\t: {$nadi} x/menit \r\n"
+                ."\tRR\t: {$resp} x/menit \r\n"
+                ."\tS\t: {$suhu} °C \r\n"
+                ."\tNyeri\t: {$nyeri}\r\n"
+                ."\tBB\t: {$bb} KG\r\n"
+                ."\tTB\t: {$tb} CM\r\n"
+                ."\tLK\t: {$lk} CM\r\n"
+                ."- Assesment\t: \r\n\t{$assText}\r\n"
+                ."- Planing/ Terapi\t: {$planText}\r\n"
+                ."- Permasalahan Medis\t: {$masalahText}\r\n"
+                ."- {$daftarKebutuhan}\r\n"
+                ."- Sasaran\t: {$tolakUkur}\r\n"
+                ."- Catatan Penting\t: {$catatanPenting}";
+
+            $ketAss = DB::table('rs.RS_ASS_RAWAT_JALAN')->where('TRX_ID', $trxId)->exists() ? 1 : 0;
+
+            $periksaData = [
+                'PEMERIKSAAN' => $sNote,
+                'DT_PERIKSA' => now()->format('Y-m-d H:i:s'),
+                'DR_ID' => $drId,
+                'SUBYEKTIF' => $subjAkhir,
+                'OBYEKTIF' => $objAkhir,
+                'ASSESMENT' => $assText,
+                'PLANING' => $planText,
+                'TENSI' => $tensi,
+                'SUHU' => $suhu,
+                'NADI' => $nadi,
+                'RESP' => $resp,
+                'BB' => $bb,
+                'TB' => $tb,
+                'NYERI' => $nyeri,
+                'LK' => $lk,
+                'SPO2' => $spo2,
+                'TOLAK_UKUR' => $tolakUkur,
+                'MASALAH_MEDIS' => $masalahText,
+                'INTERVENSI_SPIRITUAL' => trim((string) ($payload['intervensi_spiritual'] ?? '')),
+                'KET_INT_SPIRITUAL' => trim((string) ($payload['ket_int_spiritual'] ?? '')),
+                'KET_PULANG' => trim((string) ($payload['ket_pulang'] ?? '')),
+                'KET_PULANG_DETAIL' => trim((string) ($payload['ket_pulang_detail'] ?? '')),
+                'JENIS_KEWASPADAAN' => $rip,
+                'TINGKAT_PENULARAN' => $tingkatPenularan,
+                'RUANG_ISOLASI' => $ruangIsolasi,
+                'STATUS_ASSESMEN' => $ketAss,
+                'DAFTAR_KEBUTUHAN' => $daftarKebutuhan,
+                'EDUKASI_KEPADA' => $edukasiKepada,
+                'NAMA_KELUARGA' => trim((string) ($payload['nama_keluarga'] ?? '')),
+                'HUBUNGAN_KELUARGA' => trim((string) ($payload['hubungan_keluarga'] ?? '')),
+                'ALASAN_EDUKASI' => trim((string) ($payload['alasan_edukasi'] ?? '')),
+                'KELUHAN_UTAMA' => $anamnesa['keluhan_utama'],
+                'RPS' => $anamnesa['rps'],
+                'RPD' => $anamnesa['rpd'],
+                'RPK' => $anamnesa['rpk'],
+                'INFORMASI_LAIN' => $anamnesa['informasi_lain'],
+                'PF_KEPALA' => $anamnesa['kepala'],
+                'PF_LEHER' => $anamnesa['leher'],
+                'PF_COR' => $anamnesa['cor'],
+                'PF_PULMO' => $anamnesa['pulmo'],
+                'PF_ABDOMEN' => $anamnesa['abdomen'],
+                'PF_EKSTREMIS' => $anamnesa['ekstremitas'],
+                'PF_STATUS_LOKALIS' => $anamnesa['status_lokalis'],
+                'PF_STATUS_MENTAL' => $anamnesa['status_mental'],
+                'PF_PEM_LAIN' => $anamnesa['pemeriksaan_lain'],
+                'PF_THORAX' => $anamnesa['thorax'],
+                'KEADAAN_UMUM' => $keadaanUmum,
+                'KESADARAN' => $kesadaran,
+                'REHAB_ANJURAN' => trim((string) ($payload['rehab_anjuran'] ?? '')),
+                'REHAB_EVALUASI' => trim((string) ($payload['rehab_evaluasi'] ?? '')),
+                'REHAB_SUSPEK_PENYAKIT_KERJA' => $rehabSuspek,
+                'REHAB_FREKUENSI_TINDAKAN_SIKLUS' => trim((string) ($payload['rehab_frekuensi'] ?? '')),
+                'REHAB_TINDAKAN' => trim((string) ($payload['rehab_tindakan'] ?? '')),
+                'CATATAN_PENTING' => $catatanPenting,
+                'PREVENTIF' => $preventif,
+                'PROMOTIF' => $promotif,
+                'REHABILITATIF' => $rehabilitatif,
+                'KURATIF' => $sKuratif,
+                'PENUNJANG' => $rencanaPenunjang,
+            ];
+
+            $existsPeriksa = DB::table('rs.RS_PERIKSA')->where('TRX_ID', $trxId)->exists();
+            if ($existsPeriksa) {
+                DB::table('rs.RS_PERIKSA')->where('TRX_ID', $trxId)->update($periksaData);
+            } else {
+                DB::table('rs.RS_PERIKSA')->insert(['TRX_ID' => $trxId, 'SEQ' => 1, ...$periksaData]);
+            }
+
+            // Update RS_PASIEN_MEDIS (Vital Sign + Status Kasus + Sifat Penyakit + PRMRJ)
+            DB::table('rs.RS_PASIEN_MEDIS')
+                ->where('MEDIS_ID', $trxId)
+                ->update([
+                    'TENSI' => $tensi,
+                    'NADI' => $nadi,
+                    'SUHU' => $suhu,
+                    'RESPIRASI' => $resp,
+                    'BB' => $bb,
+                    'TB' => $tb,
+                    'NYERI' => $nyeri,
+                    'LK' => $lk,
+                    'STATUS_KASUS' => $statusKasus,
+                    'STATUS_KRONIS_AKUT' => $sifatPenyakit,
+                    'PRMRJ' => $isPrmrj ? '1' : '0',
+                ]);
+
+            // Update RS_PASIEN (Alergi & PRMRJ)
+            if (trim($pasienId) !== '') {
+                $pasienUpdates = [];
+                if (array_key_exists('alergi', $payload)) {
+                    $pasienUpdates['ALERGI'] = trim((string) $payload['alergi']);
+                }
+                if ($isPrmrj) {
+                    $pasienUpdates['PRMRJ'] = '1';
+                }
+                if ($pasienUpdates !== []) {
+                    DB::table('rs.RS_PASIEN')->where('PASIEN_ID', trim($pasienId))->update($pasienUpdates);
+                    $this->forgetBannerCache(trim($pasienId), $trxId);
+                }
+            }
+
+            // Update RS_TEMP_TERAPI
+            if ($terapiFt === 1 || $terapiOt === 1 || $terapiTw === 1) {
+                $existsTerapi = DB::table('rs.RS_TEMP_TERAPI')->where('TRX_ID', $trxId)->exists();
+                if ($existsTerapi) {
+                    DB::table('rs.RS_TEMP_TERAPI')->where('TRX_ID', $trxId)->update([
+                        'FT' => $terapiFt,
+                        'OT' => $terapiOt,
+                        'TW' => $terapiTw,
+                        'MODIDATE' => now()->format('Y-m-d H:i:s'),
+                        'KET' => 'BLM',
+                    ]);
+                } else {
+                    DB::table('rs.RS_TEMP_TERAPI')->insert([
+                        'TRX_ID' => $trxId,
+                        'FT' => $terapiFt,
+                        'OT' => $terapiOt,
+                        'TW' => $terapiTw,
+                        'MODIDATE' => now()->format('Y-m-d H:i:s'),
+                        'KET' => 'BLM',
+                        'KETS' => 'RMD',
+                    ]);
+                }
+            } else {
+                DB::table('rs.RS_TEMP_TERAPI')->where('TRX_ID', $trxId)->delete();
+            }
+
+            // Update RS_CATATAN_MEDIS_PASIEN jika catatan berubah
+            if (trim($pasienId) !== '' && $drId !== '') {
+                $activeNote = DB::table('rs.RS_CATATAN_MEDIS_PASIEN')
+                    ->where('PASIEN_ID', $pasienId)
+                    ->where('DOKTER_ID', $drId)
+                    ->where('STATUS', 1)
+                    ->value('CATATAN');
+
+                if (trim((string) $activeNote) !== $catatanPenting && $catatanPenting !== '') {
+                    DB::table('rs.RS_CATATAN_MEDIS_PASIEN')
+                        ->where('PASIEN_ID', $pasienId)
+                        ->where('DOKTER_ID', $drId)
+                        ->update(['STATUS' => 0]);
+
+                    DB::table('rs.RS_CATATAN_MEDIS_PASIEN')->insert([
+                        'PASIEN_ID' => $pasienId,
+                        'DOKTER_ID' => $drId,
+                        'CATATAN' => $catatanPenting,
+                        'STATUS' => 1,
+                        'MODIDATE' => now()->format('Y-m-d H:i:s'),
+                        'MODIBY' => $userId,
+                    ]);
+                }
+            }
+
+            // Kirim ke CPPT jika dicentang
+            if ($sendToCppt) {
+                $instruksi = $resepText !== '' ? "{$planText}\r\nResep: \r\n{$resepText}" : $planText;
+                DB::table('rs.RS_CPPT')->insert([
+                    'OPNAME_ID' => $trxId,
+                    'MODIDATE' => now()->format('Y-m-d H:i:s'),
+                    'PPA' => $drId,
+                    'NAMA' => $namaDokter,
+                    'CATATAN' => $sNote,
+                    'INSTRUKSI' => $instruksi,
+                    'VERIF' => 'BELUM',
+                    'STATUS' => 'ACTIVE',
+                    'TENSI' => $tensi,
+                    'SUHU' => $suhu,
+                    'NADI' => $nadi,
+                    'RESP' => $resp,
+                    'BB' => $bb,
+                    'TB' => $tb,
+                    'NYERI' => $nyeri,
+                    'LK' => $lk,
+                    'RESEP' => $resepText,
+                    'KESADARAN' => $kesadaran,
+                    'TGL_CPPT' => now()->format('Y-m-d H:i:s'),
+                    'MODIBY' => $userId,
+                    'SUBJEKTIF' => $subjAkhir,
+                    'OBJEKTIF' => $objAkhir,
+                    'ASESMEN' => $assText,
+                    'PLANING' => $planText,
+                ]);
+            }
+
+            // Simpan Resep jika belum diproses farmasi dan tidak kosong
+            if (! $this->isResepProcessed($trxId) && $resepText !== '') {
+                $isIter = ! empty($payload['is_iter']);
+                $this->syncAntriResepSummary($trxId, $pasienId, $drId, $userId, $namaPoli, $perawatan, $isIter, $resepText);
+            }
+
+            // Tracking petugas
+            DB::table('rs.RS_TRACKING_PETUGAS')->insert([
+                'MEDIS_ID' => $trxId,
+                'PETUGAS' => $userId,
+                'TGL_KONTAK' => now()->format('Y-m-d H:i:s'),
+                'NO_RM' => $noRm,
+                'BAGIAN' => strtoupper($perawatan) === 'RI' ? 'RAWAT INAP' : 'RAWAT JALAN',
+                'KETERANGAN' => 'PENGISIAN ERM',
+            ]);
+
+            return [
+                'trx_id' => $trxId,
+                'saved' => true,
+            ];
+        });
+    }
 }

@@ -92,6 +92,12 @@ export type AlergiResult = {
     alergi: string | null
 } | null
 
+export type TarifKunjungan = {
+    nomor_sep: string | null
+    tarif_rumah_sakit: string | number | null
+    tarif_cbg: string | number | null
+} | null
+
 // Output SP_GET_RME_PENUNJANG_LAIN bergantung pada stored procedure di SQL Server.
 export type PenunjangLainItem = Record<string, unknown>
 

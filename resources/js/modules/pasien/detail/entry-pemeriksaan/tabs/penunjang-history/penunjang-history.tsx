@@ -1,3 +1,4 @@
+import { usePage } from "@inertiajs/react";
 import {
     Activity,
     Calendar,
@@ -11,6 +12,7 @@ import {
     Send,
     Stethoscope,
 } from "lucide-react";
+import { useEntryPemeriksaan } from "../../context/entry-pemeriksaan-context";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
@@ -98,7 +100,18 @@ const HARDCODED_RIWAYAT_KUNJUNGAN = [
 ];
 
 export default function PenunjangHistori() {
-    const isPoliJiwa = HARDCODED_PEMERIKSAAN_STATE.poliId === "PO21";
+    const { state } = useEntryPemeriksaan();
+    const { props } = usePage<{
+        historiKunjungan?: Array<{
+            trx_id: string;
+            tanggal: string;
+            nama_dokter: string;
+            nama_poli: string;
+        }>;
+    }>();
+
+    const isPoliJiwa = state.poliId === "PO21";
+    const riwayatKunjungan = props.historiKunjungan ?? [];
 
     return (
         <div className="space-y-3 p-px text-xs">
@@ -242,17 +255,22 @@ export default function PenunjangHistori() {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {HARDCODED_RIWAYAT_KUNJUNGAN.length > 0 ? (
-                                    HARDCODED_RIWAYAT_KUNJUNGAN.map((item) => (
-                                        <TableRow key={item.id}>
+                                {riwayatKunjungan.length > 0 ? (
+                                    riwayatKunjungan.map((item) => (
+                                        <TableRow key={item.trx_id}>
                                             <TableCell className="px-2.5 py-1.5 font-mono text-xs">
                                                 {item.tanggal}
                                             </TableCell>
                                             <TableCell className="px-2.5 py-1.5 text-xs font-medium">
-                                                {item.poliDokter}
+                                                {[
+                                                    item.nama_poli,
+                                                    item.nama_dokter,
+                                                ]
+                                                    .filter(Boolean)
+                                                    .join(" - ") || "-"}
                                             </TableCell>
                                             <TableCell className="px-2.5 py-1.5 text-xs text-muted-foreground">
-                                                {item.diagnosaUtama}
+                                                {item.trx_id}
                                             </TableCell>
                                             <TableCell className="px-2.5 py-1.5 text-right">
                                                 <Button
