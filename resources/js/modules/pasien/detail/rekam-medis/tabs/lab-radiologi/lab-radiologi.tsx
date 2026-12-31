@@ -1,4 +1,3 @@
-import { FlaskConical, Microscope, ScanLine } from 'lucide-react'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
@@ -13,7 +12,7 @@ export default function LabRadiologi() {
                 {/* KOLOM 1: LABORATORIUM */}
                 <Card size="sm" className="min-w-0">
                     <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-1">
-                        <CardTitle className="flex items-center gap-2 text-sm">
+                        <CardTitle>
                             <span>Laboratorium</span>
                             <Badge variant="outline" className="font-mono text-2xs text-primary">
                                 {laboratoriumData.length}
@@ -114,7 +113,7 @@ export default function LabRadiologi() {
                 {/* KOLOM 3: PENUNJANG LAIN */}
                 <Card size="sm" className="min-w-0">
                     <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-1">
-                        <CardTitle className="flex items-center gap-2 text-sm">
+                        <CardTitle>
                             <span>Penunjang Lain</span>
                             <Badge variant="outline" className="font-mono text-2xs text-primary">
                                 {penunjangLainData.length}

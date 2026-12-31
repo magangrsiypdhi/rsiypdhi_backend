@@ -1,9 +1,4 @@
 import { router } from "@inertiajs/react";
-import {
-    ClipboardCheck,
-    Plus,
-    Trash2,
-} from "lucide-react";
 import { useState } from "react";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
@@ -218,7 +213,7 @@ export function PengkajianKeperawatanSection({
         <Card size="sm" className="gap-0 py-0">
             <CardHeader className="flex flex-wrap items-center justify-between gap-2 border-b py-2.5">
                 <div className="flex items-center gap-2">
-                    <ClipboardCheck className="size-4 shrink-0 text-muted-foreground" />
+                    
                     <CardTitle>
                         Pengkajian Keperawatan &amp; Riwayat Alergi
                     </CardTitle>
@@ -359,7 +354,7 @@ export function PengkajianKeperawatanSection({
                                         />
                                     }
                                 >
-                                    <Plus className="size-3.5" />
+                                    
                                     <span>Tambah</span>
                                 </DialogTrigger>
 
@@ -472,7 +467,7 @@ export function PengkajianKeperawatanSection({
                                                     <Button
                                                         type="button"
                                                         variant="ghost"
-                                                        size="icon-xs"
+                                                        size="xs"
                                                         onClick={() =>
                                                             onChange(
                                                                 (prev) => ({
@@ -490,7 +485,7 @@ export function PengkajianKeperawatanSection({
                                                         }
                                                         aria-label={`Hapus riwayat ${item.penyakit}`}
                                                     >
-                                                        <Trash2 className="size-3.5 text-destructive" />
+                                                        Hapus
                                                     </Button>
                                                 </TableCell>
                                             </TableRow>
@@ -528,7 +523,7 @@ export function PengkajianKeperawatanSection({
                                         />
                                     }
                                 >
-                                    <Plus className="size-3.5" />
+                                    
                                     <span>Tambah</span>
                                 </DialogTrigger>
 
@@ -641,7 +636,7 @@ export function PengkajianKeperawatanSection({
                                                     <Button
                                                         type="button"
                                                         variant="ghost"
-                                                        size="icon-xs"
+                                                        size="xs"
                                                         onClick={() =>
                                                             onChange(
                                                                 (prev) => ({
@@ -659,7 +654,7 @@ export function PengkajianKeperawatanSection({
                                                         }
                                                         aria-label={`Hapus riwayat keluarga ${item.penyakit}`}
                                                     >
-                                                        <Trash2 className="size-3.5 text-destructive" />
+                                                        Hapus
                                                     </Button>
                                                 </TableCell>
                                             </TableRow>
@@ -702,7 +697,7 @@ export function PengkajianKeperawatanSection({
                                         />
                                     }
                                 >
-                                    <Plus className="size-3.5" />
+                                    
                                     <span>Tambah</span>
                                 </DialogTrigger>
 
@@ -880,7 +875,7 @@ export function PengkajianKeperawatanSection({
                                                     <Button
                                                         type="button"
                                                         variant="ghost"
-                                                        size="icon-xs"
+                                                        size="xs"
                                                         onClick={() =>
                                                             onChange(
                                                                 (prev) => ({
@@ -898,7 +893,7 @@ export function PengkajianKeperawatanSection({
                                                         }
                                                         aria-label={`Hapus alergi ${item.jenisAlergi}`}
                                                     >
-                                                        <Trash2 className="size-3.5 text-destructive" />
+                                                        Hapus
                                                     </Button>
                                                 </TableCell>
                                             </TableRow>

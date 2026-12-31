@@ -1,4 +1,3 @@
-import { Activity, ShieldAlert, Stethoscope } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
@@ -489,7 +488,7 @@ export function RisikoJatuhDewasaSection({
                 <Card size="sm" className="flex min-w-0 flex-col gap-0 py-0">
                     <CardHeader className="flex flex-row items-center justify-between gap-2 border-b py-2.5">
                         <div className="flex items-center gap-2">
-                            <Activity className="size-4 shrink-0 text-muted-foreground" />
+                            
                             <CardTitle>
                                 Asesmen Hemodialisis
                             </CardTitle>
@@ -537,7 +536,7 @@ export function RisikoJatuhDewasaSection({
                 <Card size="sm" className="flex min-w-0 flex-col gap-0 py-0">
                     <CardHeader className="flex flex-row items-center justify-between gap-2 border-b py-2.5">
                         <div className="flex items-center gap-2">
-                            <ShieldAlert className="size-4 shrink-0 text-muted-foreground" />
+                            
                             <CardTitle>
                                 Risiko Jatuh Anak · Humpty Dumpty
                             </CardTitle>
@@ -635,7 +634,7 @@ export function RisikoJatuhDewasaSection({
                 <Card size="sm" className="flex min-w-0 flex-col gap-0 py-0">
                     <CardHeader className="flex flex-row items-center justify-between gap-2 border-b py-2.5">
                         <div className="flex items-center gap-2">
-                            <ShieldAlert className="size-4 shrink-0 text-muted-foreground" />
+                            
                             <CardTitle>
                                 Risiko Jatuh Dewasa
                             </CardTitle>
@@ -712,7 +711,7 @@ export function RisikoJatuhDewasaSection({
             <Card size="sm" className="flex min-w-0 flex-col gap-0 py-0">
                 <CardHeader className="flex flex-row items-center justify-between gap-2 border-b py-2.5">
                     <div className="flex items-center gap-2">
-                        <Stethoscope className="size-4 shrink-0 text-muted-foreground" />
+                        
                         <CardTitle>
                             {isGiziDewasa
                                 ? "Skrining Gizi pada Dewasa"

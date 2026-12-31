@@ -1,5 +1,4 @@
 import { router, usePage } from "@inertiajs/react";
-import { ClipboardCheck, Plus, Target, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useParams, useSearchParams } from "~/lib/router";
 import { Badge } from "~/components/ui/badge";
@@ -121,7 +120,7 @@ export default function PermasalahanMedis() {
             <Card size="sm">
                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
                     <CardTitle className="flex items-center gap-2">
-                        <ClipboardCheck className="size-4 shrink-0 text-primary" />
+                        
                         <span>Permasalahan Medis &amp; Sasaran</span>
                     </CardTitle>
                     <CardAction>
@@ -178,7 +177,7 @@ export default function PermasalahanMedis() {
                                 onClick={() => void handleTambah()}
                                 className="h-8 w-full gap-1 bg-primary text-xs font-medium text-primary-foreground hover:bg-primary/90"
                             >
-                                <Plus className="size-3.5" />
+                                
                                 <span>
                                     {isAdding ? "Menambah..." : "Tambah"}
                                 </span>
@@ -217,7 +216,7 @@ export default function PermasalahanMedis() {
                                                 <Button
                                                     type="button"
                                                     variant="ghost"
-                                                    size="icon-xs"
+                                                    size="xs"
                                                     disabled={
                                                         deletingId === item.id
                                                     }
@@ -229,7 +228,7 @@ export default function PermasalahanMedis() {
                                                     aria-label={`Hapus permasalahan ${item.nama_masalah}`}
                                                     className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                                                 >
-                                                    <Trash2 className="size-3.5" />
+                                                    Hapus
                                                 </Button>
                                             </TableCell>
                                         </TableRow>
@@ -255,7 +254,7 @@ export default function PermasalahanMedis() {
             <Card size="sm">
                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
                     <CardTitle className="flex items-center gap-2">
-                        <Target className="size-4 shrink-0 text-primary" />
+                        
                         <span>Tolak Ukur / Sasaran Keseluruhan</span>
                     </CardTitle>
                     <CardAction>

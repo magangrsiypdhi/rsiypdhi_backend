@@ -1,5 +1,4 @@
 import { createColumnHelper } from '@tanstack/react-table'
-import { Printer, Trash2 } from 'lucide-react'
 import { Button } from '~/components/ui/button'
 import { type DataTableFeatures } from './table-features'
 
@@ -73,21 +72,21 @@ export function createSuratKematianColumns({
                     <div className="flex items-center justify-end gap-1.5">
                         <Button
                             type="button"
-                            size="icon-xs"
+                            size="xs"
                             onClick={() => onCetak?.(item)}
                             aria-label={`Cetak Surat Kematian ${item.noSurat}`}
                             className="size-6 bg-info text-info-foreground hover:bg-info/90"
                         >
-                            <Printer className="size-3.5" />
+                            Cetak
                         </Button>
                         <Button
                             type="button"
-                            size="icon-xs"
+                            size="xs"
                             onClick={() => onHapus?.(item)}
                             aria-label={`Hapus Surat Kematian ${item.noSurat}`}
                             className="size-6 bg-destructive text-destructive-foreground hover:bg-destructive/90"
                         >
-                            <Trash2 className="size-3.5" />
+                            Hapus
                         </Button>
                     </div>
                 )

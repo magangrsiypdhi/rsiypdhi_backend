@@ -1,13 +1,4 @@
 import { router } from "@inertiajs/react";
-import {
-    Copy,
-    FileSpreadsheet,
-    FileText,
-    Layers,
-    Pill,
-    Plus,
-    Trash2,
-} from "lucide-react";
 import { useState } from "react";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
@@ -162,10 +153,7 @@ export default function ResepObat() {
             {/* CARD 1: INPUT & DAFTAR RESEP OBAT - 1 LAPISAN */}
             <Card size="sm">
                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
-                    <CardTitle className="flex items-center gap-2">
-                        <Pill className="size-4 shrink-0 text-primary" />
-                        <span>E-Resep &amp; Terapi Obat</span>
-                    </CardTitle>
+                    <CardTitle>E-Resep &amp; Terapi Obat</CardTitle>
                     <CardAction className="flex flex-wrap items-center gap-2">
                         <div className="flex items-center gap-1.5">
                             <Checkbox
@@ -219,7 +207,7 @@ export default function ResepObat() {
                                     />
                                 }
                             >
-                                <Layers className="size-3.5" />
+                                
                                 <span>+ Obat Racikan</span>
                             </PopoverTrigger>
                             <PopoverContent
@@ -300,7 +288,7 @@ export default function ResepObat() {
                             size="xs"
                             className="h-7 gap-1.5 px-2.5 text-xs"
                         >
-                            <Copy className="size-3.5 text-muted-foreground" />
+                            
                             <span>Copy Resep Riwayat</span>
                         </Button>
                         <Button
@@ -309,7 +297,7 @@ export default function ResepObat() {
                             size="xs"
                             className="h-7 gap-1.5 px-2.5 text-xs"
                         >
-                            <FileSpreadsheet className="size-3.5 text-muted-foreground" />
+                            
                             <span>Template Resep</span>
                         </Button>
                     </div>
@@ -405,7 +393,7 @@ export default function ResepObat() {
                                 onClick={handleTambahObat}
                                 className="h-8 w-full gap-1 bg-primary text-xs font-medium text-primary-foreground hover:bg-primary/90"
                             >
-                                <Plus className="size-3.5" />
+                                
                                 <span>{isSaving ? "Menyimpan..." : "Obat"}</span>
                             </Button>
                         </div>
@@ -478,14 +466,14 @@ export default function ResepObat() {
                                                 <Button
                                                     type="button"
                                                     variant="ghost"
-                                                    size="icon-xs"
+                                                    size="xs"
                                                     onClick={() =>
                                                         handleHapusObat(item.id)
                                                     }
                                                     aria-label={`Hapus obat ${item.namaObat}`}
                                                     className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                                                 >
-                                                    <Trash2 className="size-3.5" />
+                                                    Hapus
                                                 </Button>
                                             </TableCell>
                                         </TableRow>
@@ -509,10 +497,7 @@ export default function ResepObat() {
             {/* CARD 2: PREVIEW LEMBAR RESEP - 1 LAPISAN */}
             <Card size="sm">
                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
-                    <CardTitle className="flex items-center gap-2">
-                        <FileText className="size-4 shrink-0 text-primary" />
-                        <span>Preview Lembar Resep</span>
-                    </CardTitle>
+                    <CardTitle>Preview Lembar Resep</CardTitle>
                     <CardAction>
                         <Button
                             type="button"

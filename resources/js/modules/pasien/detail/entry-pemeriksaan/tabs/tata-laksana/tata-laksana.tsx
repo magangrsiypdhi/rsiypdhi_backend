@@ -1,4 +1,3 @@
-import { Activity, ClipboardList, HeartHandshake } from "lucide-react";
 import { Badge } from "~/components/ui/badge";
 import {
     Card,
@@ -83,10 +82,7 @@ export default function TataLaksana() {
             {isPoliRehab && (
                 <Card size="sm">
                     <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
-                        <CardTitle className="flex items-center gap-2">
-                            <Activity className="size-4 shrink-0 text-primary" />
-                            <span>Program Rehabilitasi Medik (KFR)</span>
-                        </CardTitle>
+                        <CardTitle>Program Rehabilitasi Medik (KFR)</CardTitle>
                         <CardAction className="flex flex-wrap items-center gap-3">
                             <div className="flex items-center gap-1.5">
                                 <Checkbox
@@ -237,10 +233,7 @@ export default function TataLaksana() {
             {/* CARD 2: RENCANA TATA LAKSANA & PENUNJANG - 1 LAPISAN */}
             <Card size="sm">
                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
-                    <CardTitle className="flex items-center gap-2">
-                        <ClipboardList className="size-4 shrink-0 text-primary" />
-                        <span>Rencana Tata Laksana &amp; Penunjang</span>
-                    </CardTitle>
+                    <CardTitle>Rencana Tata Laksana &amp; Penunjang</CardTitle>
                     <CardAction>
                         <Badge
                             variant="outline"
@@ -305,10 +298,7 @@ export default function TataLaksana() {
             {/* CARD 3: EDUKASI, SPIRITUAL & TINDAK LANJUT PULANG - 1 LAPISAN */}
             <Card size="sm">
                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
-                    <CardTitle className="flex items-center gap-2">
-                        <HeartHandshake className="size-4 shrink-0 text-primary" />
-                        <span>Edukasi, Spiritual &amp; Tindak Lanjut</span>
-                    </CardTitle>
+                    <CardTitle>Edukasi, Spiritual &amp; Tindak Lanjut</CardTitle>
                     <CardAction>
                         <Badge
                             variant="outline"

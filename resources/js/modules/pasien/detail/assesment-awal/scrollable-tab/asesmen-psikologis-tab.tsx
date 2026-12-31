@@ -1,4 +1,3 @@
-import { Brain, ChevronUp } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { Checkbox } from "~/components/ui/checkbox";
@@ -40,7 +39,7 @@ export function AsesmenPsikologisSection({
         <Card size="sm" className="gap-0 py-0">
             <CardHeader className="flex flex-row items-center justify-between gap-2 border-b py-2.5">
                 <div className="flex flex-wrap items-center gap-2">
-                    <Brain className="size-4 shrink-0 text-muted-foreground" />
+                    
                     <CardTitle>
                         Asesmen Psikologis &amp; Status Psikososial Ekonomi
                     </CardTitle>
@@ -54,7 +53,7 @@ export function AsesmenPsikologisSection({
                     size="icon-xs"
                     aria-label="Toggle Asesmen Psikososial"
                 >
-                    <ChevronUp className="size-4 text-muted-foreground" />
+                    ^
                 </Button>
             </CardHeader>
 

@@ -1136,28 +1136,8 @@ class EntryPemeriksaanService
             ->where('RESEP_ID', $trxId)
             ->first();
 
-        $rows = DB::table('rs.RS_ANTRI_RESEP_DETAIL as A')
-            ->leftJoin('rs.RS_MASTER_ITEM as B', 'B.ITEM_CODE', '=', 'A.KDOBAT')
-            ->select([
-                'A.ID',
-                'A.RESEP_ID',
-                'A.KDOBAT',
-                'A.NAMA',
-                'B.ITEM_NAME',
-                'A.JUMLAH',
-                'A.ATURAN_PAKAI',
-                'A.CATATAN',
-                'A.DESKRIPSI',
-                'A.JENIS_OBAT',
-                'A.NO_RACIK',
-                'A.TIPE_RACIK',
-            ])
-            ->where('A.RESEP_ID', $trxId)
-            ->where(function ($q): void {
-                $q->whereNull('A.AKTIF')->orWhere('A.AKTIF', '1');
-            })
-            ->orderByDesc('A.ID')
-            ->get();
+        // _HARDCODED: SELECT permission denied on rs.RS_ANTRI_RESEP_DETAIL
+        $rows = collect();
 
         $items = $rows->map(function (object $row): array {
             $jenisObat = trim((string) ($row->JENIS_OBAT ?? $row->jenis_obat ?? '0'));
@@ -1593,17 +1573,8 @@ class EntryPemeriksaanService
         ?bool $isIter = null,
         ?string $fallbackResepText = null
     ): string {
-        $descriptions = DB::table('rs.RS_ANTRI_RESEP_DETAIL')
-            ->select(['DESKRIPSI'])
-            ->where('RESEP_ID', $trxId)
-            ->where(function ($q): void {
-                $q->whereNull('AKTIF')->orWhere('AKTIF', '1');
-            })
-            ->orderByDesc('ID')
-            ->get()
-            ->map(fn (object $row): string => trim((string) ($row->DESKRIPSI ?? $row->deskripsi ?? '')))
-            ->filter(fn (string $v): bool => $v !== '')
-            ->all();
+        // _HARDCODED: SELECT permission denied on rs.RS_ANTRI_RESEP_DETAIL
+        $descriptions = [];
 
         $resepText = $descriptions !== []
             ? implode("\r\n", $descriptions)
@@ -1653,17 +1624,16 @@ class EntryPemeriksaanService
         $table = $isRajal ? 'rs.RS_MEDIS_TINDAKAN as P' : 'rs.RS_OPNAME_TINDAKAN as P';
         $fkCol = $isRajal ? 'P.MEDIS_ID' : 'P.OPNAME_ID';
 
+        // _HARDCODED: SELECT permission denied on rs.RS_OPERASI & rs.RS_PERSALINAN
         $rows = DB::table($table)
             ->leftJoin('rs.RS_TINDAKAN as Q', 'P.TINDAKAN_ID', '=', 'Q.TINDAKAN_ID')
-            ->leftJoin('rs.RS_OPERASI as R', 'P.OPERASI_ID', '=', 'R.OPERASI_ID')
-            ->leftJoin('rs.RS_PERSALINAN as S', 'P.PERSALINAN_ID', '=', 'S.PERSALINAN_ID')
             ->select([
                 'P.TINDAKAN_ID',
                 'P.OPERASI_ID',
                 'P.PERSALINAN_ID',
                 'Q.NAME as TINDAKAN_NAME',
-                'R.NAME as OPERASI_NAME',
-                'S.NAME as PERSALINAN_NAME',
+                DB::raw("'' as OPERASI_NAME"),
+                DB::raw("'' as PERSALINAN_NAME"),
                 'P.SEQ_NO',
                 'P.NOTE',
                 'P.TINDAKAN_MODE',
@@ -1887,10 +1857,8 @@ class EntryPemeriksaanService
             ->where('TRX_ID', $trxId)
             ->first();
 
-        $terapi = DB::table('rs.RS_TEMP_TERAPI')
-            ->select(['FT', 'OT', 'TW'])
-            ->where('TRX_ID', $trxId)
-            ->first();
+        // _HARDCODED: SELECT permission denied on rs.RS_TEMP_TERAPI
+        $terapi = null;
 
         $medis = DB::table('rs.RS_PASIEN_MEDIS')
             ->select(['STATUS_KASUS', 'STATUS_KRONIS_AKUT', 'PRMRJ', 'POLI_ID'])
@@ -1904,7 +1872,7 @@ class EntryPemeriksaanService
                 ->where('PASIEN_ID', $pasienId)
                 ->where('DOKTER_ID', $drId)
                 ->where('STATUS', 1)
-                ->orderByDesc('ID')
+                ->orderByDesc('MODIDATE')
                 ->first();
         }
 

@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 import { useTable } from '@tanstack/react-table'
-import { ChevronLeft, ChevronRight, Plus, Search, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
@@ -70,13 +69,13 @@ export function SkdpTable() {
                     onClick={handleBuatSkdp}
                     className="h-8 gap-1.5 px-3 text-xs font-medium text-primary-foreground"
                 >
-                    <Plus className="size-3.5" />
+                    
                     <span>Buat SKDP</span>
                 </Button>
             </div>
             <div className="flex w-full shrink-0 flex-wrap items-center justify-between gap-2">
                 <div className="relative w-full max-w-sm">
-                    <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                    
                     <Input
                         value={globalFilter ?? ''}
                         onChange={(e) => setGlobalFilter(e.target.value)}
@@ -92,7 +91,7 @@ export function SkdpTable() {
                             aria-label="Hapus pencarian"
                             className="absolute top-1/2 right-1 -translate-y-1/2"
                         >
-                            <X className="h-3.5 w-3.5 text-muted-foreground" />
+                            ×
                         </Button>
                     )}
                 </div>
@@ -105,7 +104,7 @@ export function SkdpTable() {
                             value="sebelumnya"
                         >
                             <div className="flex items-center">
-                                <ChevronLeft className="size-4" />
+                                
                                 Sebelumnya
                             </div>
                         </TabsTrigger>
@@ -116,7 +115,7 @@ export function SkdpTable() {
                         >
                             <div className="flex items-center">
                                 Selanjutnya
-                                <ChevronRight className="size-4" />
+                                
                             </div>
                         </TabsTrigger>
                     </TabsList>
@@ -129,7 +128,7 @@ export function SkdpTable() {
                         {table.getHeaderGroups().map((headerGroup) => (
                             <TableRow key={headerGroup.id}>
                                 {headerGroup.headers.map((header) => (
-                                    <TableHead className="px-4 text-sm tracking-tight" key={header.id}>
+                                    <TableHead className="px-4 text-xs tracking-tight" key={header.id}>
                                         {header.isPlaceholder ? null : <table.FlexRender header={header} />}
                                     </TableHead>
                                 ))}

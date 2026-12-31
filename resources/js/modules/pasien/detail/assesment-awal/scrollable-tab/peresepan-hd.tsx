@@ -1,4 +1,3 @@
-import { FileText, Plus, Save, Trash2, User } from 'lucide-react'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { Checkbox } from '~/components/ui/checkbox'
@@ -91,7 +90,7 @@ export function PeresepanHdModal() {
             {/* HEADER IDENTITAS PASIEN HD */}
             <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/30 px-2.5 py-1.5 pr-8">
                 <div className="flex min-w-0 items-center gap-2">
-                    <User className="size-3.5 shrink-0 text-primary" />
+                    
                     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                         <span className="text-xs font-semibold text-foreground">SRI MARSANTI, NY</span>
                         <span className="font-mono text-2xs font-medium text-primary">RM: 185193</span>
@@ -385,7 +384,7 @@ export function PeresepanHdModal() {
                                 size="xs"
                                 className="h-6 gap-1 rounded-md bg-primary px-2 text-xs font-medium text-primary-foreground hover:bg-primary/90"
                             >
-                                <Plus className="size-3.5" />
+                                
                                 Tambah
                             </Button>
                         </div>
@@ -402,10 +401,10 @@ export function PeresepanHdModal() {
                                                 <Button
                                                     type="button"
                                                     variant="ghost"
-                                                    size="icon-xs"
+                                                    size="xs"
                                                     aria-label="Hapus instruksi"
                                                 >
-                                                    <Trash2 className="size-3 text-muted-foreground hover:text-destructive" />
+                                                    Hapus
                                                 </Button>
                                             </TableCell>
                                         </TableRow>
@@ -435,7 +434,7 @@ export function PeresepanHdModal() {
                                 size="xs"
                                 className="h-6 gap-1 rounded-md bg-primary px-2 text-xs font-medium text-primary-foreground hover:bg-primary/90"
                             >
-                                <Plus className="size-3.5" />
+                                
                                 Tambah
                             </Button>
                         </div>
@@ -452,10 +451,10 @@ export function PeresepanHdModal() {
                                                 <Button
                                                     type="button"
                                                     variant="ghost"
-                                                    size="icon-xs"
+                                                    size="xs"
                                                     aria-label="Hapus sasaran"
                                                 >
-                                                    <Trash2 className="size-3 text-muted-foreground hover:text-destructive" />
+                                                    Hapus
                                                 </Button>
                                             </TableCell>
                                         </TableRow>
@@ -657,7 +656,7 @@ export function PeresepanHdModal() {
                             size="xs"
                             className="h-6 w-full justify-center gap-1.5 rounded-md px-2 text-xs font-medium text-primary hover:bg-muted/50"
                         >
-                            <FileText className="size-3.5" />
+                            
                             Cetak Pengantar HD
                         </Button>
 
@@ -674,7 +673,7 @@ export function PeresepanHdModal() {
                             size="xs"
                             className="h-6 w-full justify-center gap-1.5 rounded-md bg-primary px-2 text-xs font-medium text-primary-foreground hover:bg-primary/90"
                         >
-                            <Save className="size-3.5" />
+                            
                             Simpan Peresepan
                         </Button>
                     </div>

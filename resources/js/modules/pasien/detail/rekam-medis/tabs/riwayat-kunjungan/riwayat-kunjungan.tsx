@@ -1,6 +1,5 @@
 import { router, usePage } from "@inertiajs/react";
 import { format, isValid } from "date-fns";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
 import { RiwayatKunjunganSkeleton } from "~/components/loading-skeletons";
 import { Badge } from "~/components/ui/badge";
@@ -389,7 +388,7 @@ function Pagination({
                     disabled={page <= 1}
                     onClick={() => onPageChange(page - 1)}
                 >
-                    <ChevronLeft />
+                    
                     Sebelumnya
                 </Button>
 
@@ -421,7 +420,7 @@ function Pagination({
                     onClick={() => onPageChange(page + 1)}
                 >
                     Selanjutnya
-                    <ChevronRight />
+                    
                 </Button>
             </nav>
         </div>

@@ -1,4 +1,3 @@
-import { Activity, AlertTriangle, Maximize2, Pill, Stethoscope } from 'lucide-react'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
@@ -22,7 +21,7 @@ export default function ResumeMedis() {
                 <Card className="gap-0 overflow-hidden py-0 bg-muted/20">
                     <CardHeader className="flex flex-row items-start justify-between gap-2 px-2 py-2">
                         <div className="flex items-start gap-2.5">
-                            <Stethoscope className="mt-1 size-4 shrink-0 text-muted-foreground" />
+                            
 
                             <div className="space-y-0.5">
                                 <CardTitle className="text-sm font-semibold">
@@ -33,8 +32,8 @@ export default function ResumeMedis() {
                                 </CardDescription>
                             </div>
                         </div>
-                        <Button type="button" variant="ghost" size="icon-xs" aria-label="Perbesar SOAP">
-                            <Maximize2 className="size-3.5 text-muted-foreground" />
+                        <Button type="button" variant="ghost" size="xs" aria-label="Perbesar SOAP">
+                            Perbesar
                         </Button>
                     </CardHeader>
 
@@ -94,7 +93,7 @@ export default function ResumeMedis() {
                 {/* Card Tindakan Medis */}
                 <Card className="gap-0 overflow-hidden py-0 bg-muted/20">
                     <CardHeader className="flex flex-row items-center gap-2.5 px-2 py-2">
-                        <Activity className="size-4 shrink-0 text-muted-foreground" />
+                        
                         <CardTitle className="text-sm font-semibold">Tindakan Medis</CardTitle>
                     </CardHeader>
 
@@ -125,7 +124,7 @@ export default function ResumeMedis() {
                 {/* Card e Resep */}
                 <Card className="gap-0 overflow-hidden py-0 bg-muted/20">
                     <CardHeader className="flex flex-row items-center gap-2.5 px-2 py-2">
-                        <Pill className="size-4 shrink-0 text-muted-foreground" />
+                        
                         <CardTitle className="text-sm font-semibold">e Resep</CardTitle>
                     </CardHeader>
 
@@ -147,7 +146,7 @@ export default function ResumeMedis() {
                 {/* Card Catatan Penting */}
                 <Card className="gap-0 overflow-hidden border-destructive/25 py-0 bg-muted/20">
                     <CardHeader className="flex flex-row items-center gap-2.5 px-2 py-2">
-                        <AlertTriangle className="size-4 shrink-0 text-destructive" />
+                        
                         <CardTitle className="text-sm font-semibold text-destructive">Catatan Penting</CardTitle>
                     </CardHeader>
 

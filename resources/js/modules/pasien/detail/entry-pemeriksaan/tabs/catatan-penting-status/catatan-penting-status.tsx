@@ -1,4 +1,3 @@
-import { FileWarning, ShieldAlert } from "lucide-react";
 import { Badge } from "~/components/ui/badge";
 import {
     Card,
@@ -57,10 +56,7 @@ export default function CatatanPentingStatus() {
             {/* CARD 1: CATATAN PENTING PASIEN - 1 LAPISAN */}
             <Card size="sm">
                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
-                    <CardTitle className="flex items-center gap-2">
-                        <FileWarning className="size-4 shrink-0 text-primary" />
-                        <span>Catatan Penting Pasien</span>
-                    </CardTitle>
+                    <CardTitle>Catatan Penting Pasien</CardTitle>
                     <CardAction>
                         <Badge
                             variant="outline"
@@ -98,10 +94,7 @@ export default function CatatanPentingStatus() {
             {/* CARD 2: STATUS PENYAKIT & KEWASPADAAN TRANSMISI - 1 LAPISAN */}
             <Card size="sm">
                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
-                    <CardTitle className="flex items-center gap-2">
-                        <ShieldAlert className="size-4 shrink-0 text-primary" />
-                        <span>Status Penyakit &amp; Kewaspadaan Transmisi</span>
-                    </CardTitle>
+                    <CardTitle>Status Penyakit &amp; Kewaspadaan Transmisi</CardTitle>
                     <CardAction>
                         <Badge
                             variant="outline"

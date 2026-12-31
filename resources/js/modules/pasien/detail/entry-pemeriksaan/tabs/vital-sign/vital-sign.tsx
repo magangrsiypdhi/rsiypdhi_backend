@@ -1,5 +1,4 @@
 import { useForm, usePage } from "@inertiajs/react";
-import { Activity, Ruler, Save } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useEntryPemeriksaan } from "../../context/entry-pemeriksaan-context";
 import { Badge } from "~/components/ui/badge";
@@ -264,7 +263,7 @@ function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
             <Card size="sm">
                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
                     <CardTitle className="flex items-center gap-2">
-                        <Activity className="size-4 shrink-0 text-primary" />
+                        
                         <span>Tanda-Tanda Vital</span>
                     </CardTitle>
                     <CardAction>
@@ -441,7 +440,7 @@ function VitalSignForm({ pasienId, trxId, defaultValues }: VitalSignFormProps) {
             <Card size="sm">
                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
                     <CardTitle className="flex items-center gap-2">
-                        <Ruler className="size-4 shrink-0 text-primary" />
+                        
                         <span>Antropometri &amp; Skala Nyeri</span>
                     </CardTitle>
                     <CardAction>
