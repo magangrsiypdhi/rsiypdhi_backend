@@ -1,4 +1,6 @@
+import { router } from "@inertiajs/react";
 import { Plus, Receipt, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
@@ -26,7 +28,8 @@ import {
     TableHeader,
     TableRow,
 } from "~/components/ui/table";
-import { HARDCODED_PEMERIKSAAN_STATE } from "../persistance/mock-data";
+import { toast } from "~/components/ui/toast";
+import { useEntryPemeriksaan } from "../../context/entry-pemeriksaan-context";
 
 const MODE_TINDAKAN_OPTIONS = [
     { value: "Reguler", label: "Reguler" },
@@ -34,7 +37,84 @@ const MODE_TINDAKAN_OPTIONS = [
 ] as const;
 
 export default function TindakanBilling() {
-    const state = HARDCODED_PEMERIKSAAN_STATE;
+    const { state, pasienId, trxId } = useEntryPemeriksaan();
+
+    const [kodeTindakan, setKodeTindakan] = useState("");
+    const [namaTindakan, setNamaTindakan] = useState("");
+    const [mode, setMode] = useState<"Reguler" | "Cito">("Reguler");
+    const [keterangan, setKeterangan] = useState("");
+    const [isSaving, setIsSaving] = useState(false);
+
+    const handleTambah = () => {
+        if (!kodeTindakan.trim()) {
+            toast.add({
+                type: "error",
+                description: "Kode tindakan wajib diisi.",
+            });
+            return;
+        }
+
+        router.post(
+            `/dashboard/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/tindakan`,
+            {
+                trx_id: trxId,
+                kode_tindakan: kodeTindakan.trim(),
+                mode,
+                keterangan: keterangan.trim(),
+                perawatan: state.jenisLayanan === "RAWAT INAP" ? "RI" : "RJ",
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                only: ["tindakan", "flash"],
+                onStart: () => setIsSaving(true),
+                onFinish: () => setIsSaving(false),
+                onSuccess: () => {
+                    setKodeTindakan("");
+                    setNamaTindakan("");
+                    setKeterangan("");
+                    toast.add({
+                        type: "success",
+                        description: "Berhasil menambahkan tindakan.",
+                    });
+                },
+                onError: () => {
+                    toast.add({
+                        type: "error",
+                        description: "Gagal menambahkan tindakan.",
+                    });
+                },
+            },
+        );
+    };
+
+    const handleHapus = (kode: string) => {
+        router.post(
+            `/dashboard/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/tindakan/delete`,
+            {
+                trx_id: trxId,
+                kode_tindakan: kode,
+                perawatan: state.jenisLayanan === "RAWAT INAP" ? "RI" : "RJ",
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                only: ["tindakan", "flash"],
+                onSuccess: () => {
+                    toast.add({
+                        type: "success",
+                        description: "Tindakan berhasil dihapus.",
+                    });
+                },
+                onError: () => {
+                    toast.add({
+                        type: "error",
+                        description: "Gagal menghapus tindakan.",
+                    });
+                },
+            },
+        );
+    };
 
     return (
         <div className="space-y-3 p-px text-xs">
@@ -68,6 +148,10 @@ export default function TindakanBilling() {
                             </Label>
                             <Input
                                 id="tnd-kode"
+                                value={kodeTindakan}
+                                onChange={(e) =>
+                                    setKodeTindakan(e.target.value)
+                                }
                                 placeholder="B10001"
                                 className="h-8 font-mono text-xs"
                             />
@@ -82,6 +166,10 @@ export default function TindakanBilling() {
                             </Label>
                             <Input
                                 id="tnd-nama"
+                                value={namaTindakan}
+                                onChange={(e) =>
+                                    setNamaTindakan(e.target.value)
+                                }
                                 placeholder="Cari tindakan (misal: Konsultasi Dokter, Nebulizer)..."
                                 className="h-8 text-xs"
                             />
@@ -94,7 +182,15 @@ export default function TindakanBilling() {
                             >
                                 Mode
                             </Label>
-                            <Select defaultValue="Reguler">
+                            <Select
+                                value={mode}
+                                onValueChange={(val) =>
+                                    setMode(
+                                        (val as "Reguler" | "Cito") ??
+                                            "Reguler",
+                                    )
+                                }
+                            >
                                 <SelectTrigger
                                     id="tnd-mode"
                                     className="h-8 w-full text-xs"
@@ -124,6 +220,8 @@ export default function TindakanBilling() {
                             </Label>
                             <Input
                                 id="tnd-note"
+                                value={keterangan}
+                                onChange={(e) => setKeterangan(e.target.value)}
                                 placeholder="Opsional..."
                                 className="h-8 text-xs"
                             />
@@ -133,10 +231,14 @@ export default function TindakanBilling() {
                             <Button
                                 type="button"
                                 size="xs"
+                                disabled={isSaving}
+                                onClick={handleTambah}
                                 className="h-8 w-full gap-1 bg-primary text-xs font-medium text-primary-foreground hover:bg-primary/90"
                             >
                                 <Plus className="size-3.5" />
-                                <span>Tindakan</span>
+                                <span>
+                                    {isSaving ? "Menyimpan..." : "Tindakan"}
+                                </span>
                             </Button>
                         </div>
                     </div>
@@ -194,6 +296,11 @@ export default function TindakanBilling() {
                                                     type="button"
                                                     variant="ghost"
                                                     size="icon-xs"
+                                                    onClick={() =>
+                                                        handleHapus(
+                                                            tnd.kodeTindakan,
+                                                        )
+                                                    }
                                                     aria-label={`Hapus tindakan ${tnd.namaTindakan}`}
                                                     className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                                                 >

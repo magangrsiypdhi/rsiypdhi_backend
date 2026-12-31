@@ -81,6 +81,24 @@ Route::prefix('rawat_jalan')->group(function () {
                     Route::get('/prosedur/master', [EntryPemeriksaanController::class, 'searchProsedurMaster']);
                     Route::post('/prosedur', [EntryPemeriksaanController::class, 'saveProsedur']);
                     Route::post('/prosedur/delete', [EntryPemeriksaanController::class, 'deleteProsedur']);
+
+                    // RESEP OBAT
+                    Route::get('/resep', [EntryPemeriksaanController::class, 'getResep']);
+                    Route::get('/resep/obat/master', [EntryPemeriksaanController::class, 'searchObatMaster']);
+                    Route::post('/resep', [EntryPemeriksaanController::class, 'saveResepItem']);
+                    Route::post('/resep/delete', [EntryPemeriksaanController::class, 'deleteResepItem']);
+                    Route::post('/resep/delete-all', [EntryPemeriksaanController::class, 'deleteAllResep']);
+
+                    // TINDAKAN BILLING
+                    Route::get('/tindakan', [EntryPemeriksaanController::class, 'getTindakan']);
+                    Route::get('/tindakan/master', [EntryPemeriksaanController::class, 'searchTindakanMaster']);
+                    Route::post('/tindakan', [EntryPemeriksaanController::class, 'saveTindakan']);
+                    Route::post('/tindakan/delete', [EntryPemeriksaanController::class, 'deleteTindakan']);
+
+                    // HISTORI & SUBMIT PEMERIKSAAN
+                    Route::get('/histori', [EntryPemeriksaanController::class, 'getHistoriKunjungan']);
+                    Route::get('/histori/resep', [EntryPemeriksaanController::class, 'lihatResepHistori']);
+                    Route::post('/submit', [EntryPemeriksaanController::class, 'submitPemeriksaan']);
                 });
 
             // ASESMEN AWAL

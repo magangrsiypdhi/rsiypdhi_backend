@@ -214,4 +214,181 @@ class InertiaEntryPemeriksaanController extends Controller
 
         return back()->with('success', 'Berhasil menghapus prosedur.');
     }
+
+    public function saveResepItem(Request $request, string $pasien_id): RedirectResponse
+    {
+        $validated = $request->validate([
+            'trx_id' => ['required', 'string'],
+            'id' => ['nullable', 'integer'],
+            'kode_obat' => ['required', 'string'],
+            'nama_obat' => ['required', 'string'],
+            'jumlah' => ['nullable', 'string'],
+            'aturan_pakai' => ['nullable', 'string'],
+            'catatan' => ['nullable', 'string'],
+            'poli_id' => ['nullable', 'string'],
+            'nama_poli' => ['nullable', 'string'],
+            'perawatan' => ['nullable', 'string', 'in:RJ,RI'],
+        ]);
+
+        $drId = $this->resolveDoctorId($request);
+        $userId = (string) ($request->user()?->user_id ?? $drId);
+
+        $this->entryPemeriksaanService->saveResepItem(
+            trxId: (string) $validated['trx_id'],
+            pasienId: $pasien_id,
+            drId: $drId,
+            userId: $userId,
+            poliId: (string) ($validated['poli_id'] ?? ''),
+            namaPoli: (string) ($validated['nama_poli'] ?? ''),
+            perawatan: (string) ($validated['perawatan'] ?? self::DEFAULT_PERAWATAN),
+            payload: $validated,
+        );
+
+        return back()->with('success', 'Berhasil menyimpan item resep.');
+    }
+
+    public function deleteResepItem(Request $request, string $pasien_id): RedirectResponse
+    {
+        $validated = $request->validate([
+            'trx_id' => ['required', 'string'],
+            'id' => ['required', 'integer'],
+        ]);
+
+        $drId = $this->resolveDoctorId($request);
+        $userId = (string) ($request->user()?->user_id ?? $drId);
+
+        $this->entryPemeriksaanService->deleteResepItem(
+            trxId: (string) $validated['trx_id'],
+            id: (int) $validated['id'],
+            pasienId: $pasien_id,
+            drId: $drId,
+            userId: $userId,
+        );
+
+        return back()->with('success', 'Berhasil menghapus item resep.');
+    }
+
+    public function deleteAllResep(Request $request, string $pasien_id): RedirectResponse
+    {
+        $validated = $request->validate([
+            'trx_id' => ['required', 'string'],
+        ]);
+
+        $drId = $this->resolveDoctorId($request);
+        $userId = (string) ($request->user()?->user_id ?? $drId);
+
+        $this->entryPemeriksaanService->deleteAllResep(
+            trxId: (string) $validated['trx_id'],
+            pasienId: $pasien_id,
+            drId: $drId,
+            userId: $userId,
+        );
+
+        return back()->with('success', 'Berhasil mengosongkan resep.');
+    }
+
+    public function copyResep(Request $request, string $pasien_id): RedirectResponse
+    {
+        $validated = $request->validate([
+            'source_trx_id' => ['required', 'string'],
+            'target_trx_id' => ['required', 'string'],
+            'poli_id' => ['nullable', 'string'],
+            'nama_poli' => ['nullable', 'string'],
+            'perawatan' => ['nullable', 'string', 'in:RJ,RI'],
+        ]);
+
+        $drId = $this->resolveDoctorId($request);
+        $userId = (string) ($request->user()?->user_id ?? $drId);
+
+        $this->entryPemeriksaanService->copyResep(
+            sourceTrxId: (string) $validated['source_trx_id'],
+            targetTrxId: (string) $validated['target_trx_id'],
+            pasienId: $pasien_id,
+            drId: $drId,
+            userId: $userId,
+            poliId: (string) ($validated['poli_id'] ?? ''),
+            namaPoli: (string) ($validated['nama_poli'] ?? ''),
+            perawatan: (string) ($validated['perawatan'] ?? self::DEFAULT_PERAWATAN),
+        );
+
+        return back()->with('success', 'Berhasil menyalin resep.');
+    }
+
+    public function saveTindakan(Request $request, string $pasien_id): RedirectResponse
+    {
+        $validated = $request->validate([
+            'trx_id' => ['required', 'string'],
+            'kode_tindakan' => ['required', 'string'],
+            'mode' => ['nullable', 'string', 'in:Reguler,Cito,reguler,cito,0,1'],
+            'keterangan' => ['nullable', 'string'],
+            'harga' => ['nullable', 'numeric'],
+            'perawatan' => ['nullable', 'string', 'in:RJ,RI'],
+        ]);
+
+        $drId = $this->resolveDoctorId($request);
+        $userId = (string) ($request->user()?->user_id ?? $drId);
+
+        $this->entryPemeriksaanService->saveTindakan(
+            trxId: (string) $validated['trx_id'],
+            drId: $drId,
+            userId: $userId,
+            perawatan: (string) ($validated['perawatan'] ?? self::DEFAULT_PERAWATAN),
+            payload: $validated,
+        );
+
+        return back()->with('success', 'Berhasil menambahkan tindakan.');
+    }
+
+    public function deleteTindakan(Request $request, string $pasien_id): RedirectResponse
+    {
+        $validated = $request->validate([
+            'trx_id' => ['required', 'string'],
+            'kode_tindakan' => ['required', 'string'],
+            'seq_no' => ['nullable', 'integer'],
+            'perawatan' => ['nullable', 'string', 'in:RJ,RI'],
+        ]);
+
+        $this->entryPemeriksaanService->deleteTindakan(
+            trxId: (string) $validated['trx_id'],
+            tindakanId: (string) $validated['kode_tindakan'],
+            seqNo: isset($validated['seq_no']) ? (int) $validated['seq_no'] : null,
+            perawatan: (string) ($validated['perawatan'] ?? self::DEFAULT_PERAWATAN),
+        );
+
+        return back()->with('success', 'Berhasil menghapus tindakan.');
+    }
+
+    public function submitPemeriksaan(Request $request, string $pasien_id): RedirectResponse
+    {
+        $trxId = (string) ($request->query('trx_id') ?? $request->input('trx_id') ?? '');
+        if ($trxId === '') {
+            return back()->with('error', 'Nomor transaksi (trx_id) tidak ditemukan.');
+        }
+
+        $validated = $request->validate([
+            'perawatan' => ['nullable', 'string', 'in:RJ,RI'],
+            'rps' => ['required', 'string', 'min:10'],
+        ], [
+            'rps.required' => 'Deskripsi Riwayat Penyakit Sekarang (RPS) mohon diisi.',
+            'rps.min' => 'Deskripsi Riwayat Penyakit Sekarang (RPS) mohon lebih detail (minimal 10 karakter).',
+        ]);
+
+        $drId = $this->resolveDoctorId($request);
+        $userId = (string) ($request->user()?->user_id ?? $drId);
+        $namaDokter = (string) ($request->user()?->dokter?->name ?? $request->user()?->user_name ?? '');
+
+        $payload = $request->all();
+        $payload['nama_dokter'] = $payload['nama_dokter'] ?? $namaDokter;
+
+        $this->entryPemeriksaanService->submitPemeriksaan(
+            trxId: $trxId,
+            pasienId: $pasien_id,
+            drId: $drId,
+            userId: $userId,
+            perawatan: (string) ($validated['perawatan'] ?? self::DEFAULT_PERAWATAN),
+            payload: $payload,
+        );
+
+        return back()->with('success', 'Data pemeriksaan berhasil disimpan.');
+    }
 }

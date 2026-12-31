@@ -95,7 +95,14 @@ export function RiwayatKunjungan({
         };
     }>();
 
-    const [onlyMine, setOnlyMine] = useState(false);
+    const myDrId = (userAuth.dr_id ?? userAuth.dokter?.dr_id ?? "").trim();
+
+    const [onlyMine, setOnlyMine] = useState(() => {
+        if (typeof window === "undefined") return false;
+        return Boolean(
+            new URLSearchParams(window.location.search).get("filter_dr_id"),
+        );
+    });
     const [page, setPage] = useState(
         Number(props.riwayatKunjungan?.meta?.page ?? 1),
     );
@@ -127,7 +134,7 @@ export function RiwayatKunjungan({
 
         router.reload({
             data: {
-                dr_id: nextOnlyMine ? (userAuth.dr_id ?? "") : "",
+                filter_dr_id: nextOnlyMine ? myDrId : "",
                 page: nextPage,
                 per_page: nextPerPage,
             },
@@ -146,25 +153,27 @@ export function RiwayatKunjungan({
             <CardHeader className="flex shrink-0 flex-row items-center justify-between gap-2 px-3 py-2">
                 <CardTitle>Riwayat Kunjungan</CardTitle>
 
-                <Field
-                    orientation="horizontal"
-                    className="w-auto items-center gap-1.5"
-                >
-                    <Checkbox
-                        id="dokter-saya"
-                        checked={onlyMine}
-                        onCheckedChange={(v) => {
-                            reloadRiwayat({ onlyMine: v === true, page: 1 });
-                        }}
-                        className="cursor-pointer"
-                    />
-                    <FieldLabel
-                        htmlFor="dokter-saya"
-                        className="w-auto cursor-pointer select-none text-xs font-normal"
+                {myDrId !== "" && (
+                    <Field
+                        orientation="horizontal"
+                        className="w-auto items-center gap-1.5"
                     >
-                        Dokter Saya
-                    </FieldLabel>
-                </Field>
+                        <Checkbox
+                            id="dokter-saya"
+                            checked={onlyMine}
+                            onCheckedChange={(v) => {
+                                reloadRiwayat({ onlyMine: v === true, page: 1 });
+                            }}
+                            className="cursor-pointer"
+                        />
+                        <FieldLabel
+                            htmlFor="dokter-saya"
+                            className="w-auto cursor-pointer select-none text-xs font-normal"
+                        >
+                            Dokter Saya
+                        </FieldLabel>
+                    </Field>
+                )}
             </CardHeader>
 
             <div className="flex shrink-0 flex-wrap gap-x-3 gap-y-1 px-3 py-2 text-xs">
@@ -216,8 +225,9 @@ export function RiwayatKunjungan({
                                                 stripe[
                                                     stripeKey as keyof typeof stripe
                                                 ],
-                                                isActiveDoctor
-                                                    ? "bg-warning/20 hover:bg-warning/25"
+                                                myDrId !== "" &&
+                                                v.dr_id?.trim() === myDrId
+                                                    ? "bg-warning/20 hover:bg-warning/20"
                                                     : "hover:bg-muted/50",
                                             )}
                                         >

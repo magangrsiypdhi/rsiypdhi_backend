@@ -18,7 +18,7 @@ import {
 } from "~/components/ui/select";
 import { Separator } from "~/components/ui/separator";
 import { Textarea } from "~/components/ui/textarea";
-import { HARDCODED_PEMERIKSAAN_STATE } from "../persistance/mock-data";
+import { useEntryPemeriksaan } from "../../context/entry-pemeriksaan-context";
 
 const SIFAT_PENYAKIT_OPTIONS = [
     { value: "akut", label: "Akut" },
@@ -43,7 +43,14 @@ const KEWASPADAAN_TRANSMISI_OPTIONS = [
 ] as const;
 
 export default function CatatanPentingStatus() {
-    const state = HARDCODED_PEMERIKSAAN_STATE;
+    const { state, updateField } = useEntryPemeriksaan();
+
+    const toggleKewaspadaan = (item: string, checked: boolean) => {
+        const next = checked
+            ? Array.from(new Set([...state.kewaspadaan, item]))
+            : state.kewaspadaan.filter((k) => k !== item);
+        updateField("kewaspadaan", next);
+    };
 
     return (
         <div className="space-y-3 p-px text-xs">
@@ -78,7 +85,10 @@ export default function CatatanPentingStatus() {
                             id="cp-catatan-penting"
                             rows={3}
                             placeholder="Catatan khusus kondisi kronis, peringatan interaksi obat, atau perhatian klinis..."
-                            defaultValue={state.catatanPenting}
+                            value={state.catatanPenting}
+                            onChange={(e) =>
+                                updateField("catatanPenting", e.target.value)
+                            }
                             className="min-h-20 resize-y text-xs leading-relaxed"
                         />
                     </div>
@@ -113,7 +123,15 @@ export default function CatatanPentingStatus() {
                             >
                                 Sifat Penyakit
                             </Label>
-                            <Select defaultValue={state.sifatPenyakit}>
+                            <Select
+                                value={state.sifatPenyakit}
+                                onValueChange={(val) =>
+                                    updateField(
+                                        "sifatPenyakit",
+                                        (val as "akut" | "kronis") ?? "akut",
+                                    )
+                                }
+                            >
                                 <SelectTrigger
                                     id="cp-sifat-penyakit"
                                     className="h-8 w-full text-xs"
@@ -141,7 +159,19 @@ export default function CatatanPentingStatus() {
                             >
                                 Tingkat Penularan
                             </Label>
-                            <Select defaultValue={state.tingkatPenularan}>
+                            <Select
+                                value={state.tingkatPenularan}
+                                onValueChange={(val) =>
+                                    updateField(
+                                        "tingkatPenularan",
+                                        (val as
+                                            | "tidak-menular"
+                                            | "menular"
+                                            | "mudah-menular") ??
+                                            "tidak-menular",
+                                    )
+                                }
+                            >
                                 <SelectTrigger
                                     id="cp-tingkat-penularan"
                                     className="h-8 w-full text-xs"
@@ -169,7 +199,15 @@ export default function CatatanPentingStatus() {
                             >
                                 Kebutuhan Ruang Isolasi
                             </Label>
-                            <Select defaultValue={state.ruangIsolasi}>
+                            <Select
+                                value={state.ruangIsolasi}
+                                onValueChange={(val) =>
+                                    updateField(
+                                        "ruangIsolasi",
+                                        (val as "ya" | "tidak") ?? "tidak",
+                                    )
+                                }
+                            >
                                 <SelectTrigger
                                     id="cp-ruang-isolasi"
                                     className="h-8 w-full text-xs"
@@ -208,9 +246,15 @@ export default function CatatanPentingStatus() {
                                         >
                                             <Checkbox
                                                 id={checkboxId}
-                                                defaultChecked={state.kewaspadaan.includes(
+                                                checked={state.kewaspadaan.includes(
                                                     item,
                                                 )}
+                                                onCheckedChange={(checked) =>
+                                                    toggleKewaspadaan(
+                                                        item,
+                                                        Boolean(checked),
+                                                    )
+                                                }
                                                 className="size-3.5"
                                             />
                                             <Label
@@ -232,7 +276,10 @@ export default function CatatanPentingStatus() {
                             <div className="flex items-center gap-2">
                                 <Checkbox
                                     id="cp-prmrj"
-                                    defaultChecked={state.isPrmrj}
+                                    checked={state.isPrmrj}
+                                    onCheckedChange={(checked) =>
+                                        updateField("isPrmrj", Boolean(checked))
+                                    }
                                     className="size-3.5"
                                 />
                                 <Label

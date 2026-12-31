@@ -66,6 +66,13 @@ Route::middleware(['auth', 'ensureWebUserMiddleware'])->group(function () {
                             Route::post('/diagnosa/delete', [InertiaEntryPemeriksaanController::class, 'deleteDiagnosa']);
                             Route::post('/prosedur', [InertiaEntryPemeriksaanController::class, 'saveProsedur']);
                             Route::post('/prosedur/delete', [InertiaEntryPemeriksaanController::class, 'deleteProsedur']);
+                            Route::post('/resep', [InertiaEntryPemeriksaanController::class, 'saveResepItem']);
+                            Route::post('/resep/delete', [InertiaEntryPemeriksaanController::class, 'deleteResepItem']);
+                            Route::post('/resep/delete-all', [InertiaEntryPemeriksaanController::class, 'deleteAllResep']);
+                            Route::post('/resep/copy', [InertiaEntryPemeriksaanController::class, 'copyResep']);
+                            Route::post('/tindakan', [InertiaEntryPemeriksaanController::class, 'saveTindakan']);
+                            Route::post('/tindakan/delete', [InertiaEntryPemeriksaanController::class, 'deleteTindakan']);
+                            Route::post('/submit', [InertiaEntryPemeriksaanController::class, 'submitPemeriksaan']);
                         });
                     Route::get('/surat', [InertiaPasienController::class, 'surat']);
                 });
