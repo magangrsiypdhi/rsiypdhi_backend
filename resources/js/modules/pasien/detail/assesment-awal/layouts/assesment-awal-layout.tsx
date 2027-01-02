@@ -1,8 +1,7 @@
-import { router } from "@inertiajs/react";
+import { router, usePage } from "@inertiajs/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ScrollArea } from "~/components/ui/scroll-area";
-import { useReduceQueryParams } from "~/lib/use-reduce-query-params";
-import { useParams, useSearchParams } from "~/lib/router";
+import { useQueryParams } from "~/hooks/use-query-params";
 import { toast } from "~/components/ui/toast";
 import AssesmentAwalLeftside from "../components/assesment-awal-leftside";
 import AssesmentKeperawatan from "../scrollable-tab/assesment-keperawatan";
@@ -11,12 +10,12 @@ import { ASESMEN_AWAL_SECTION_IDS } from "../scrollable-tab/consts";
 import type { AsesmenAwalSectionId } from "../scrollable-tab/types";
 
 function RekamMedisLayout() {
-    const { searchParams, setSearchParams } = useReduceQueryParams();
-    const { pasien_id: pasienId = "" } = useParams<{ pasien_id: string }>();
-    const [pageSearchParams] = useSearchParams();
+    const { searchParams } = useQueryParams();
+    const { props } = usePage<{ pasien_id?: string }>();
+    const pasienId = props.pasien_id ?? "";
     const trxId =
-        pageSearchParams.get("trx_id") ??
-        pageSearchParams.get("medis_id") ??
+        searchParams.get("trx_id") ??
+        searchParams.get("medis_id") ??
         "";
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     const [scrollRoot, setScrollRoot] = useState<Element | null>(null);
@@ -101,8 +100,6 @@ function RekamMedisLayout() {
         <div className="grid h-full min-h-0 grid-cols-[260px_minmax(0,1fr)] gap-x-3">
             {/* Sidebar */}
             <AssesmentAwalLeftside
-                searchParams={searchParams}
-                setSearchParams={setSearchParams}
                 activeSection={activeSection}
                 onSelectSection={handleSelectSection}
                 onSave={handleSaveAsesmen}

@@ -1,4 +1,4 @@
-import { useReduceQueryParams } from "~/lib/use-reduce-query-params";
+import { useQueryParams } from "~/hooks/use-query-params";
 import type { BagianPengisianId } from "../components/entry-pemeriksaan-leftside";
 import Anamnesa from "../tabs/anamnesa/anamnesa";
 import CatatanPentingStatus from "../tabs/catatan-penting-status/catatan-penting-status";
@@ -35,7 +35,7 @@ function resolveTab(tab: string | null): BagianPengisianId {
 }
 
 function EntryPemeriksaanPage() {
-    const { searchParams } = useReduceQueryParams();
+    const { searchParams } = useQueryParams();
     const activeTab = resolveTab(searchParams.get("tab"));
 
     switch (activeTab) {

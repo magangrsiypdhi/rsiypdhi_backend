@@ -4,13 +4,13 @@ import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '~/components/ui/tabs'
-import { useReduceQueryParams } from '~/lib/use-reduce-query-params'
+import { useQueryParams } from '~/hooks/use-query-params'
 import { columns, type SuratPerintahMondokItem } from './columns'
 import { fetchSuratPerintahMondokData } from './fetch-data'
 import { features } from './table-features'
 
 export function SuratPerintahMondokTable() {
-    const { setSearchParams } = useReduceQueryParams()
+    const { setQueryParams } = useQueryParams()
     const [globalFilter, setGlobalFilter] = useState('')
     const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 })
 
@@ -43,10 +43,7 @@ export function SuratPerintahMondokTable() {
     })
 
     const handleBuatSpm = () => {
-        setSearchParams((old) => ({
-            ...Object.fromEntries(old),
-            new_spm: 'true',
-        }))
+        setQueryParams({ new_spm: 'true' })
     }
 
     return (

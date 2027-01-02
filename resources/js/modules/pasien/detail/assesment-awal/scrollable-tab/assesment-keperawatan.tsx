@@ -23,7 +23,7 @@ import {
     TableRow,
 } from "~/components/ui/table";
 import { toast } from "~/components/ui/toast";
-import { useParams, useSearchParams } from "~/lib/router";
+import { useQueryParams } from "~/hooks/use-query-params";
 import type { UserAuth } from "~/lib/types";
 import { AsesmenLanjutanSection } from "./asesmen-lanjutan-tab";
 import { AsesmenPsikologisSection } from "./asesmen-psikologis-tab";
@@ -180,13 +180,10 @@ export default function AssesmentKeperawatan({
     onRegisterSave,
     onSavingChange,
 }: AssesmentKeperawatanTabProps = {}) {
-    const { pasien_id: paramPasienId = "" } = useParams<{
-        pasien_id: string;
-    }>();
-    const [searchParams] = useSearchParams();
+    const { searchParams } = useQueryParams();
     const { props } = usePage<AsesmenPageProps>();
 
-    const pasienId = props.pasien_id ?? paramPasienId;
+    const pasienId = props.pasien_id ?? "";
     const medisId =
         searchParams.get("trx_id") ??
         searchParams.get("medisId") ??

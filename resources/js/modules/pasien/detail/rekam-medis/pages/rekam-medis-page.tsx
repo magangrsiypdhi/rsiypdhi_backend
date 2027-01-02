@@ -1,6 +1,6 @@
 import { usePage } from '@inertiajs/react'
 import type { UserAuth } from '~/lib/types'
-import { useReduceQueryParams } from '~/lib/use-reduce-query-params'
+import { useQueryParams } from '~/hooks/use-query-params'
 import Cppt from '../tabs/cppt/cppt'
 import FileScan from '../tabs/filescan/filescan'
 import ICareBpjs from '../tabs/icare-bpjs/icare-bpjs'
@@ -12,7 +12,7 @@ function RekamPage() {
         auth: { user: UserAuth }
         pasien_id: string
     }>()
-    const { searchParams } = useReduceQueryParams()
+    const { searchParams } = useQueryParams()
     const pasienId = props.pasien_id
     const userAuth = props.auth.user
     const activeTab = searchParams.get('tab') || 'riwayat_kunjungan'

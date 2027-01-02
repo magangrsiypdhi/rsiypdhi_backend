@@ -1,6 +1,6 @@
 import { ChevronRightIcon } from 'lucide-react'
 import * as React from 'react'
-import { Link } from '~/lib/router'
+import { Link } from '@inertiajs/react'
 import { cn } from '~/lib/utils'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '~/components/ui/collapsible'
 import {
@@ -40,7 +40,7 @@ function renderMenuLink(url?: string) {
         return <a href={url} target="_blank" rel="noreferrer" />
     }
 
-    return <Link to={url} />
+    return <Link href={url} />
 }
 
 type NavTreeItemProps = {

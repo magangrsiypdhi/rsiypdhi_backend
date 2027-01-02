@@ -13,13 +13,13 @@ import {
     type LucideIcon,
 } from "lucide-react";
 import { useMemo } from "react";
+import { useQueryParams } from "~/hooks/use-query-params";
 import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
 import { Checkbox } from "~/components/ui/checkbox";
 import { Item, ItemContent, ItemMedia, ItemTitle } from "~/components/ui/item";
 import { Label } from "~/components/ui/label";
 import { ScrollArea } from "~/components/ui/scroll-area";
-import type { SetURLSearchParams } from "~/lib/router";
 import { cn } from "~/lib/utils";
 
 export type BagianPengisianId =
@@ -279,8 +279,6 @@ function resolveActiveTab(tabParam: string | null): BagianPengisianId {
 }
 
 type Props = {
-    searchParams: URLSearchParams;
-    setSearchParams: SetURLSearchParams;
     state: PemeriksaanUIState;
     onUpdate: <K extends keyof PemeriksaanUIState>(
         key: K,
@@ -292,14 +290,13 @@ type Props = {
 };
 
 export default function EntryPemeriksaanLeftside({
-    searchParams,
-    setSearchParams,
     state,
     onUpdate,
     onSimpan,
     isSubmitting = false,
     onCetakResume,
 }: Props) {
+    const { searchParams, setQueryParams } = useQueryParams();
     const activeId = resolveActiveTab(searchParams.get("tab"));
     const isPoliRehab = ["PO10", "PO17", "PO23", "PO19"].includes(state.poliId);
 
@@ -374,13 +371,8 @@ export default function EntryPemeriksaanLeftside({
                                     size="xs"
                                     variant={isActive ? "muted" : "default"}
                                     onClick={() => {
-                                        setSearchParams(
-                                            (old) => {
-                                                const next =
-                                                    new URLSearchParams(old);
-                                                next.set("tab", tab.id);
-                                                return next;
-                                            },
+                                        setQueryParams(
+                                            { tab: tab.id },
                                             { replace: true },
                                         );
                                     }}

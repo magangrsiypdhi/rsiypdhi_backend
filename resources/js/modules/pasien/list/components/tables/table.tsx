@@ -1,7 +1,6 @@
 import { router } from '@inertiajs/react'
 import { AlertCircleIcon, ChevronLeft, ChevronRight, Search, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from '~/lib/router'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
@@ -118,8 +117,6 @@ type DataTableProps = {
 }
 
 export function DataTable({ filters, patients }: DataTableProps) {
-    const navigate = useNavigate()
-
     const validTabs: FilterTabId[] = ['belum', 'sudah', 'mutasi_ranap', 'semua']
     const statusPeriksa: FilterTabId = validTabs.includes(filters.status_periksa as FilterTabId)
         ? (filters.status_periksa as FilterTabId)
@@ -287,7 +284,7 @@ export function DataTable({ filters, patients }: DataTableProps) {
                                     <TableRow
                                         key={`${pasien.pasien_id}-${index}`}
                                         onDoubleClick={() =>
-                                            navigate(
+                                            router.visit(
                                                 pasien.medis_id
                                                     ? `/dashboard/rawat_jalan/pasien/${pasien.pasien_id}/rekam_medis?medis_id=${encodeURIComponent(pasien.medis_id)}`
                                                     : `/dashboard/rawat_jalan/pasien/${pasien.pasien_id}/rekam_medis`,

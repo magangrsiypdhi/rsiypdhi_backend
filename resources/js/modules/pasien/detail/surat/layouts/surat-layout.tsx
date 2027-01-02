@@ -1,24 +1,20 @@
 import { useEffect, type ReactNode } from "react";
-import { useReduceQueryParams } from "~/lib/use-reduce-query-params";
+import { useQueryParams } from "~/hooks/use-query-params";
 import SuratLeftSide from "../components/surat-leftside";
 
 function SuratLayout({ children }: { children: ReactNode }) {
-    const { searchParams, setSearchParams } = useReduceQueryParams();
+    const { searchParams, setQueryParams } = useQueryParams();
 
     useEffect(() => {
-        setSearchParams((old) => ({
-            ...Object.fromEntries(old),
-            tab: "surat_keterangan_sakit",
-        }));
-    }, []);
+        if (!searchParams.get("tab")) {
+            setQueryParams({ tab: "surat_keterangan_sakit" }, { replace: true });
+        }
+    }, [searchParams, setQueryParams]);
 
     return (
         <div className="grid h-full min-h-0 grid-cols-[260px_minmax(0,1fr)] gap-x-3">
             {/* Sidebar */}
-            <SuratLeftSide
-                searchParams={searchParams}
-                setSearchParams={setSearchParams}
-            />
+            <SuratLeftSide />
 
             {/* Main Content */}
             {children}

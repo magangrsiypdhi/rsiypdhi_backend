@@ -51,8 +51,7 @@ function formatNowDateTime() {
 }
 
 export default function DiagnosaProsedur() {
-    const { pasien_id } = useParams();
-    const [s] = useSearchParams();
+    const { searchParams } = useQueryParams();
     const { props } = usePage<{
         auth: { user: UserAuth };
         pasien_id?: string;
@@ -66,8 +65,8 @@ export default function DiagnosaProsedur() {
         props.banner?.visit?.poli_id ?? HARDCODED_PEMERIKSAAN_STATE.poliId;
     const isPoliRehab = ["PO10", "PO17", "PO23", "PO19"].includes(poliId);
 
-    const pasienId = props.pasien_id ?? pasien_id ?? "";
-    const trxId = s.get("trx_id") ?? props.trx_id ?? "";
+    const pasienId = props.pasien_id ?? "";
+    const trxId = searchParams.get("trx_id") ?? props.trx_id ?? "";
     const drId = props.auth.user.dr_id ?? props.auth.user.user_id;
     const userId = props.auth.user.user_id;
 
@@ -464,43 +463,48 @@ export default function DiagnosaProsedur() {
                                 placeholder="Ketik nama penyakit atau kode ICD 10 (misal J06.9)..."
                                 className="h-8 text-xs"
                             />
-                            {showDxDropdown && namaDiagnosa.trim().length >= 2 && (
-                                <div className="absolute top-full left-0 z-50 mt-1 max-h-52 w-full overflow-y-auto rounded-md border bg-popover p-1 shadow-md">
-                                    {isSearchingDx ? (
-                                        <div className="px-2.5 py-2 text-2xs text-muted-foreground">
-                                            Mencari diagnosa...
-                                        </div>
-                                    ) : dxSuggestions.length > 0 ? (
-                                        dxSuggestions.map((item) => (
-                                            <button
-                                                key={`${item.kode_icd10}-${item.nama}`}
-                                                type="button"
-                                                onMouseDown={(e) => {
-                                                    e.preventDefault();
-                                                    setNamaDiagnosa(item.nama);
-                                                    setSelectedKodeIcd10(
-                                                        item.kode_icd10,
-                                                    );
-                                                    setShowDxDropdown(false);
-                                                }}
-                                                className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs hover:bg-accent hover:text-accent-foreground"
-                                            >
-                                                <span className="shrink-0 font-mono text-2xs font-semibold text-primary">
-                                                    {item.kode_icd10}
-                                                </span>
-                                                <span className="truncate">
-                                                    {item.nama}
-                                                </span>
-                                            </button>
-                                        ))
-                                    ) : (
-                                        <div className="px-2.5 py-2 text-2xs text-muted-foreground">
-                                            Tidak ditemukan di master. Tekan
-                                            Diagnosa untuk simpan manual.
-                                        </div>
-                                    )}
-                                </div>
-                            )}
+                            {showDxDropdown &&
+                                namaDiagnosa.trim().length >= 2 && (
+                                    <div className="absolute top-full left-0 z-50 mt-1 max-h-52 w-full overflow-y-auto rounded-md border bg-popover p-1 shadow-md">
+                                        {isSearchingDx ? (
+                                            <div className="px-2.5 py-2 text-2xs text-muted-foreground">
+                                                Mencari diagnosa...
+                                            </div>
+                                        ) : dxSuggestions.length > 0 ? (
+                                            dxSuggestions.map((item) => (
+                                                <button
+                                                    key={`${item.kode_icd10}-${item.nama}`}
+                                                    type="button"
+                                                    onMouseDown={(e) => {
+                                                        e.preventDefault();
+                                                        setNamaDiagnosa(
+                                                            item.nama,
+                                                        );
+                                                        setSelectedKodeIcd10(
+                                                            item.kode_icd10,
+                                                        );
+                                                        setShowDxDropdown(
+                                                            false,
+                                                        );
+                                                    }}
+                                                    className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs hover:bg-accent hover:text-accent-foreground"
+                                                >
+                                                    <span className="shrink-0 font-mono text-2xs font-semibold text-primary">
+                                                        {item.kode_icd10}
+                                                    </span>
+                                                    <span className="truncate">
+                                                        {item.nama}
+                                                    </span>
+                                                </button>
+                                            ))
+                                        ) : (
+                                            <div className="px-2.5 py-2 text-2xs text-muted-foreground">
+                                                Tidak ditemukan di master. Tekan
+                                                Diagnosa untuk simpan manual.
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
                         </div>
 
                         <div className="flex flex-col gap-1 md:col-span-3">
@@ -722,43 +726,48 @@ export default function DiagnosaProsedur() {
                                 placeholder="Ketik nama prosedur atau kode ICD 9 CM (misal 89.03)..."
                                 className="h-8 text-xs"
                             />
-                            {showProcDropdown && namaProsedur.trim().length >= 2 && (
-                                <div className="absolute top-full left-0 z-50 mt-1 max-h-52 w-full overflow-y-auto rounded-md border bg-popover p-1 shadow-md">
-                                    {isSearchingProc ? (
-                                        <div className="px-2.5 py-2 text-2xs text-muted-foreground">
-                                            Mencari prosedur...
-                                        </div>
-                                    ) : procSuggestions.length > 0 ? (
-                                        procSuggestions.map((item) => (
-                                            <button
-                                                key={`${item.kode_icd9}-${item.nama}`}
-                                                type="button"
-                                                onMouseDown={(e) => {
-                                                    e.preventDefault();
-                                                    setNamaProsedur(item.nama);
-                                                    setSelectedKodeIcd9(
-                                                        item.kode_icd9,
-                                                    );
-                                                    setShowProcDropdown(false);
-                                                }}
-                                                className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs hover:bg-accent hover:text-accent-foreground"
-                                            >
-                                                <span className="shrink-0 font-mono text-2xs font-semibold text-primary">
-                                                    {item.kode_icd9}
-                                                </span>
-                                                <span className="truncate">
-                                                    {item.nama}
-                                                </span>
-                                            </button>
-                                        ))
-                                    ) : (
-                                        <div className="px-2.5 py-2 text-2xs text-muted-foreground">
-                                            Tidak ditemukan di master. Tekan
-                                            Prosedur untuk simpan manual.
-                                        </div>
-                                    )}
-                                </div>
-                            )}
+                            {showProcDropdown &&
+                                namaProsedur.trim().length >= 2 && (
+                                    <div className="absolute top-full left-0 z-50 mt-1 max-h-52 w-full overflow-y-auto rounded-md border bg-popover p-1 shadow-md">
+                                        {isSearchingProc ? (
+                                            <div className="px-2.5 py-2 text-2xs text-muted-foreground">
+                                                Mencari prosedur...
+                                            </div>
+                                        ) : procSuggestions.length > 0 ? (
+                                            procSuggestions.map((item) => (
+                                                <button
+                                                    key={`${item.kode_icd9}-${item.nama}`}
+                                                    type="button"
+                                                    onMouseDown={(e) => {
+                                                        e.preventDefault();
+                                                        setNamaProsedur(
+                                                            item.nama,
+                                                        );
+                                                        setSelectedKodeIcd9(
+                                                            item.kode_icd9,
+                                                        );
+                                                        setShowProcDropdown(
+                                                            false,
+                                                        );
+                                                    }}
+                                                    className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs hover:bg-accent hover:text-accent-foreground"
+                                                >
+                                                    <span className="shrink-0 font-mono text-2xs font-semibold text-primary">
+                                                        {item.kode_icd9}
+                                                    </span>
+                                                    <span className="truncate">
+                                                        {item.nama}
+                                                    </span>
+                                                </button>
+                                            ))
+                                        ) : (
+                                            <div className="px-2.5 py-2 text-2xs text-muted-foreground">
+                                                Tidak ditemukan di master. Tekan
+                                                Prosedur untuk simpan manual.
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
                         </div>
 
                         <div className="flex items-end md:col-span-2">

@@ -1,4 +1,3 @@
-import { usePage } from "@inertiajs/react";
 import {
     ActivityIcon,
     ChartBarIcon,
@@ -17,7 +16,7 @@ import {
     type LucideIcon,
 } from "lucide-react";
 import { useMemo } from "react";
-import { Link, useLocation } from "~/lib/router";
+import { Link, usePage } from "@inertiajs/react";
 import { NavMain, type NavItem } from "~/components/shared/nav-main";
 import { NavUser } from "~/components/shared/nav-user";
 import {
@@ -154,12 +153,12 @@ const secondaryItems = [
 ];
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-    const { pathname } = useLocation();
-    const { isDark, toggleTheme } = useTheme();
-    const { props: pageProps } = usePage<{
+    const { url, props: pageProps } = usePage<{
         auth?: { user?: UserAuth | null };
         menuItems?: DashboardRsMenu[];
     }>();
+    const pathname = url.split("?")[0];
+    const { isDark, toggleTheme } = useTheme();
 
     const menuListData = pageProps.menuItems;
     const currentUser = pageProps.auth?.user;
@@ -182,7 +181,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     <SidebarMenuItem>
                         <SidebarMenuButton
                             size="lg"
-                            render={<Link to="/dashboard" />}
+                            render={<Link href="/dashboard" />}
                         >
                             <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-muted text-sidebar-primary-foreground">
                                 <img

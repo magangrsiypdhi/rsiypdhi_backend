@@ -4,13 +4,13 @@ import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '~/components/ui/tabs'
-import { useReduceQueryParams } from '~/lib/use-reduce-query-params'
+import { useQueryParams } from '~/hooks/use-query-params'
 import { createSkdpOfflineColumns, type SkdpOfflineItem } from './columns'
 import { fetchSkdpOfflineData } from './fetch-data'
 import { features } from './table-features'
 
 export function SkdpOfflineTable() {
-    const { setSearchParams } = useReduceQueryParams()
+    const { setQueryParams } = useQueryParams()
     const [globalFilter, setGlobalFilter] = useState('')
     const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 })
 
@@ -45,10 +45,7 @@ export function SkdpOfflineTable() {
     })
 
     const handleBuatSkdp = () => {
-        setSearchParams((old) => ({
-            ...Object.fromEntries(old),
-            new_skdp_offline: 'true',
-        }))
+        setQueryParams({ new_skdp_offline: 'true' })
     }
 
     return (

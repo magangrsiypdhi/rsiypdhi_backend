@@ -1,5 +1,5 @@
+import { Link, usePage } from "@inertiajs/react";
 import { Fragment, type ReactNode } from "react";
-import { Link, useLocation } from "~/lib/router";
 import { AppSidebar } from "~/components/shared/app-sidebar";
 import {
     Breadcrumb,
@@ -17,7 +17,8 @@ import {
 import { formatSegment } from "~/lib/utils";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
-    const { pathname } = useLocation();
+    const { url } = usePage();
+    const pathname = url.split("?")[0];
     const segments = pathname
         .split("/")
         .filter((path) => path !== "" && path !== "dashboard");
@@ -63,7 +64,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                                                         className="text-xs font-medium"
                                                         render={
                                                             <Link
-                                                                to={`/dashboard/${segments.slice(0, index + 1).join("/")}`}
+                                                                href={`/dashboard/${segments.slice(0, index + 1).join("/")}`}
                                                             />
                                                         }
                                                     >

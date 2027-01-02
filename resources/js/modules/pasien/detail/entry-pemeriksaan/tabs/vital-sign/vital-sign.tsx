@@ -21,7 +21,7 @@ import {
 } from "~/components/ui/select";
 import { Separator } from "~/components/ui/separator";
 import { toast } from "~/components/ui/toast";
-import { useParams, useSearchParams } from "~/lib/router";
+import { useQueryParams } from "~/hooks/use-query-params";
 import type { GetVitalSignResponse, VitalSignFormValues } from "./types";
 import {
     initialVitalSignValues,
@@ -40,16 +40,15 @@ const KESADARAN_OPTIONS = [
 ] as const;
 
 export default function VitalSign() {
-    const { pasien_id } = useParams();
-    const [s] = useSearchParams();
+    const { searchParams } = useQueryParams();
     const { props } = usePage<{
         pasien_id?: string;
         trx_id?: string;
         vitalSign?: GetVitalSignResponse["vital_sign_data"] | null;
     }>();
 
-    const pasienId = props.pasien_id ?? pasien_id ?? "";
-    const trxId = s.get("trx_id") ?? props.trx_id ?? "";
+    const pasienId = props.pasien_id ?? "";
+    const trxId = searchParams.get("trx_id") ?? props.trx_id ?? "";
     const vitalSignData = props.vitalSign;
 
     return (

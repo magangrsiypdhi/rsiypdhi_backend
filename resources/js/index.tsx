@@ -16,7 +16,7 @@ import {
     X,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Link } from '~/lib/router'
+import { Link } from '@inertiajs/react'
 import { Separator } from '~/components/ui/separator'
 import { cn } from '~/lib/utils'
 import SideRays from './components/SideRays'
@@ -620,7 +620,7 @@ function LandingPage() {
                     size="sm"
                     variant="outline"
                     className="rounded-full border-border bg-card/85 text-foreground backdrop-blur-xs hover:bg-muted"
-                    render={<Link to="/login" />}
+                    render={<Link href="/login" />}
                 >
                     <LogInIcon className="size-4" />
                     Login
@@ -642,7 +642,7 @@ function LandingPage() {
                 </p>
 
                 <div className="mt-5 flex items-center gap-3">
-                    <Button render={<Link to="/login" className="px-3 py-4" />}>
+                    <Button render={<Link href="/login" className="px-3 py-4" />}>
                         Masuk ke SIMRS
                         <LogInIcon className="size-4" />
                     </Button>

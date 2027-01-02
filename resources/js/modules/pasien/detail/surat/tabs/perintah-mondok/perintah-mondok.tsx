@@ -9,7 +9,7 @@ import { ScrollArea } from '~/components/ui/scroll-area'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/components/ui/select'
 import { Separator } from '~/components/ui/separator'
 import { Textarea } from '~/components/ui/textarea'
-import { useReduceQueryParams } from '~/lib/use-reduce-query-params'
+import { useQueryParams } from '~/hooks/use-query-params'
 import { cn, formatTanggal } from '~/lib/utils'
 import { SuratPerintahMondokTable } from './tables/table'
 
@@ -300,15 +300,11 @@ function FormBuatSuratPerintahMondok({ onBack }: { onBack: () => void }) {
 }
 
 export default function SuratPerintahMondok() {
-    const { searchParams, setSearchParams } = useReduceQueryParams()
+    const { searchParams, setQueryParams } = useQueryParams()
     const isNewSpm = searchParams.get('new_spm') === 'true'
 
     const handleBack = () => {
-        setSearchParams((old) => {
-            const next = Object.fromEntries(old)
-            delete next['new_spm']
-            return next
-        })
+        setQueryParams({ 'new_spm': null })
     }
 
     if (isNewSpm) {

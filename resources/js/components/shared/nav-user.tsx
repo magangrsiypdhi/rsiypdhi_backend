@@ -11,7 +11,7 @@ import {
 } from '~/components/ui/dropdown-menu'
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '~/components/ui/sidebar'
 import { ChevronsUpDownIcon, KeyRoundIcon, LogOutIcon } from 'lucide-react'
-import { Link } from '~/lib/router'
+import { Link } from '@inertiajs/react'
 
 function getInitials(name: string): string {
     return (
@@ -78,7 +78,7 @@ export function NavUser({
                         </DropdownMenuGroup>
                         <DropdownMenuSeparator />
                         <DropdownMenuGroup>
-                            <DropdownMenuItem render={<Link to="/ganti_password" />}>
+                            <DropdownMenuItem render={<Link href="/ganti_password" />}>
                                 <KeyRoundIcon className="text-popover-foreground" />
                                 Ganti Password
                             </DropdownMenuItem>
