@@ -774,46 +774,64 @@ class EntryPemeriksaanService
         ];
     }
 
-    public function searchDiagnosaMaster(string $query): array
+public function searchDiagnosaMaster(string $query): array
     {
-        // _HARDCODED BECAUSE TABLE RS_PERIKSA IS NOT EXIST
-        return $this->entryPemeriksaanHelper->mockSearchDiagnosaMaster($query);
+        $q = trim($query);
+        if ($q === '') {
+            return [];
+        }
 
-        // $q = trim($query);
-        // if ($q === '') {
-        //     return [];
-        // }
-
-        // return DB::table('rs.RS_PENYAKIT')
-        //     ->select(['PENYAKIT_ID', 'NAME', 'NOTE'])
-        //     ->where(function ($builder) use ($q) {
-        //         $builder->where('NAME', 'like', "%{$q}%")
-        //             ->orWhere('PENYAKIT_ID', $q)
-        //             ->orWhere('NOTE', 'like', "%{$q}%");
-        //     })
-        //     ->orderBy('PENYAKIT_ID')
-        //     ->limit(25)
-        //     ->get()
-        //     ->map(fn ($row) => [
-        //         'kode_icd10' => trim((string) ($row->PENYAKIT_ID ?? $row->penyakit_id ?? '')),
-        //         'nama'       => trim((string) ($row->NAME ?? $row->name ?? '')),
-        //         'note'       => trim((string) ($row->NOTE ?? $row->note ?? '')),
-        //     ])
-        //     ->all();
+        return DB::table('rs.RS_PENYAKIT')
+            ->select(['PENYAKIT_ID', 'NAME', 'NOTE'])
+            ->where(function ($builder) use ($q) {
+                $builder->where('NAME', 'like', "%{$q}%")
+                    ->orWhere('PENYAKIT_ID', $q)
+                    ->orWhere('NOTE', 'like', "%{$q}%");
+            })
+            ->orderBy('PENYAKIT_ID')
+            ->limit(25)
+            ->get()
+            ->map(fn ($row) => [
+                'kode_icd10' => trim((string) ($row->PENYAKIT_ID ?? $row->penyakit_id ?? '')),
+                'nama'       => trim((string) ($row->NAME ?? $row->name ?? '')),
+                'note'       => trim((string) ($row->NOTE ?? $row->note ?? '')),
+            ])
+            ->all();
     }
+   
 
+// DIAGNOSA & KASUS
     public function saveDiagnosa(string $trxId, string $pasienId, string $drId, string $userId, string $perawatan, array $payload): array
     {
         $trxId = trim($trxId);
-        $diagnosa = trim((string) ($payload['diagnosa'] ?? ''));
+        $rawInput = trim((string) ($payload['diagnosa'] ?? ''));
 
-        if ($trxId === '' || $diagnosa === '') {
+        if ($trxId === '' || $rawInput === '') {
             throw new InvalidArgumentException('TRX_ID dan diagnosa wajib diisi.');
         }
 
+        // Cari di master RS_PENYAKIT (bisa input kode ICD 10 atau nama)
         $icd10 = isset($payload['kode_icd10']) && trim((string) $payload['kode_icd10']) !== ''
             ? trim((string) $payload['kode_icd10'])
             : null;
+        $diagnosa = $rawInput;
+
+        try {
+            $master = DB::table('rs.RS_PENYAKIT')
+                ->select(['PENYAKIT_ID', 'NAME'])
+                ->where('PENYAKIT_ID', $rawInput)
+                ->orWhere('NAME', $rawInput)
+                ->orWhere('NAME', 'like', "%{$rawInput}%")
+                ->orderByRaw('CASE WHEN PENYAKIT_ID = ? THEN 0 WHEN NAME = ? THEN 1 ELSE 2 END', [$rawInput, $rawInput])
+                ->first();
+
+            if ($master !== null) {
+                $icd10 = trim((string) ($master->PENYAKIT_ID ?? $master->penyakit_id ?? $icd10));
+                $diagnosa = trim((string) ($master->NAME ?? $master->name ?? $rawInput));
+            }
+        } catch (\Throwable) {
+            // Abaikan jika tabel master belum tersedia, simpan sesuai input user
+        }
 
         $ps = $this->entryPemeriksaanHelper->mapJenisDiagnosaToPs($payload['jenis'] ?? null, $payload['ps'] ?? null);
         $diagnosaType = strtoupper($perawatan) === 'RJ' ? 2 : 1;
@@ -846,6 +864,7 @@ class EntryPemeriksaanService
 
             $note = (string) ($payload['note'] ?? '');
 
+            // Sesuai query VB6 (tanpa wajib PENYAKIT_ID)
             DB::table('rs.RS_DIAGNOSA')->insert([
                 'DIAGNOSA_ID' => $trxId,
                 'SEQ_NO' => $seqNo,
@@ -991,46 +1010,63 @@ class EntryPemeriksaanService
         ];
     }
 
-    public function searchProsedurMaster(string $query): array
+     public function searchProsedurMaster(string $query): array
     {
-        // _HARDCODED TABLE RS_PROCEDURE IS NOT EXIST
-        return $this->entryPemeriksaanHelper->mockSearchProcedureMaster($query);
+        $q = trim($query);
+        if ($q === '') {
+            return [];
+        }
 
-        // $q = trim($query);
-        // if ($q === '') {
-        //     return [];
-        // }
-
-        // return DB::table('rs.RS_PROSEDUR')
-        //     ->select(['ICD9', 'NAME', 'NOTE'])
-        //     ->where(function ($builder) use ($q) {
-        //         $builder->where('NAME', 'like', "%{$q}%")
-        //             ->orWhere('ICD9', 'like', "%{$q}%")
-        //             ->orWhere('NOTE', 'like', "%{$q}%");
-        //     })
-        //     ->orderBy('ICD9')
-        //     ->limit(100)
-        //     ->get()
-        //     ->map(fn ($row) => [
-        //         'kode_icd9' => trim((string) ($row->ICD9 ?? $row->icd9 ?? '')),
-        //         'nama'      => trim((string) ($row->NAME ?? $row->name ?? '')),
-        //         'note'      => trim((string) ($row->NOTE ?? $row->note ?? '')),
-        //     ])
-        //     ->all();
+        return DB::table('rs.RS_PROSEDUR')
+            ->select(['ICD9', 'NAME', 'NOTE'])
+            ->where(function ($builder) use ($q) {
+                $builder->where('NAME', 'like', "%{$q}%")
+                    ->orWhere('ICD9', 'like', "%{$q}%")
+                    ->orWhere('NOTE', 'like', "%{$q}%");
+            })
+            ->orderBy('ICD9')
+            ->limit(100)
+            ->get()
+            ->map(fn ($row) => [
+                'kode_icd9' => trim((string) ($row->ICD9 ?? $row->icd9 ?? '')),
+                'nama'      => trim((string) ($row->NAME ?? $row->name ?? '')),
+                'note'      => trim((string) ($row->NOTE ?? $row->note ?? '')),
+            ])
+            ->all();
     }
 
+    // PROSEDUR (ICD-9 CM)
     public function saveProsedur(string $trxId, string $drId, array $payload): array
     {
         $trxId = trim($trxId);
-        $nama = trim((string) ($payload['nama'] ?? ''));
+        $rawInput = trim((string) ($payload['nama'] ?? ''));
 
-        if ($trxId === '' || $nama === '') {
+        if ($trxId === '' || $rawInput === '') {
             throw new InvalidArgumentException('TRX_ID dan nama prosedur wajib diisi.');
         }
 
+        // Cari di master RS_PROSEDUR (bisa input kode ICD 9 atau nama)
         $icd9 = isset($payload['kode_icd9']) && trim((string) $payload['kode_icd9']) !== ''
             ? trim((string) $payload['kode_icd9'])
             : null;
+        $nama = $rawInput;
+
+        try {
+            $master = DB::table('rs.RS_PROSEDUR')
+                ->select(['ICD9', 'NAME'])
+                ->where('ICD9', $rawInput)
+                ->orWhere('NAME', $rawInput)
+                ->orWhere('NAME', 'like', "%{$rawInput}%")
+                ->orderByRaw('CASE WHEN ICD9 = ? THEN 0 WHEN NAME = ? THEN 1 ELSE 2 END', [$rawInput, $rawInput])
+                ->first();
+
+            if ($master !== null) {
+                $icd9 = trim((string) ($master->ICD9 ?? $master->icd9 ?? $icd9));
+                $nama = trim((string) ($master->NAME ?? $master->name ?? $rawInput));
+            }
+        } catch (\Throwable) {
+            // Abaikan jika tabel master belum tersedia, simpan sesuai input user
+        }
 
         $duplicate = DB::table('rs.RS_PROCEDURE_PASIEN_DOKTER')
             ->where('TRX_ID', $trxId)
@@ -1043,6 +1079,7 @@ class EntryPemeriksaanService
         }
 
         return DB::transaction(function () use ($trxId, $drId, $nama, $icd9) {
+            // Sesuai query VB6
             DB::table('rs.RS_PROCEDURE_PASIEN')->insert([
                 'TRX_ID' => $trxId,
                 'ICD9' => $icd9,

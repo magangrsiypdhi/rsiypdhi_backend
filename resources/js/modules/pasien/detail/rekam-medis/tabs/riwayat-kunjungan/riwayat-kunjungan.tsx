@@ -34,10 +34,7 @@ import type { UserAuth } from "~/lib/types";
 import { cn } from "~/lib/utils";
 import { legend, stripe } from "./consts";
 import RenderDialogDocument from "./dialog-document";
-import RenderRiwayatPasienDetail, {
-    type RiwayatCopyAction,
-    type RiwayatCopyingAction,
-} from "./riwayat-kunjungan-detail";
+import RenderRiwayatPasienDetail from "./riwayat-kunjungan-detail";
 import type { RiwayatKunjunganItem } from "./types";
 
 const PER_PAGE_OPTIONS = [10, 20, 50, 100];
@@ -59,8 +56,7 @@ type RawRiwayatItem = RiwayatKunjunganItem & Record<string, unknown>;
 function normalizeRiwayat(item: RawRiwayatItem) {
     const pickStr = (...keys: string[]): string => {
         for (const k of keys) {
-            const val =
-                item[k] ?? item[k.toLowerCase()] ?? item[k.toUpperCase()];
+            const val = item[k] ?? item[k.toLowerCase()] ?? item[k.toUpperCase()];
             if (val !== null && val !== undefined && val !== "") {
                 return String(val);
             }
@@ -82,9 +78,7 @@ function normalizeRiwayat(item: RawRiwayatItem) {
 function formatTanggal(value: string): string {
     if (!value) return "Tidak tersedia";
     const cleaned = value.trim().split(".")[0] ?? value;
-    const normalized = cleaned.includes("T")
-        ? cleaned
-        : cleaned.replace(" ", "T");
+    const normalized = cleaned.includes("T") ? cleaned : cleaned.replace(" ", "T");
     const parsed = new Date(normalized);
     if (!isValid(parsed)) return value;
     return format(parsed, "yyyy-MM-dd HH:mm");
@@ -128,8 +122,7 @@ export function RiwayatKunjungan({
         Number(props.riwayatKunjungan?.meta?.per_page ?? 10),
     );
     const [isFetching, setIsFetching] = useState(false);
-    const [copyingAction, setCopyingAction] =
-        useState<RiwayatCopyingAction>(null);
+    const [isCopying, setIsCopying] = useState(false);
 
     useEffect(() => {
         setPage(Number(props.riwayatKunjungan?.meta?.page ?? 1));
@@ -261,7 +254,10 @@ export function RiwayatKunjungan({
         );
     }
 
-    function handleGunakanProcedure(sourceTrxId: string, procedures: string[]) {
+    function handleGunakanProcedure(
+        sourceTrxId: string,
+        procedures: string[],
+    ) {
         copyToActiveVisit(
             sourceTrxId,
             `/dashboard/rawat_jalan/pasien/${encodeURIComponent(pasienId)}/rekam_medis/copy-procedure`,
@@ -289,10 +285,7 @@ export function RiwayatKunjungan({
                             id="dokter-saya"
                             checked={onlyMine}
                             onCheckedChange={(v) => {
-                                reloadRiwayat({
-                                    onlyMine: v === true,
-                                    page: 1,
-                                });
+                                reloadRiwayat({ onlyMine: v === true, page: 1 });
                             }}
                             className="cursor-pointer"
                         />
@@ -408,21 +401,11 @@ export function RiwayatKunjungan({
                                                         pasienId={pasienId}
                                                         trxId={v.trxid}
                                                         rawat={v.rawat}
-                                                        copyingAction={
-                                                            copyingAction
-                                                        }
-                                                        onGunakanSubjektif={
-                                                            handleGunakanSubjektif
-                                                        }
-                                                        onGunakanObjektif={
-                                                            handleGunakanObjektif
-                                                        }
-                                                        onGunakanDiagnosa={
-                                                            handleGunakanDiagnosa
-                                                        }
-                                                        onGunakanProcedure={
-                                                            handleGunakanProcedure
-                                                        }
+                                                        isCopying={isCopying}
+                                                        onGunakanSubjektif={handleGunakanSubjektif}
+                                                        onGunakanObjektif={handleGunakanObjektif}
+                                                        onGunakanDiagnosa={handleGunakanDiagnosa}
+                                                        onGunakanProcedure={handleGunakanProcedure}
                                                     />
                                                 </CollapsibleContent>
                                             </ItemContent>
@@ -534,6 +517,7 @@ function Pagination({
                     disabled={page <= 1}
                     onClick={() => onPageChange(page - 1)}
                 >
+                    
                     Sebelumnya
                 </Button>
 
@@ -565,6 +549,7 @@ function Pagination({
                     onClick={() => onPageChange(page + 1)}
                 >
                     Selanjutnya
+                    
                 </Button>
             </nav>
         </div>

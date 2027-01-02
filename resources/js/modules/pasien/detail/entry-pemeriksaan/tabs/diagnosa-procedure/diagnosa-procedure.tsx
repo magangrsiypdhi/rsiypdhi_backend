@@ -1,5 +1,5 @@
 import { router, usePage } from "@inertiajs/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "~/lib/router";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
@@ -32,6 +32,18 @@ import type {
     StatusKasusKey,
 } from "./types";
 
+interface MasterDiagnosaItem {
+    kode_icd10: string;
+    nama: string;
+    note?: string;
+}
+
+interface MasterProsedurItem {
+    kode_icd9: string;
+    nama: string;
+    note?: string;
+}
+
 function formatNowDateTime() {
     const now = new Date();
     const pad = (n: number) => String(n).padStart(2, "0");
@@ -60,8 +72,10 @@ export default function DiagnosaProsedur() {
     const userId = props.auth.user.user_id;
 
     // Form state Diagnosa
-    const [kodeIcd10, setKodeIcd10] = useState("");
     const [namaDiagnosa, setNamaDiagnosa] = useState("");
+    const [selectedKodeIcd10, setSelectedKodeIcd10] = useState<string | null>(
+        null,
+    );
     const [jenisDiagnosa, setJenisDiagnosa] = useState<DiagnosaJenis>("primer");
     const [isAddingDiagnosa, setIsAddingDiagnosa] = useState(false);
     const [isUpdatingKasus, setIsUpdatingKasus] = useState(false);
@@ -69,19 +83,97 @@ export default function DiagnosaProsedur() {
         null,
     );
 
+    // Search state Diagnosa
+    const [dxSuggestions, setDxSuggestions] = useState<MasterDiagnosaItem[]>(
+        [],
+    );
+    const [isSearchingDx, setIsSearchingDx] = useState(false);
+    const [showDxDropdown, setShowDxDropdown] = useState(false);
+
     // Form state Prosedur
-    const [kodeIcd9, setKodeIcd9] = useState("");
     const [namaProsedur, setNamaProsedur] = useState("");
+    const [selectedKodeIcd9, setSelectedKodeIcd9] = useState<string | null>(
+        null,
+    );
     const [isAddingProsedur, setIsAddingProsedur] = useState(false);
     const [deletingProsedurId, setDeletingProsedurId] = useState<number | null>(
         null,
     );
+
+    // Search state Prosedur
+    const [procSuggestions, setProcSuggestions] = useState<
+        MasterProsedurItem[]
+    >([]);
+    const [isSearchingProc, setIsSearchingProc] = useState(false);
+    const [showProcDropdown, setShowProcDropdown] = useState(false);
 
     const diagnosaList = props.diagnosa?.items ?? [];
     const prosedurList = props.prosedur?.items ?? [];
     const statusKasusKey: StatusKasusKey =
         props.diagnosa?.status_kasus_key ?? "baru";
     const statusKasusValue = props.diagnosa?.status_kasus ?? 0;
+
+    // Debounce search Diagnosa (ICD 10)
+    useEffect(() => {
+        const keyword = namaDiagnosa.trim();
+        if (keyword.length < 2 || !showDxDropdown) {
+            setDxSuggestions([]);
+            return;
+        }
+
+        const controller = new AbortController();
+        const timer = setTimeout(async () => {
+            setIsSearchingDx(true);
+            try {
+                const url = `/api/rawat_jalan/pasien/${encodeURIComponent(pasienId)}/entry_pemeriksaan/diagnosa/master?q=${encodeURIComponent(keyword)}`;
+                const res = await fetch(url, { signal: controller.signal });
+                if (!res.ok) return;
+                const json = await res.json();
+                const items = json?.data?.items ?? json?.items ?? [];
+                setDxSuggestions(Array.isArray(items) ? items : []);
+            } catch {
+                // Abaikan jika request dibatalkan
+            } finally {
+                setIsSearchingDx(false);
+            }
+        }, 300);
+
+        return () => {
+            clearTimeout(timer);
+            controller.abort();
+        };
+    }, [namaDiagnosa, pasienId, showDxDropdown]);
+
+    // Debounce search Prosedur (ICD 9)
+    useEffect(() => {
+        const keyword = namaProsedur.trim();
+        if (keyword.length < 2 || !showProcDropdown) {
+            setProcSuggestions([]);
+            return;
+        }
+
+        const controller = new AbortController();
+        const timer = setTimeout(async () => {
+            setIsSearchingProc(true);
+            try {
+                const url = `/api/rawat_jalan/pasien/${encodeURIComponent(pasienId)}/entry_pemeriksaan/prosedur/master?q=${encodeURIComponent(keyword)}`;
+                const res = await fetch(url, { signal: controller.signal });
+                if (!res.ok) return;
+                const json = await res.json();
+                const items = json?.data?.items ?? json?.items ?? [];
+                setProcSuggestions(Array.isArray(items) ? items : []);
+            } catch {
+                // Abaikan jika request dibatalkan
+            } finally {
+                setIsSearchingProc(false);
+            }
+        }, 300);
+
+        return () => {
+            clearTimeout(timer);
+            controller.abort();
+        };
+    }, [namaProsedur, pasienId, showProcDropdown]);
 
     const handleChangeStatusKasus = (value: string) => {
         const nextStatus = value === "lama" ? 1 : 0;
@@ -114,13 +206,20 @@ export default function DiagnosaProsedur() {
     };
 
     const handleAddDiagnosa = () => {
-        if (!kodeIcd10.trim() || !namaDiagnosa.trim()) {
+        if (!namaDiagnosa.trim()) {
             toast.add({
                 type: "error",
-                description: "Kode ICD-10 dan nama diagnosa wajib diisi",
+                description: "Diagnosa atau kode ICD 10 wajib diisi",
             });
             return;
         }
+
+        const psValue =
+            jenisDiagnosa === "primer"
+                ? 1
+                : jenisDiagnosa === "sekunder"
+                  ? 0
+                  : 2;
 
         router.post(
             `/dashboard/rawat_jalan/pasien/${pasienId}/entry_pemeriksaan/diagnosa`,
@@ -130,10 +229,10 @@ export default function DiagnosaProsedur() {
                 dr_id: drId,
                 user_id: userId,
                 perawatan: "RJ",
-                kode_icd10: kodeIcd10.trim(),
+                kode_icd10: selectedKodeIcd10 ?? undefined,
                 diagnosa: namaDiagnosa.trim(),
                 jenis: jenisDiagnosa,
-                ps: jenisDiagnosa === "primer" ? 1 : 0,
+                ps: psValue,
                 status_kasus: statusKasusValue,
                 note: "",
                 dt_diagnosa: formatNowDateTime(),
@@ -145,8 +244,10 @@ export default function DiagnosaProsedur() {
                 onStart: () => setIsAddingDiagnosa(true),
                 onFinish: () => setIsAddingDiagnosa(false),
                 onSuccess: () => {
-                    setKodeIcd10("");
                     setNamaDiagnosa("");
+                    setSelectedKodeIcd10(null);
+                    setDxSuggestions([]);
+                    setShowDxDropdown(false);
                     toast.add({
                         type: "success",
                         description: "Berhasil menambahkan diagnosa",
@@ -192,10 +293,10 @@ export default function DiagnosaProsedur() {
     };
 
     const handleAddProsedur = () => {
-        if (!kodeIcd9.trim() || !namaProsedur.trim()) {
+        if (!namaProsedur.trim()) {
             toast.add({
                 type: "error",
-                description: "Kode ICD-9 dan nama prosedur wajib diisi",
+                description: "Prosedur atau kode ICD 9 wajib diisi",
             });
             return;
         }
@@ -205,7 +306,7 @@ export default function DiagnosaProsedur() {
             {
                 trx_id: trxId,
                 dr_id: drId,
-                kode_icd9: kodeIcd9.trim(),
+                kode_icd9: selectedKodeIcd9 ?? undefined,
                 nama: namaProsedur.trim(),
             },
             {
@@ -215,8 +316,10 @@ export default function DiagnosaProsedur() {
                 onStart: () => setIsAddingProsedur(true),
                 onFinish: () => setIsAddingProsedur(false),
                 onSuccess: () => {
-                    setKodeIcd9("");
                     setNamaProsedur("");
+                    setSelectedKodeIcd9(null);
+                    setProcSuggestions([]);
+                    setShowProcDropdown(false);
                     toast.add({
                         type: "success",
                         description: "Berhasil menambahkan prosedur",
@@ -263,12 +366,10 @@ export default function DiagnosaProsedur() {
 
     return (
         <div className="space-y-3 p-px text-xs">
-            {/* CARD 1: ASSESMENT / DIAGNOSA (ICD-10) - 1 LAPISAN */}
             <Card size="sm">
                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
                     <CardTitle className="flex items-center gap-2">
-                        
-                        <span>Assesment / Diagnosa (ICD-10)</span>
+                        <span>Assesment / Diagnosa (ICD 10)</span>
                     </CardTitle>
                     <CardAction className="flex items-center gap-2">
                         <Badge
@@ -290,29 +391,13 @@ export default function DiagnosaProsedur() {
 
                 <CardContent className="space-y-3">
                     <div className="grid grid-cols-1 gap-2.5 md:grid-cols-12">
-                        <div className="flex flex-col gap-1 md:col-span-2">
-                            <Label
-                                htmlFor="dx-icd10"
-                                className="text-xs font-medium"
-                            >
-                                Kode ICD-10
-                            </Label>
-                            <Input
-                                id="dx-icd10"
-                                value={kodeIcd10}
-                                onChange={(e) => setKodeIcd10(e.target.value)}
-                                placeholder="J06.9"
-                                className="h-8 font-mono text-xs"
-                            />
-                        </div>
-
-                        <div className="flex flex-col gap-1 md:col-span-5">
+                        <div className="relative flex flex-col gap-1 md:col-span-7">
                             <div className="flex items-center justify-between gap-2">
                                 <Label
                                     htmlFor="dx-nama"
                                     className="shrink-0 text-xs font-medium"
                                 >
-                                    Nama Diagnosa
+                                    Nama Diagnosa / Kode ICD 10
                                 </Label>
                                 <RadioGroup
                                     value={statusKasusKey}
@@ -353,12 +438,69 @@ export default function DiagnosaProsedur() {
                             <Input
                                 id="dx-nama"
                                 value={namaDiagnosa}
-                                onChange={(e) =>
-                                    setNamaDiagnosa(e.target.value)
-                                }
-                                placeholder="Cari nama penyakit atau ketik diagnosa..."
+                                autoComplete="off"
+                                onChange={(e) => {
+                                    setNamaDiagnosa(e.target.value);
+                                    setSelectedKodeIcd10(null);
+                                    setShowDxDropdown(true);
+                                }}
+                                onFocus={() => {
+                                    if (namaDiagnosa.trim().length >= 2) {
+                                        setShowDxDropdown(true);
+                                    }
+                                }}
+                                onBlur={() => {
+                                    setTimeout(
+                                        () => setShowDxDropdown(false),
+                                        150,
+                                    );
+                                }}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                        e.preventDefault();
+                                        void handleAddDiagnosa();
+                                    }
+                                }}
+                                placeholder="Ketik nama penyakit atau kode ICD 10 (misal J06.9)..."
                                 className="h-8 text-xs"
                             />
+                            {showDxDropdown && namaDiagnosa.trim().length >= 2 && (
+                                <div className="absolute top-full left-0 z-50 mt-1 max-h-52 w-full overflow-y-auto rounded-md border bg-popover p-1 shadow-md">
+                                    {isSearchingDx ? (
+                                        <div className="px-2.5 py-2 text-2xs text-muted-foreground">
+                                            Mencari diagnosa...
+                                        </div>
+                                    ) : dxSuggestions.length > 0 ? (
+                                        dxSuggestions.map((item) => (
+                                            <button
+                                                key={`${item.kode_icd10}-${item.nama}`}
+                                                type="button"
+                                                onMouseDown={(e) => {
+                                                    e.preventDefault();
+                                                    setNamaDiagnosa(item.nama);
+                                                    setSelectedKodeIcd10(
+                                                        item.kode_icd10,
+                                                    );
+                                                    setShowDxDropdown(false);
+                                                }}
+                                                className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs hover:bg-accent hover:text-accent-foreground"
+                                            >
+                                                <span className="shrink-0 font-mono text-2xs font-semibold text-primary">
+                                                    {item.kode_icd10}
+                                                </span>
+                                                <span className="truncate">
+                                                    {item.nama}
+                                                </span>
+                                            </button>
+                                        ))
+                                    ) : (
+                                        <div className="px-2.5 py-2 text-2xs text-muted-foreground">
+                                            Tidak ditemukan di master. Tekan
+                                            Diagnosa untuk simpan manual.
+                                        </div>
+                                    )}
+                                </div>
+                            )}
                         </div>
 
                         <div className="flex flex-col gap-1 md:col-span-3">
@@ -426,7 +568,6 @@ export default function DiagnosaProsedur() {
                                 onClick={() => void handleAddDiagnosa()}
                                 className="h-8 w-full gap-1 bg-primary text-xs font-medium text-primary-foreground hover:bg-primary/90"
                             >
-                                
                                 <span>
                                     {isAddingDiagnosa
                                         ? "Menyimpan..."
@@ -444,7 +585,7 @@ export default function DiagnosaProsedur() {
                                         Jenis
                                     </TableHead>
                                     <TableHead className="h-8 w-24 px-2.5 text-xs font-semibold">
-                                        ICD-10
+                                        ICD 10
                                     </TableHead>
                                     <TableHead className="h-8 px-2.5 text-xs font-semibold">
                                         Diagnosa
@@ -522,15 +663,13 @@ export default function DiagnosaProsedur() {
                 </CardContent>
             </Card>
 
-            {/* CARD 2: PROSEDUR MEDIS / TATA LAKSANA KFR (ICD-9 CM) - 1 LAPISAN */}
             <Card size="sm">
                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
                     <CardTitle className="flex items-center gap-2">
-                        
                         <span>
                             {isPoliRehab
-                                ? "Tata Laksana KFR (ICD-9 CM)"
-                                : "Prosedur Medis (ICD-9 CM)"}
+                                ? "Tata Laksana KFR (ICD 9 CM)"
+                                : "Prosedur Medis (ICD 9 CM)"}
                         </span>
                     </CardTitle>
                     <CardAction>
@@ -547,38 +686,79 @@ export default function DiagnosaProsedur() {
 
                 <CardContent className="space-y-3">
                     <div className="grid grid-cols-1 gap-2.5 md:grid-cols-12">
-                        <div className="flex flex-col gap-1 md:col-span-2">
-                            <Label
-                                htmlFor="proc-icd9"
-                                className="text-xs font-medium"
-                            >
-                                Kode ICD-9
-                            </Label>
-                            <Input
-                                id="proc-icd9"
-                                value={kodeIcd9}
-                                onChange={(e) => setKodeIcd9(e.target.value)}
-                                placeholder="89.03"
-                                className="h-8 font-mono text-xs"
-                            />
-                        </div>
-
-                        <div className="flex flex-col gap-1 md:col-span-8">
+                        <div className="relative flex flex-col gap-1 md:col-span-10">
                             <Label
                                 htmlFor="proc-nama"
                                 className="text-xs font-medium"
                             >
-                                Nama Prosedur
+                                Nama Prosedur / Kode ICD 9
                             </Label>
                             <Input
                                 id="proc-nama"
                                 value={namaProsedur}
-                                onChange={(e) =>
-                                    setNamaProsedur(e.target.value)
-                                }
-                                placeholder="Cari prosedur ICD-9 CM..."
+                                autoComplete="off"
+                                onChange={(e) => {
+                                    setNamaProsedur(e.target.value);
+                                    setSelectedKodeIcd9(null);
+                                    setShowProcDropdown(true);
+                                }}
+                                onFocus={() => {
+                                    if (namaProsedur.trim().length >= 2) {
+                                        setShowProcDropdown(true);
+                                    }
+                                }}
+                                onBlur={() => {
+                                    setTimeout(
+                                        () => setShowProcDropdown(false),
+                                        150,
+                                    );
+                                }}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                        e.preventDefault();
+                                        void handleAddProsedur();
+                                    }
+                                }}
+                                placeholder="Ketik nama prosedur atau kode ICD 9 CM (misal 89.03)..."
                                 className="h-8 text-xs"
                             />
+                            {showProcDropdown && namaProsedur.trim().length >= 2 && (
+                                <div className="absolute top-full left-0 z-50 mt-1 max-h-52 w-full overflow-y-auto rounded-md border bg-popover p-1 shadow-md">
+                                    {isSearchingProc ? (
+                                        <div className="px-2.5 py-2 text-2xs text-muted-foreground">
+                                            Mencari prosedur...
+                                        </div>
+                                    ) : procSuggestions.length > 0 ? (
+                                        procSuggestions.map((item) => (
+                                            <button
+                                                key={`${item.kode_icd9}-${item.nama}`}
+                                                type="button"
+                                                onMouseDown={(e) => {
+                                                    e.preventDefault();
+                                                    setNamaProsedur(item.nama);
+                                                    setSelectedKodeIcd9(
+                                                        item.kode_icd9,
+                                                    );
+                                                    setShowProcDropdown(false);
+                                                }}
+                                                className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs hover:bg-accent hover:text-accent-foreground"
+                                            >
+                                                <span className="shrink-0 font-mono text-2xs font-semibold text-primary">
+                                                    {item.kode_icd9}
+                                                </span>
+                                                <span className="truncate">
+                                                    {item.nama}
+                                                </span>
+                                            </button>
+                                        ))
+                                    ) : (
+                                        <div className="px-2.5 py-2 text-2xs text-muted-foreground">
+                                            Tidak ditemukan di master. Tekan
+                                            Prosedur untuk simpan manual.
+                                        </div>
+                                    )}
+                                </div>
+                            )}
                         </div>
 
                         <div className="flex items-end md:col-span-2">
@@ -589,7 +769,6 @@ export default function DiagnosaProsedur() {
                                 onClick={() => void handleAddProsedur()}
                                 className="h-8 w-full gap-1 bg-primary text-xs font-medium text-primary-foreground hover:bg-primary/90"
                             >
-                                
                                 <span>
                                     {isAddingProsedur
                                         ? "Menyimpan..."
@@ -604,7 +783,7 @@ export default function DiagnosaProsedur() {
                             <TableHeader className="bg-muted/40">
                                 <TableRow className="hover:bg-transparent">
                                     <TableHead className="h-8 w-24 px-2.5 text-xs font-semibold">
-                                        ICD-9
+                                        ICD 9
                                     </TableHead>
                                     <TableHead className="h-8 px-2.5 text-xs font-semibold">
                                         Prosedur
