@@ -5,6 +5,7 @@ use App\Http\Controllers\Inertia\InertiaAuthController;
 use App\Http\Controllers\Inertia\InertiaCopyRekamMedisController;
 use App\Http\Controllers\Inertia\InertiaEntryPemeriksaanController;
 use App\Http\Controllers\Inertia\InertiaPasienController;
+use App\Http\Controllers\PasienController;
 use App\Http\Middleware\EnsureMedisDateIsToday;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
