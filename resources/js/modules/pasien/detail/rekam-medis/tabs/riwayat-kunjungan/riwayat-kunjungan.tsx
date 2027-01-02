@@ -355,6 +355,7 @@ export function RiwayatKunjungan({
                                         >
                                             <ItemContent className="min-w-0 gap-1 py-1.5">
                                                 <CollapsibleTrigger
+                                                    nativeButton={false}
                                                     render={
                                                         <div className="flex w-full cursor-pointer select-none items-start justify-between gap-2 text-left" />
                                                     }

@@ -61,6 +61,7 @@ Route::middleware(['auth', 'ensureWebUserMiddleware'])->group(function () {
                             Route::post('/keperawatan/diagnosa', [InertiaAsesmenAwalController::class, 'storeDiagnosa']);
                             Route::post('/keperawatan/diagnosa/delete', [InertiaAsesmenAwalController::class, 'deleteDiagnosa']);
                             Route::post('/pengkajian_keperawatan', [InertiaAsesmenAwalController::class, 'storePengkajianKeperawatan']);
+                            Route::post('/laboratorium/copy-diagnosa', [InertiaAsesmenAwalController::class, 'copyLatestDiagnosaForLaboratorium']);
                         });
 
                     Route::prefix('/entry_pemeriksaan')

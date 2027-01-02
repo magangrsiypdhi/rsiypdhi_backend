@@ -183,4 +183,23 @@ class InertiaAsesmenAwalController extends Controller
 
         return back()->with('success', 'Pengkajian keperawatan berhasil disimpan.');
     }
+
+    public function copyLatestDiagnosaForLaboratorium(Request $request, string $pasien_id): RedirectResponse
+    {
+        $validated = $request->validate([
+            'trx_id' => ['required', 'string'],
+        ]);
+
+        $result = $this->asesmenAwalService->copyLatestDiagnosaForLaboratorium(
+            (string) $pasien_id,
+            (string) $validated['trx_id'],
+            $this->resolveUserId($request),
+        );
+
+        if (! ($result['success'] ?? false)) {
+            return back()->with('error', (string) ($result['message'] ?? 'Data Diagnosa tidak ada'));
+        }
+
+        return back()->with('success', 'Diagnosa terakhir berhasil disalin.');
+    }
 }
