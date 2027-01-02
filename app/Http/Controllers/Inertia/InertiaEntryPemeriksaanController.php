@@ -361,17 +361,6 @@ class InertiaEntryPemeriksaanController extends Controller
     public function submitPemeriksaan(Request $request, string $pasien_id): RedirectResponse
     {
         $trxId = (string) ($request->query('trx_id') ?? $request->input('trx_id') ?? '');
-        if ($trxId === '') {
-            return back()->with('error', 'Nomor transaksi (trx_id) tidak ditemukan.');
-        }
-
-        $validated = $request->validate([
-            'perawatan' => ['nullable', 'string', 'in:RJ,RI'],
-            'rps' => ['required', 'string', 'min:10'],
-        ], [
-            'rps.required' => 'Deskripsi Riwayat Penyakit Sekarang (RPS) mohon diisi.',
-            'rps.min' => 'Deskripsi Riwayat Penyakit Sekarang (RPS) mohon lebih detail (minimal 10 karakter).',
-        ]);
 
         $drId = $this->resolveDoctorId($request);
         $userId = (string) ($request->user()?->user_id ?? $drId);
@@ -385,7 +374,7 @@ class InertiaEntryPemeriksaanController extends Controller
             pasienId: $pasien_id,
             drId: $drId,
             userId: $userId,
-            perawatan: (string) ($validated['perawatan'] ?? self::DEFAULT_PERAWATAN),
+            perawatan: (string) ($request->input('perawatan', self::DEFAULT_PERAWATAN)),
             payload: $payload,
         );
 
