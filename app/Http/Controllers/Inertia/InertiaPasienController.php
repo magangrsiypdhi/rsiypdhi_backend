@@ -247,4 +247,5 @@ class InertiaPasienController extends Controller
             'banner' => fn () => $this->bannerPasienService->getBannerData($pasien_id, $medisId),
         ]);
     }
+
 }

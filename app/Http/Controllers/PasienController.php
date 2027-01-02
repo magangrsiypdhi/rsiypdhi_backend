@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Responses\ErrorResponse;
 use App\Http\Responses\SuccessResponse;
 use App\Http\Services\PasienService;
 use Illuminate\Http\Request;
@@ -124,8 +125,6 @@ class PasienController
 
     public function copyDiagnosa(Request $request, string $pasien_id)
     {
-        $userAuth = $request->attributes->get('userAuth');
-
         $validated = Validator::make($request->all(), [
             'source_trx_id' => ['required', 'string'],
             'target_trx_id' => ['required', 'string'],
@@ -136,78 +135,122 @@ class PasienController
         $result = $this->pasienService->copyDiagnosa([
             'source_trx_id' => $validated['source_trx_id'],
             'target_trx_id' => $validated['target_trx_id'],
-            'pasien_id' => $pasien_id,
-            'dr_id' => (string) ($validated['dr_id'] ?? $userAuth?->dokter?->dr_id ?? ''),
-            'user_id' => (string) ($userAuth?->user_id ?? $request->user()?->user_id ?? ''),
-            'perawatan' => (string) ($validated['perawatan'] ?? 'RJ'),
+            ...$this->copyContext($request, $pasien_id, $validated),
         ]);
 
-        return SuccessResponse::make($result, 'copy diagnosa successful');
+        return $this->copyResponse(
+            $result,
+            'copy diagnosa successful',
+            'Data diagnosa sumber tidak ditemukan atau gagal disalin.',
+        );
     }
 
     public function copyProcedure(Request $request, string $pasien_id)
     {
-        $userAuth = $request->attributes->get('userAuth');
-
         $validated = Validator::make($request->all(), [
-            'source_trx_id' => ['nullable', 'string'],
+            'source_trx_id' => ['required', 'string'],
             'target_trx_id' => ['required', 'string'],
             'dr_id' => ['nullable', 'string'],
+            'perawatan' => ['nullable', 'in:RJ,RI'],
             'procedures' => ['nullable', 'array'],
             'procedures.*' => ['string'],
         ])->validate();
 
         $result = $this->pasienService->copyProcedure([
-            'source_trx_id' => (string) ($validated['source_trx_id'] ?? ''),
+            'source_trx_id' => $validated['source_trx_id'],
             'target_trx_id' => $validated['target_trx_id'],
-            'dr_id' => (string) ($validated['dr_id'] ?? $userAuth?->dokter?->dr_id ?? ''),
             'procedures' => $validated['procedures'] ?? [],
+            ...$this->copyContext($request, $pasien_id, $validated),
         ]);
 
-        return SuccessResponse::make($result, 'copy procedure successful');
+        return $this->copyResponse(
+            $result,
+            'copy procedure successful',
+            'Data procedure sumber tidak ditemukan atau gagal disalin.',
+        );
     }
 
     public function copySubjektif(Request $request, string $pasien_id)
     {
-        $userAuth = $request->attributes->get('userAuth');
-
         $validated = Validator::make($request->all(), [
-            'source_trx_id' => ['nullable', 'string'],
+            'source_trx_id' => ['required', 'string'],
             'target_trx_id' => ['required', 'string'],
             'dr_id' => ['nullable', 'string'],
-            'subjektif' => ['nullable', 'string'],
+            'perawatan' => ['nullable', 'in:RJ,RI'],
         ])->validate();
 
         $result = $this->pasienService->copySubjektif([
-            'source_trx_id' => (string) ($validated['source_trx_id'] ?? ''),
+            'source_trx_id' => $validated['source_trx_id'],
             'target_trx_id' => $validated['target_trx_id'],
-            'dr_id' => (string) ($validated['dr_id'] ?? $userAuth?->dokter?->dr_id ?? ''),
-            'user_id' => (string) ($userAuth?->user_id ?? $request->user()?->user_id ?? ''),
-            'subjektif' => (string) ($validated['subjektif'] ?? ''),
+            ...$this->copyContext($request, $pasien_id, $validated),
         ]);
 
-        return SuccessResponse::make($result, 'copy subjektif successful');
+        return $this->copyResponse(
+            $result,
+            'copy subjektif successful',
+            'Data subjektif sumber tidak ditemukan atau gagal disalin.',
+        );
     }
 
     public function copyObjektif(Request $request, string $pasien_id)
     {
-        $userAuth = $request->attributes->get('userAuth');
-
         $validated = Validator::make($request->all(), [
-            'source_trx_id' => ['nullable', 'string'],
+            'source_trx_id' => ['required', 'string'],
             'target_trx_id' => ['required', 'string'],
             'dr_id' => ['nullable', 'string'],
-            'objektif' => ['nullable', 'string'],
+            'perawatan' => ['nullable', 'in:RJ,RI'],
         ])->validate();
 
         $result = $this->pasienService->copyObjektif([
-            'source_trx_id' => (string) ($validated['source_trx_id'] ?? ''),
+            'source_trx_id' => $validated['source_trx_id'],
             'target_trx_id' => $validated['target_trx_id'],
-            'dr_id' => (string) ($validated['dr_id'] ?? $userAuth?->dokter?->dr_id ?? ''),
-            'user_id' => (string) ($userAuth?->user_id ?? $request->user()?->user_id ?? ''),
-            'objektif' => (string) ($validated['objektif'] ?? ''),
+            ...$this->copyContext($request, $pasien_id, $validated),
         ]);
 
-        return SuccessResponse::make($result, 'copy objektif successful');
+        return $this->copyResponse(
+            $result,
+            'copy objektif successful',
+            'Data objektif sumber tidak ditemukan atau gagal disalin.',
+        );
     }
+
+    private function copyContext(Request $request, string $pasienId, array $validated): array
+    {
+        $userAuth = $request->attributes->get('userAuth')
+            ?? $request->attributes->get('getCurrentUser');
+
+        return [
+            'pasien_id' => $pasienId,
+            'dr_id' => (string) (
+                $userAuth?->dokter?->dr_id
+                ?? $validated['dr_id']
+                ?? $request->user()?->dr_id
+                ?? ''
+            ),
+            'user_id' => (string) (
+                $userAuth?->user_id
+                ?? $userAuth?->id
+                ?? $request->user()?->user_id
+                ?? ''
+            ),
+            'perawatan' => (string) ($validated['perawatan'] ?? 'RJ'),
+        ];
+    }
+
+private function copyResponse(array $result, string $successMessage, string $failureMessage)
+{
+    if (($result['status'] ?? false) !== true) {
+        if (request()->header('X-Inertia')) {
+            return back()->withErrors(['copy' => $failureMessage]);
+        }
+
+        return ErrorResponse::make(422, $failureMessage);
+    }
+
+    if (request()->header('X-Inertia')) {
+        return back()->with('success', $successMessage);
+    }
+
+    return SuccessResponse::make($result, $successMessage);
+}
 }

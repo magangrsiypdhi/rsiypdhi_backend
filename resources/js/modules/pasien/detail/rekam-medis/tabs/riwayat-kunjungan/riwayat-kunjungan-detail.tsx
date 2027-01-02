@@ -25,14 +25,25 @@ import type {
     TarifKunjungan,
 } from "./types";
 
+export type RiwayatCopyAction =
+    | "subjektif"
+    | "objektif"
+    | "diagnosa"
+    | "procedure";
+
+export type RiwayatCopyingAction = {
+    trxId: string;
+    action: RiwayatCopyAction;
+} | null;
+
 type RenderRiwayatPasienDetailProps = {
     drId: string;
     pasienId: string;
     trxId: string;
     rawat: string;
-    isCopying?: boolean;
-    onGunakanSubjektif: (trxId: string, pemeriksaan: PemeriksaanRsPeriksa) => void;
-    onGunakanObjektif: (trxId: string, pemeriksaan: PemeriksaanRsPeriksa) => void;
+    copyingAction: RiwayatCopyingAction;
+    onGunakanSubjektif: (trxId: string) => void;
+    onGunakanObjektif: (trxId: string) => void;
     onGunakanDiagnosa: (trxId: string) => void;
     onGunakanProcedure: (trxId: string, procedures: string[]) => void;
     onCetakLaboratorium?: (trxId: string) => void;
@@ -325,12 +336,15 @@ export default function RenderRiwayatPasienDetail(
         { tipe: "Coding", items: prosedur.coding },
     ];
     const totalProsedur = prosedur.dokter.length + prosedur.coding.length;
+    const isCopyingAction = (action: RiwayatCopyAction) =>
+        props.copyingAction?.trxId === props.trxId &&
+        props.copyingAction.action === action;
 
     return (
         <div className="space-y-2">
             {isFetching && (
                 <div className="flex items-center gap-1.5 text-muted-foreground text-xs">
-                    
+                    <Loader2 className="size-3 animate-spin" />
                     Memperbarui data...
                 </div>
             )}
@@ -347,32 +361,38 @@ export default function RenderRiwayatPasienDetail(
                                     size="sm"
                                     variant="outline"
                                     className="h-6 px-2 text-2xs"
-                                    disabled={props.isCopying}
+                                    disabled={props.copyingAction !== null}
                                     onClick={() =>
-                                        props.onGunakanSubjektif(
-                                            props.trxId,
-                                            rsPeriksa,
-                                        )
+                                        props.onGunakanSubjektif(props.trxId)
                                     }
                                 >
-                                    <Copy className="mr-1 size-3" />
-                                    Gunakan Subjektif
+                                    {isCopyingAction("subjektif") ? (
+                                        <Loader2 className="mr-1 size-3 animate-spin" />
+                                    ) : (
+                                        <Copy className="mr-1 size-3" />
+                                    )}
+                                    {isCopyingAction("subjektif")
+                                        ? "Menyalin..."
+                                        : "Gunakan Subjektif"}
                                 </Button>
                                 <Button
                                     type="button"
                                     size="sm"
                                     variant="outline"
                                     className="h-6 px-2 text-2xs"
-                                    disabled={props.isCopying}
+                                    disabled={props.copyingAction !== null}
                                     onClick={() =>
-                                        props.onGunakanObjektif(
-                                            props.trxId,
-                                            rsPeriksa,
-                                        )
+                                        props.onGunakanObjektif(props.trxId)
                                     }
                                 >
-                                    <Copy className="mr-1 size-3" />
-                                    Gunakan Objektif
+                                    {isCopyingAction("objektif") ? (
+                                        <Loader2 className="mr-1 size-3 animate-spin" />
+                                    ) : (
+                                        <Copy className="mr-1 size-3" />
+                                    )}
+                                    {isCopyingAction("objektif")
+                                        ? "Menyalin..."
+                                        : "Gunakan Objektif"}
                                 </Button>
                             </>
                         ) : null
@@ -467,13 +487,19 @@ export default function RenderRiwayatPasienDetail(
                                 size="sm"
                                 variant="outline"
                                 className="h-6 px-2 text-2xs"
-                                disabled={props.isCopying}
+                                disabled={props.copyingAction !== null}
                                 onClick={() =>
                                     props.onGunakanDiagnosa(props.trxId)
                                 }
                             >
-                                <Copy className="mr-1 size-3" />
-                                Gunakan Diagnosa
+                                {isCopyingAction("diagnosa") ? (
+                                    <Loader2 className="mr-1 size-3 animate-spin" />
+                                ) : (
+                                    <Copy className="mr-1 size-3" />
+                                )}
+                                {isCopyingAction("diagnosa")
+                                    ? "Menyalin..."
+                                    : "Gunakan Diagnosa"}
                             </Button>
                         ) : null
                     }
@@ -516,7 +542,7 @@ export default function RenderRiwayatPasienDetail(
                                 size="sm"
                                 variant="outline"
                                 className="h-6 px-2 text-2xs"
-                                disabled={props.isCopying}
+                                disabled={props.copyingAction !== null}
                                 onClick={() =>
                                     props.onGunakanProcedure(
                                         props.trxId,
@@ -526,8 +552,14 @@ export default function RenderRiwayatPasienDetail(
                                     )
                                 }
                             >
-                                <Copy className="mr-1 size-3" />
-                                Gunakan Procedure
+                                {isCopyingAction("procedure") ? (
+                                    <Loader2 className="mr-1 size-3 animate-spin" />
+                                ) : (
+                                    <Copy className="mr-1 size-3" />
+                                )}
+                                {isCopyingAction("procedure")
+                                    ? "Menyalin..."
+                                    : "Gunakan Procedure"}
                             </Button>
                         ) : null
                     }

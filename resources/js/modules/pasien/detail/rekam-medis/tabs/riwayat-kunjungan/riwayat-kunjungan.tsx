@@ -31,11 +31,13 @@ import {
     SelectValue,
 } from "~/components/ui/select";
 import type { UserAuth } from "~/lib/types";
-import { api, getErrorOnCatch, type ApiSuccessResponse } from "~/lib/axios";
 import { cn } from "~/lib/utils";
 import { legend, stripe } from "./consts";
 import RenderDialogDocument from "./dialog-document";
-import RenderRiwayatPasienDetail from "./riwayat-kunjungan-detail";
+import RenderRiwayatPasienDetail, {
+    type RiwayatCopyAction,
+    type RiwayatCopyingAction,
+} from "./riwayat-kunjungan-detail";
 import type { RiwayatKunjunganItem } from "./types";
 
 const PER_PAGE_OPTIONS = [10, 20, 50, 100];
@@ -53,11 +55,6 @@ type RiwayatKunjunganProps = {
 };
 
 type RawRiwayatItem = RiwayatKunjunganItem & Record<string, unknown>;
-
-type CopyVisitResult = {
-    status: boolean;
-    copied?: number;
-};
 
 function normalizeRiwayat(item: RawRiwayatItem) {
     const pickStr = (...keys: string[]): string => {
@@ -128,7 +125,8 @@ export function RiwayatKunjungan({
         Number(props.riwayatKunjungan?.meta?.per_page ?? 10),
     );
     const [isFetching, setIsFetching] = useState(false);
-    const [isCopying, setIsCopying] = useState(false);
+    const [copyingAction, setCopyingAction] =
+        useState<RiwayatCopyingAction>(null);
 
     useEffect(() => {
         setPage(Number(props.riwayatKunjungan?.meta?.page ?? 1));
@@ -163,7 +161,8 @@ export function RiwayatKunjungan({
         });
     }
 
-    async function copyToActiveVisit(
+    function copyToActiveVisit(
+        action: RiwayatCopyAction,
         sourceTrxId: string,
         endpoint: string,
         payload: Record<string, unknown>,
@@ -186,84 +185,86 @@ export function RiwayatKunjungan({
             return;
         }
 
-        setIsCopying(true);
-        try {
-            const response = await api.post<ApiSuccessResponse<CopyVisitResult>>(
-                endpoint,
-                {
-                    ...payload,
-                    trx_id: activeTrxId,
-                    source_trx_id: sourceTrxId,
-                    target_trx_id: activeTrxId,
-                    dr_id: doctorId,
+        setCopyingAction({ trxId: sourceTrxId, action });
+
+        router.post(
+            endpoint,
+            {
+                ...payload,
+                trx_id: activeTrxId,
+                source_trx_id: sourceTrxId,
+                target_trx_id: activeTrxId,
+                pasien_id: pasienId,
+                dr_id: doctorId,
+                perawatan: "RJ",
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    router.reload({
+                        data: {
+                            trx_id: activeTrxId,
+                            rawat: "RJ",
+                            detail_dr_id: doctorId,
+                        },
+                        only: ["detailKunjungan"],
+                        onSuccess: () =>
+                            toast.add({
+                                type: "success",
+                                description: successMessage,
+                            }),
+                        onError: () =>
+                            toast.add({
+                                type: "error",
+                                description:
+                                    "Data tersalin, tetapi gagal memperbarui detail kunjungan aktif.",
+                            }),
+                        onFinish: () => setCopyingAction(null),
+                    });
                 },
-            );
-
-            if (!response.data.data?.status) {
-                toast.add({ type: "error", description: emptyMessage });
-                return;
-            }
-
-            toast.add({ type: "success", description: successMessage });
-        } catch (error) {
-            toast.add({
-                type: "error",
-                description: getErrorOnCatch(error).message,
-            });
-        } finally {
-            setIsCopying(false);
-        }
+                onError: (errors) => {
+                    const errorMessage =
+                        typeof errors.copy === "string"
+                            ? errors.copy
+                            : emptyMessage;
+                    toast.add({
+                        type: "error",
+                        description: errorMessage,
+                    });
+                    setCopyingAction(null);
+                },
+            },
+        );
     }
 
-    function handleGunakanSubjektif(
-        sourceTrxId: string,
-        pemeriksaan: { pemeriksaan: string | null },
-    ) {
-        const subjektif = pemeriksaan.pemeriksaan?.trim() ?? "";
-        if (!subjektif) {
-            toast.add({
-                type: "error",
-                description: "Data subjektif pada kunjungan ini kosong.",
-            });
-            return;
-        }
-
-        void copyToActiveVisit(
+    function handleGunakanSubjektif(sourceTrxId: string) {
+        copyToActiveVisit(
+            "subjektif",
             sourceTrxId,
-            `/api/rawat_jalan/pasien/${encodeURIComponent(pasienId)}/rekam_medis/copy-subjektif`,
-            { subjektif },
+            `/dashboard/rawat_jalan/pasien/${encodeURIComponent(pasienId)}/rekam_medis/copy-subjektif`,
+            {},
             "Subjektif berhasil digunakan pada kunjungan aktif.",
             "Data subjektif tidak berhasil disalin.",
         );
     }
 
-    function handleGunakanObjektif(
-        sourceTrxId: string,
-        pemeriksaan: { pemeriksaan: string | null },
-    ) {
-        const objektif = pemeriksaan.pemeriksaan?.trim() ?? "";
-        if (!objektif) {
-            toast.add({
-                type: "error",
-                description: "Data objektif pada kunjungan ini kosong.",
-            });
-            return;
-        }
-
-        void copyToActiveVisit(
+    function handleGunakanObjektif(sourceTrxId: string) {
+        copyToActiveVisit(
+            "objektif",
             sourceTrxId,
-            `/api/rawat_jalan/pasien/${encodeURIComponent(pasienId)}/rekam_medis/copy-objektif`,
-            { objektif },
+            `/dashboard/rawat_jalan/pasien/${encodeURIComponent(pasienId)}/rekam_medis/copy-objektif`,
+            {},
             "Objektif berhasil digunakan pada kunjungan aktif.",
             "Data objektif tidak berhasil disalin.",
         );
     }
 
     function handleGunakanDiagnosa(sourceTrxId: string) {
-        void copyToActiveVisit(
+        copyToActiveVisit(
+            "diagnosa",
             sourceTrxId,
-            `/api/rawat_jalan/pasien/${encodeURIComponent(pasienId)}/rekam_medis/copy-diagnosa`,
-            { perawatan: "RJ" },
+            `/dashboard/rawat_jalan/pasien/${encodeURIComponent(pasienId)}/rekam_medis/copy-diagnosa`,
+            {},
             "Diagnosa berhasil digunakan pada kunjungan aktif.",
             "Diagnosa tidak berhasil disalin.",
         );
@@ -273,9 +274,10 @@ export function RiwayatKunjungan({
         sourceTrxId: string,
         procedures: string[],
     ) {
-        void copyToActiveVisit(
+        copyToActiveVisit(
+            "procedure",
             sourceTrxId,
-            `/api/rawat_jalan/pasien/${encodeURIComponent(pasienId)}/rekam_medis/copy-procedure`,
+            `/dashboard/rawat_jalan/pasien/${encodeURIComponent(pasienId)}/rekam_medis/copy-procedure`,
             { procedures },
             "Procedure berhasil digunakan pada kunjungan aktif.",
             "Procedure tidak berhasil disalin.",
@@ -416,11 +418,21 @@ export function RiwayatKunjungan({
                                                         pasienId={pasienId}
                                                         trxId={v.trxid}
                                                         rawat={v.rawat}
-                                                        isCopying={isCopying}
-                                                        onGunakanSubjektif={handleGunakanSubjektif}
-                                                        onGunakanObjektif={handleGunakanObjektif}
-                                                        onGunakanDiagnosa={handleGunakanDiagnosa}
-                                                        onGunakanProcedure={handleGunakanProcedure}
+                                                        copyingAction={
+                                                            copyingAction
+                                                        }
+                                                        onGunakanSubjektif={
+                                                            handleGunakanSubjektif
+                                                        }
+                                                        onGunakanObjektif={
+                                                            handleGunakanObjektif
+                                                        }
+                                                        onGunakanDiagnosa={
+                                                            handleGunakanDiagnosa
+                                                        }
+                                                        onGunakanProcedure={
+                                                            handleGunakanProcedure
+                                                        }
                                                     />
                                                 </CollapsibleContent>
                                             </ItemContent>
@@ -532,7 +544,6 @@ function Pagination({
                     disabled={page <= 1}
                     onClick={() => onPageChange(page - 1)}
                 >
-                    
                     Sebelumnya
                 </Button>
 
@@ -564,7 +575,6 @@ function Pagination({
                     onClick={() => onPageChange(page + 1)}
                 >
                     Selanjutnya
-                    
                 </Button>
             </nav>
         </div>
