@@ -1,5 +1,5 @@
+import { router } from "@inertiajs/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, getErrorOnCatch, type ApiSuccessResponse } from "~/lib/axios";
 import { ScrollArea } from "~/components/ui/scroll-area";
 import { useReduceQueryParams } from "~/lib/use-reduce-query-params";
 import { useParams, useSearchParams } from "~/lib/router";
@@ -52,7 +52,7 @@ function RekamMedisLayout() {
         await saveHandlerRef.current?.();
     };
 
-    const handleOpenLaboratorium = async () => {
+    const handleOpenLaboratorium = () => {
         if (!pasienId || !trxId || isOpeningLaboratorium) {
             toast.add({
                 type: "error",
@@ -61,27 +61,40 @@ function RekamMedisLayout() {
             return;
         }
 
-        setIsOpeningLaboratorium(true);
-        try {
-            await api.post<
-                ApiSuccessResponse<{ copied_diagnosa_count: number }>
-            >(
-                `/api/rawat_jalan/pasien/${encodeURIComponent(pasienId)}/asesmen_awal/laboratorium/copy-diagnosa`,
-                { trx_id: trxId },
-            );
-            setIsLaboratoriumOpen(true);
-        } catch (error) {
-            const response = getErrorOnCatch(error);
-            toast.add({
-                type: "error",
-                description:
-                    response.message === "Data Diagnosa tidak ada"
-                        ? "Data Diagnosa tidak ada"
-                        : response.message,
-            });
-        } finally {
-            setIsOpeningLaboratorium(false);
-        }
+        router.post(
+            `/dashboard/rawat_jalan/pasien/${encodeURIComponent(pasienId)}/asesmen_awal/laboratorium/copy-diagnosa`,
+            { trx_id: trxId },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                only: ["flash"],
+                onStart: () => setIsOpeningLaboratorium(true),
+                onFinish: () => setIsOpeningLaboratorium(false),
+                onSuccess: (page) => {
+                    const flash = (
+                        page.props as {
+                            flash?: { success?: string; error?: string };
+                        }
+                    ).flash;
+                    if (flash?.error) {
+                        toast.add({
+                            type: "error",
+                            description: flash.error,
+                        });
+                        return;
+                    }
+                    setIsLaboratoriumOpen(true);
+                },
+                onError: (errors) => {
+                    const firstError = Object.values(errors)[0];
+                    toast.add({
+                        type: "error",
+                        description:
+                            firstError || "Gagal menyalin diagnosa laboratorium.",
+                    });
+                },
+            },
+        );
     };
 
     return (
