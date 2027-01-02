@@ -1,8 +1,10 @@
 import { createInertiaApp, type ResolvedComponent } from "@inertiajs/react";
+import { QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentType, ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { Toaster } from "~/components/ui/toast";
 import { TooltipProvider } from "~/components/ui/tooltip";
+import { queryClient } from "~/lib/queryclient";
 import AuthLayout from "~/modules/auth/layouts/auth-layout";
 import DashboardLayout from "~/modules/dashboard/layouts/dashboard-layout";
 import AssesmentAwalLayout from "~/modules/pasien/detail/assesment-awal/layouts/assesment-awal-layout";
@@ -73,10 +75,12 @@ void createInertiaApp({
     layout: (name) => pageLayouts[name],
     setup({ el, App, props }) {
         createRoot(el).render(
-            <TooltipProvider>
-                <App {...props} />
-                <Toaster />
-            </TooltipProvider>,
+            <QueryClientProvider client={queryClient}>
+                <TooltipProvider>
+                    <App {...props} />
+                    <Toaster />
+                </TooltipProvider>
+            </QueryClientProvider>,
         );
     },
 });
