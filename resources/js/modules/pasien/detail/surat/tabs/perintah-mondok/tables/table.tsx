@@ -1,6 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
 import { useTable } from '@tanstack/react-table'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/components/ui/table'
@@ -15,10 +14,7 @@ export function SuratPerintahMondokTable() {
     const [globalFilter, setGlobalFilter] = useState('')
     const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 })
 
-    const { data: spmData = [] } = useQuery({
-        queryKey: ['surat-perintah-mondok'],
-        queryFn: async () => fetchSuratPerintahMondokData(),
-    })
+    const spmData = useMemo(() => fetchSuratPerintahMondokData(), [])
 
     const table = useTable({
         features,

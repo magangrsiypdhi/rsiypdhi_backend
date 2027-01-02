@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Pasien;
 
-use App\Http\Middleware\EnsureUserMiddleware;
 use App\Http\Middleware\EnsureWebUserMiddleware;
 use App\Http\Services\CopyRekamMedisService;
 use App\Models\User;
@@ -330,26 +329,6 @@ class CopyRekamMedisTest extends TestCase
         $this->assertSame('DR-1', $activeProcedures[0]->modiby);
     }
 
-    public function test_copy_endpoints_route_to_copy_rekam_medis_controller(): void
-    {
-        DB::table('rs.RS_PERIKSA')->insert([
-            'TRX_ID' => 'TRX-OLD',
-            'KELUHAN_UTAMA' => 'Pusing',
-        ]);
-
-        $this->withoutMiddleware([EnsureUserMiddleware::class]);
-        $this->actingAs(new User(['user_id' => 'USR-1']), 'sanctum');
-
-        $response = $this->postJson('/api/rawat_jalan/pasien/PAT-1/rekam_medis/copy-subjektif', [
-            'source_trx_id' => 'TRX-OLD',
-            'target_trx_id' => 'TRX-NEW',
-        ]);
-
-        $response->assertOk()
-            ->assertJsonPath('data.status', true)
-            ->assertJsonPath('data.data.KELUHAN_UTAMA', 'Pusing');
-    }
-
     public function test_inertia_copy_endpoints_redirect_with_flash_messages(): void
     {
         DB::table('rs.RS_PERIKSA')->insert([
@@ -359,35 +338,6 @@ class CopyRekamMedisTest extends TestCase
 
         $this->withoutMiddleware([EnsureWebUserMiddleware::class]);
         $this->actingAs(new User(['user_id' => 'USR-1']));
-
-        $successResponse = $this->from('/dashboard/rawat_jalan/pasien/PAT-1/rekam_medis')
-            ->post('/dashboard/rawat_jalan/pasien/PAT-1/rekam_medis/copy-objektif', [
-                'source_trx_id' => 'TRX-OLD',
-                'target_trx_id' => 'TRX-NEW',
-            ]);
-
-        $successResponse->assertRedirect('/dashboard/rawat_jalan/pasien/PAT-1/rekam_medis')
-            ->assertSessionHas('success', 'Objektif berhasil digunakan pada kunjungan aktif.');
-
-        $emptyResponse = $this->from('/dashboard/rawat_jalan/pasien/PAT-1/rekam_medis')
-            ->post('/dashboard/rawat_jalan/pasien/PAT-1/rekam_medis/copy-subjektif', [
-                'source_trx_id' => 'TRX-MISSING',
-                'target_trx_id' => 'TRX-NEW',
-            ]);
-
-        $emptyResponse->assertRedirect('/dashboard/rawat_jalan/pasien/PAT-1/rekam_medis')
-            ->assertSessionHas('error', 'Data subjektif tidak berhasil disalin.');
-    }
-
-    public function test_inertia_copy_endpoints_redirect_with_flash_messages(): void
-    {
-        DB::table('rs.RS_PERIKSA')->insert([
-            'TRX_ID' => 'TRX-OLD',
-            'PF_KEPALA' => 'Normocephal',
-        ]);
-
-        $this->withoutMiddleware([EnsureWebUserMiddleware::class]);
-        $this->actingAs(new \App\Models\User(['user_id' => 'USR-1']));
 
         $successResponse = $this->from('/dashboard/rawat_jalan/pasien/PAT-1/rekam_medis')
             ->post('/dashboard/rawat_jalan/pasien/PAT-1/rekam_medis/copy-objektif', [

@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query'
 import { useTable } from '@tanstack/react-table'
 import { useMemo, useState } from 'react'
 import { Button } from '~/components/ui/button'
@@ -15,10 +14,7 @@ export function SkdpOfflineTable() {
     const [globalFilter, setGlobalFilter] = useState('')
     const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 })
 
-    const { data: skdpOfflineData = [] } = useQuery({
-        queryKey: ['list-skdp-offline'],
-        queryFn: async () => fetchSkdpOfflineData(),
-    })
+    const skdpOfflineData = useMemo(() => fetchSkdpOfflineData(), [])
 
     const columns = useMemo(
         () =>

@@ -1,6 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
 import { useTable } from '@tanstack/react-table'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/components/ui/table'
@@ -13,10 +12,7 @@ export function RujukanFktpTable() {
     const [globalFilter, setGlobalFilter] = useState('')
     const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 })
 
-    const { data: rujukanData = [] } = useQuery({
-        queryKey: ['rujukan-fktp'],
-        queryFn: async () => fetchRujukanFktpData(),
-    })
+    const rujukanData = useMemo(() => fetchRujukanFktpData(), [])
 
     const table = useTable({
         features,

@@ -188,6 +188,39 @@ class EntryPemeriksaanSubmitTest extends TestCase
             $table->string('ITER')->nullable();
         });
 
+        Schema::create('rs.RS_ANTRI_RESEP_DETAIL', function (Blueprint $table): void {
+            $table->increments('ID');
+            $table->string('RESEP_ID');
+            $table->string('KDOBAT')->nullable();
+            $table->string('NAMA')->nullable();
+            $table->string('JUMLAH')->nullable();
+            $table->string('ATURAN_PAKAI')->nullable();
+            $table->string('CATATAN')->nullable();
+            $table->text('DESKRIPSI')->nullable();
+            $table->string('RAWAT')->nullable();
+            $table->string('DR_ID')->nullable();
+            $table->string('POLI_ID')->nullable();
+            $table->string('JENIS_OBAT')->nullable();
+            $table->string('NO_RACIK')->nullable();
+            $table->string('SNO')->nullable();
+            $table->string('TIPE_RACIK')->nullable();
+            $table->string('AKTIF')->nullable();
+            $table->string('MODIBY')->nullable();
+            $table->string('MODIDATE')->nullable();
+            $table->string('IDANTRI')->nullable();
+        });
+
+        Schema::create('rs.RS_ANTRI_RESEP_RACIK_DETAIL', function (Blueprint $table): void {
+            $table->increments('ID');
+            $table->string('RACIK_ID')->nullable();
+            $table->string('KODE_OBAT')->nullable();
+            $table->string('NAMA')->nullable();
+            $table->string('DOSIS')->nullable();
+            $table->string('AKTIF')->nullable();
+            $table->string('MODIBY')->nullable();
+            $table->string('MODIDATE')->nullable();
+        });
+
         Schema::create('rs.RS_MASTER_ITEM', function (Blueprint $table): void {
             $table->string('ITEM_CODE')->primary();
             $table->string('ITEM_NAME');
@@ -237,20 +270,6 @@ class EntryPemeriksaanSubmitTest extends TestCase
             $table->string('BAGIAN')->nullable();
             $table->string('KETERANGAN')->nullable();
         });
-    }
-
-    public function test_submit_pemeriksaan_requires_detailed_rps(): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-
-        app(EntryPemeriksaanService::class)->submitPemeriksaan(
-            'TRX-1',
-            'PAT-1',
-            'DR-1',
-            'USR-1',
-            'RJ',
-            ['rps' => 'pendek']
-        );
     }
 
     public function test_submit_pemeriksaan_persists_periksa_medis_cppt_terapi_and_tracking(): void

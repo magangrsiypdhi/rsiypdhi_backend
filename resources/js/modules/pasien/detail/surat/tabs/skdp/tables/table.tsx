@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query'
 import { useTable } from '@tanstack/react-table'
 import { useMemo, useState } from 'react'
 import { Button } from '~/components/ui/button'
@@ -15,10 +14,7 @@ export function SkdpTable() {
     const [globalFilter, setGlobalFilter] = useState('')
     const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 })
 
-    const { data: skdpData = [] } = useQuery({
-        queryKey: ['list-skdp'],
-        queryFn: async () => fetchSkdpData(),
-    })
+    const skdpData = useMemo(() => fetchSkdpData(), [])
 
     const columns = useMemo(
         () =>
