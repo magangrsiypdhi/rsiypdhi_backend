@@ -4,13 +4,13 @@ import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '~/components/ui/tabs'
-import { useReduceQueryParams } from '~/lib/use-reduce-query-params'
+import { useQueryParams } from '~/hooks/use-query-params'
 import { createSkdpColumns, type SkdpItem } from './columns'
 import { fetchSkdpData } from './fetch-data'
 import { features } from './table-features'
 
 export function SkdpTable() {
-    const { setSearchParams } = useReduceQueryParams()
+    const { setQueryParams } = useQueryParams()
     const [globalFilter, setGlobalFilter] = useState('')
     const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 })
 
@@ -45,10 +45,7 @@ export function SkdpTable() {
     })
 
     const handleBuatSkdp = () => {
-        setSearchParams((old) => ({
-            ...Object.fromEntries(old),
-            new_skdp: 'true',
-        }))
+        setQueryParams({ new_skdp: 'true' })
     }
 
     return (

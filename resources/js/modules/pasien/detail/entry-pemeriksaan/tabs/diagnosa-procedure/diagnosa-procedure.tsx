@@ -1,6 +1,6 @@
 import { router, usePage } from "@inertiajs/react";
 import { useState } from "react";
-import { useParams, useSearchParams } from "~/lib/router";
+import { useQueryParams } from "~/hooks/use-query-params";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
@@ -39,8 +39,7 @@ function formatNowDateTime() {
 }
 
 export default function DiagnosaProsedur() {
-    const { pasien_id } = useParams();
-    const [s] = useSearchParams();
+    const { searchParams } = useQueryParams();
     const { props } = usePage<{
         auth: { user: UserAuth };
         pasien_id?: string;
@@ -54,8 +53,8 @@ export default function DiagnosaProsedur() {
         props.banner?.visit?.poli_id ?? HARDCODED_PEMERIKSAAN_STATE.poliId;
     const isPoliRehab = ["PO10", "PO17", "PO23", "PO19"].includes(poliId);
 
-    const pasienId = props.pasien_id ?? pasien_id ?? "";
-    const trxId = s.get("trx_id") ?? props.trx_id ?? "";
+    const pasienId = props.pasien_id ?? "";
+    const trxId = searchParams.get("trx_id") ?? props.trx_id ?? "";
     const drId = props.auth.user.dr_id ?? props.auth.user.user_id;
     const userId = props.auth.user.user_id;
 

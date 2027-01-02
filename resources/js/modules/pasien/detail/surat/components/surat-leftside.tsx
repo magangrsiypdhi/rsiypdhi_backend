@@ -16,8 +16,7 @@ import {
     Siren,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import type { SetURLSearchParams } from '~/lib/router'
-
+import { useQueryParams } from '~/hooks/use-query-params'
 import { Card } from '~/components/ui/card'
 import { Item, ItemContent, ItemMedia, ItemTitle } from '~/components/ui/item'
 import { ScrollArea } from '~/components/ui/scroll-area'
@@ -206,12 +205,8 @@ export const kunjunganTabs: KunjunganTabItem[] = [
     },
 ]
 
-type Props = {
-    searchParams: URLSearchParams
-    setSearchParams: SetURLSearchParams
-}
-
-export default function SuratLeftSide({ searchParams, setSearchParams }: Props) {
+export default function SuratLeftSide() {
+    const { searchParams, setQueryParams } = useQueryParams()
     const activeId = (searchParams.get('tab') as KunjunganTabId | null) ?? kunjunganTabs[0].id
 
     const isChildActive = (tab: KunjunganTabItem) => Boolean(tab.children?.some((child) => child.id === activeId))
@@ -235,14 +230,7 @@ export default function SuratLeftSide({ searchParams, setSearchParams }: Props) 
     }, [activeId])
 
     const selectTab = (tabId: KunjunganTabId) => {
-        setSearchParams(
-            (old) => {
-                const next = new URLSearchParams(old)
-                next.set('tab', tabId)
-                return next
-            },
-            { replace: true },
-        )
+        setQueryParams({ tab: tabId }, { replace: true })
     }
 
     return (

@@ -7,12 +7,11 @@ import {
     ShieldCheck,
     type LucideIcon,
 } from "lucide-react";
-import type { SetURLSearchParams } from "~/lib/router";
-
 import { Card } from "~/components/ui/card";
 import { Item, ItemContent, ItemMedia, ItemTitle } from "~/components/ui/item";
 import { ScrollArea } from "~/components/ui/scroll-area";
 import { cn } from "~/lib/utils";
+import { useQueryParams } from "~/hooks/use-query-params";
 
 type KunjunganTabId =
     | "resume_medis"
@@ -68,15 +67,8 @@ const kunjunganTabs: KunjunganTabItem[] = [
     },
 ];
 
-type Props = {
-    searchParams: URLSearchParams;
-    setSearchParams: SetURLSearchParams;
-};
-
-export default function RekamMedisLeftside({
-    searchParams,
-    setSearchParams,
-}: Props) {
+export default function RekamMedisLeftside() {
+    const { searchParams, setQueryParams } = useQueryParams();
     const activeId = searchParams.get("tab") ?? kunjunganTabs[0].id;
 
     return (
@@ -95,13 +87,8 @@ export default function RekamMedisLeftside({
                                     size="xs"
                                     variant={isActive ? "muted" : "default"}
                                     onClick={() => {
-                                        setSearchParams(
-                                            (old) => {
-                                                const next =
-                                                    new URLSearchParams(old);
-                                                next.set("tab", tab.id);
-                                                return next;
-                                            },
+                                        setQueryParams(
+                                            { tab: tab.id },
                                             { replace: true },
                                         );
                                     }}

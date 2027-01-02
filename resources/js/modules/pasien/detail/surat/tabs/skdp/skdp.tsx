@@ -9,7 +9,7 @@ import { ScrollArea } from '~/components/ui/scroll-area'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/components/ui/select'
 import { Separator } from '~/components/ui/separator'
 import { Textarea } from '~/components/ui/textarea'
-import { useReduceQueryParams } from '~/lib/use-reduce-query-params'
+import { useQueryParams } from '~/hooks/use-query-params'
 import { cn, formatTanggal } from '~/lib/utils'
 import { dokterOptions, poliklinikOptions } from '../consts'
 import type { KeteranganPasienState, KontrolState } from '../types'
@@ -317,15 +317,11 @@ function FormBuatSkdp({ onBack }: { onBack: () => void }) {
 }
 
 export default function Skdp() {
-    const { searchParams, setSearchParams } = useReduceQueryParams()
+    const { searchParams, setQueryParams } = useQueryParams()
     const isNewSkdp = searchParams.get('new_skdp') === 'true'
 
     const handleBack = () => {
-        setSearchParams((old) => {
-            const next = Object.fromEntries(old)
-            delete next['new_skdp']
-            return next
-        })
+        setQueryParams({ 'new_skdp': null })
     }
 
     if (isNewSkdp) {

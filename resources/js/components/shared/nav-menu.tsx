@@ -14,7 +14,7 @@ import {
     type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, useLocation } from '~/lib/router'
+import { Link, usePage } from '@inertiajs/react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '~/components/ui/collapsible'
 import {
     SidebarGroup,
@@ -92,7 +92,7 @@ function MenuLink({ menu, active, nested = false }: { menu: DashboardRsMenu; act
                 <SidebarMenuSubButton
                     isActive={active}
                     className="gap-1.5"
-                    render={url ? <Link to={url} /> : <button type="button" />}
+                    render={url ? <Link href={url} /> : <button type="button" />}
                 >
                     <span className="text-sm">{menu.menu_name}</span>
                 </SidebarMenuSubButton>
@@ -108,7 +108,7 @@ function MenuLink({ menu, active, nested = false }: { menu: DashboardRsMenu; act
                 isActive={active}
                 tooltip={menu.menu_name}
                 className="gap-1.5"
-                render={url ? <Link to={url} /> : <button type="button" />}
+                render={url ? <Link href={url} /> : <button type="button" />}
             >
                 <Icon className="size-3!" />
                 <span className="text-sm">{menu.menu_name}</span>
@@ -195,7 +195,8 @@ function MenuItem({ menu, pathname }: { menu: DashboardRsMenu; pathname: string 
 }
 
 export function NavMenu({ items }: { items: DashboardRsMenu[] }) {
-    const { pathname } = useLocation()
+    const { url } = usePage()
+    const pathname = url.split('?')[0]
 
     return (
         <SidebarGroup>

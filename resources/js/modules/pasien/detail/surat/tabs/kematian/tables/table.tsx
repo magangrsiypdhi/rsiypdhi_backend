@@ -4,13 +4,13 @@ import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '~/components/ui/tabs'
-import { useReduceQueryParams } from '~/lib/use-reduce-query-params'
+import { useQueryParams } from '~/hooks/use-query-params'
 import { createSuratKematianColumns, type SuratKematianItem } from './columns'
 import { fetchSuratKematianData } from './fetch-data'
 import { features } from './table-features'
 
 export function SuratKematianTable() {
-    const { setSearchParams } = useReduceQueryParams()
+    const { setQueryParams } = useQueryParams()
     const [globalFilter, setGlobalFilter] = useState('')
     const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 })
 
@@ -52,10 +52,7 @@ export function SuratKematianTable() {
     })
 
     const handleBuatSuratKematian = () => {
-        setSearchParams((old) => ({
-            ...Object.fromEntries(old),
-            new_skm: 'true',
-        }))
+        setQueryParams({ new_skm: 'true' })
     }
 
     return (

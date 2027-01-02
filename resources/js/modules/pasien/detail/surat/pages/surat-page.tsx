@@ -1,4 +1,4 @@
-import { useReduceQueryParams } from '~/lib/use-reduce-query-params'
+import { useQueryParams } from '~/hooks/use-query-params'
 import DischargePlanning from '../tabs/discharge-planning/discharge-planning'
 import HistorySkdpRs from '../tabs/history-skdp-rs/history-skdp-rs'
 import SuratKematian from '../tabs/kematian/kematian'
@@ -16,7 +16,7 @@ import SkdpOffline from '../tabs/skdp-offline/skdp-offline'
 import SkdpOnline from '../tabs/skdp-online/skdp-online'
 
 function SuratPage() {
-    const { searchParams } = useReduceQueryParams()
+    const { searchParams } = useQueryParams()
     const activeTab = searchParams.get('tab')
 
     if (!activeTab) return null

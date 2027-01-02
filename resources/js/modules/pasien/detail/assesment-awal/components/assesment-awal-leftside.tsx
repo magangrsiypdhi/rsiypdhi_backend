@@ -9,7 +9,6 @@ import {
     ShieldAlert,
     type LucideIcon,
 } from 'lucide-react'
-import type { SetURLSearchParams } from '~/lib/router'
 import { Button } from '~/components/ui/button'
 import { Card } from '~/components/ui/card'
 import { Item, ItemContent, ItemMedia, ItemTitle } from '~/components/ui/item'
@@ -66,8 +65,6 @@ const asesmenAwalTabs: AsesmenAwalTabItem[] = [
 ]
 
 type Props = {
-    searchParams: URLSearchParams
-    setSearchParams: SetURLSearchParams
     activeSection?: AsesmenAwalTabId
     onSelectSection?: (tabId: AsesmenAwalTabId) => void
     onSave?: () => void
@@ -77,7 +74,6 @@ type Props = {
 }
 
 export default function AssesmentAwalLeftside({
-    searchParams,
     activeSection,
     onSelectSection,
     onSave,
@@ -85,7 +81,7 @@ export default function AssesmentAwalLeftside({
     onLaboratorium,
     isOpeningLaboratorium,
 }: Props) {
-    const activeId = activeSection ?? (searchParams.get('tab') as AsesmenAwalTabId | null) ?? asesmenAwalTabs[0].id
+    const activeId = activeSection ?? asesmenAwalTabs[0].id
 
     function handleSelectSection(tabId: AsesmenAwalTabId) {
         if (onSelectSection) {
@@ -93,7 +89,6 @@ export default function AssesmentAwalLeftside({
             return
         }
 
-        window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#${tabId}`)
         document.getElementById(tabId)?.scrollIntoView({
             behavior: 'smooth',
             block: 'start',
