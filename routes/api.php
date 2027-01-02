@@ -3,6 +3,7 @@
 use App\Http\Controllers\AsesmenAwalController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BannerPasienController;
+use App\Http\Controllers\CopyRekamMedisController;
 use App\Http\Controllers\DashboardLayoutController;
 use App\Http\Controllers\EntryPemeriksaanController;
 use App\Http\Controllers\PasienController;
@@ -49,10 +50,10 @@ Route::prefix('rawat_jalan')->group(function () {
 
                 Route::middleware(['auth:sanctum', 'ensureUserMiddleware', EnsureMedisDateIsToday::class])
                     ->group(function () {
-                        Route::post('/copy-diagnosa', [PasienController::class, 'copyDiagnosa']);
-                        Route::post('/copy-procedure', [PasienController::class, 'copyProcedure']);
-                        Route::post('/copy-subjektif', [PasienController::class, 'copySubjektif']);
-                        Route::post('/copy-objektif', [PasienController::class, 'copyObjektif']);
+                        Route::post('/copy-diagnosa', [CopyRekamMedisController::class, 'copyDiagnosa']);
+                        Route::post('/copy-procedure', [CopyRekamMedisController::class, 'copyProcedure']);
+                        Route::post('/copy-subjektif', [CopyRekamMedisController::class, 'copySubjektif']);
+                        Route::post('/copy-objektif', [CopyRekamMedisController::class, 'copyObjektif']);
                     });
             });
 

@@ -31,7 +31,6 @@ import {
     SelectValue,
 } from "~/components/ui/select";
 import type { UserAuth } from "~/lib/types";
-import { api, getErrorOnCatch, type ApiSuccessResponse } from "~/lib/axios";
 import { cn } from "~/lib/utils";
 import { legend, stripe } from "./consts";
 import RenderDialogDocument from "./dialog-document";
@@ -53,11 +52,6 @@ type RiwayatKunjunganProps = {
 };
 
 type RawRiwayatItem = RiwayatKunjunganItem & Record<string, unknown>;
-
-type CopyVisitResult = {
-    status: boolean;
-    copied?: number;
-};
 
 function normalizeRiwayat(item: RawRiwayatItem) {
     const pickStr = (...keys: string[]): string => {
@@ -163,7 +157,7 @@ export function RiwayatKunjungan({
         });
     }
 
-    async function copyToActiveVisit(
+    function copyToActiveVisit(
         sourceTrxId: string,
         endpoint: string,
         payload: Record<string, unknown>,
@@ -186,83 +180,74 @@ export function RiwayatKunjungan({
             return;
         }
 
-        setIsCopying(true);
-        try {
-            const response = await api.post<ApiSuccessResponse<CopyVisitResult>>(
-                endpoint,
-                {
-                    ...payload,
-                    trx_id: activeTrxId,
-                    source_trx_id: sourceTrxId,
-                    target_trx_id: activeTrxId,
-                    dr_id: doctorId,
+        router.post(
+            endpoint,
+            {
+                ...payload,
+                trx_id: activeTrxId,
+                source_trx_id: sourceTrxId,
+                target_trx_id: activeTrxId,
+                dr_id: doctorId,
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                only: ["flash"],
+                onStart: () => setIsCopying(true),
+                onFinish: () => setIsCopying(false),
+                onSuccess: (page) => {
+                    const flash = (
+                        page.props as {
+                            flash?: { success?: string; error?: string };
+                        }
+                    ).flash;
+                    if (flash?.error) {
+                        toast.add({
+                            type: "error",
+                            description: flash.error,
+                        });
+                        return;
+                    }
+                    toast.add({
+                        type: "success",
+                        description: flash?.success ?? successMessage,
+                    });
                 },
-            );
-
-            if (!response.data.data?.status) {
-                toast.add({ type: "error", description: emptyMessage });
-                return;
-            }
-
-            toast.add({ type: "success", description: successMessage });
-        } catch (error) {
-            toast.add({
-                type: "error",
-                description: getErrorOnCatch(error).message,
-            });
-        } finally {
-            setIsCopying(false);
-        }
+                onError: (errors) => {
+                    const firstError = Object.values(errors)[0];
+                    toast.add({
+                        type: "error",
+                        description: firstError || emptyMessage,
+                    });
+                },
+            },
+        );
     }
 
-    function handleGunakanSubjektif(
-        sourceTrxId: string,
-        pemeriksaan: { pemeriksaan: string | null },
-    ) {
-        const subjektif = pemeriksaan.pemeriksaan?.trim() ?? "";
-        if (!subjektif) {
-            toast.add({
-                type: "error",
-                description: "Data subjektif pada kunjungan ini kosong.",
-            });
-            return;
-        }
-
-        void copyToActiveVisit(
+    function handleGunakanSubjektif(sourceTrxId: string) {
+        copyToActiveVisit(
             sourceTrxId,
-            `/api/rawat_jalan/pasien/${encodeURIComponent(pasienId)}/rekam_medis/copy-subjektif`,
-            { subjektif },
+            `/dashboard/rawat_jalan/pasien/${encodeURIComponent(pasienId)}/rekam_medis/copy-subjektif`,
+            {},
             "Subjektif berhasil digunakan pada kunjungan aktif.",
             "Data subjektif tidak berhasil disalin.",
         );
     }
 
-    function handleGunakanObjektif(
-        sourceTrxId: string,
-        pemeriksaan: { pemeriksaan: string | null },
-    ) {
-        const objektif = pemeriksaan.pemeriksaan?.trim() ?? "";
-        if (!objektif) {
-            toast.add({
-                type: "error",
-                description: "Data objektif pada kunjungan ini kosong.",
-            });
-            return;
-        }
-
-        void copyToActiveVisit(
+    function handleGunakanObjektif(sourceTrxId: string) {
+        copyToActiveVisit(
             sourceTrxId,
-            `/api/rawat_jalan/pasien/${encodeURIComponent(pasienId)}/rekam_medis/copy-objektif`,
-            { objektif },
+            `/dashboard/rawat_jalan/pasien/${encodeURIComponent(pasienId)}/rekam_medis/copy-objektif`,
+            {},
             "Objektif berhasil digunakan pada kunjungan aktif.",
             "Data objektif tidak berhasil disalin.",
         );
     }
 
     function handleGunakanDiagnosa(sourceTrxId: string) {
-        void copyToActiveVisit(
+        copyToActiveVisit(
             sourceTrxId,
-            `/api/rawat_jalan/pasien/${encodeURIComponent(pasienId)}/rekam_medis/copy-diagnosa`,
+            `/dashboard/rawat_jalan/pasien/${encodeURIComponent(pasienId)}/rekam_medis/copy-diagnosa`,
             { perawatan: "RJ" },
             "Diagnosa berhasil digunakan pada kunjungan aktif.",
             "Diagnosa tidak berhasil disalin.",
@@ -273,9 +258,9 @@ export function RiwayatKunjungan({
         sourceTrxId: string,
         procedures: string[],
     ) {
-        void copyToActiveVisit(
+        copyToActiveVisit(
             sourceTrxId,
-            `/api/rawat_jalan/pasien/${encodeURIComponent(pasienId)}/rekam_medis/copy-procedure`,
+            `/dashboard/rawat_jalan/pasien/${encodeURIComponent(pasienId)}/rekam_medis/copy-procedure`,
             { procedures },
             "Procedure berhasil digunakan pada kunjungan aktif.",
             "Procedure tidak berhasil disalin.",
