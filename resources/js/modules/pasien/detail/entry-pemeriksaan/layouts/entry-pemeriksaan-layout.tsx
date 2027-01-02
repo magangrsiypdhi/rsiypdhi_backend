@@ -327,31 +327,6 @@ function EntryPemeriksaanLayout({ children }: { children: ReactNode }) {
     }, []);
 
     const handleSimpan = useCallback(() => {
-        if (!trxId) {
-            toast.add({
-                type: "error",
-                description: "Nomor transaksi (trx_id) tidak ditemukan.",
-            });
-            return;
-        }
-
-        if (state.rps.trim().length < 10) {
-            toast.add({
-                type: "error",
-                description:
-                    "Deskripsi Riwayat Penyakit Sekarang (RPS) mohon lebih detail (minimal 10 karakter).",
-            });
-            setSearchParams(
-                (old) => {
-                    const next = new URLSearchParams(old);
-                    next.set("tab", "anamnesa");
-                    return next;
-                },
-                { replace: true },
-            );
-            return;
-        }
-
         const resepText =
             props.resep?.resep_text ||
             state.resepList

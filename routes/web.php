@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Inertia\InertiaAsesmenAwalController;
 use App\Http\Controllers\Inertia\InertiaAuthController;
+use App\Http\Controllers\Inertia\InertiaCopyRekamMedisController;
 use App\Http\Controllers\Inertia\InertiaEntryPemeriksaanController;
 use App\Http\Controllers\Inertia\InertiaPasienController;
 use App\Http\Controllers\PasienController;
@@ -42,10 +43,10 @@ Route::middleware(['auth', 'ensureWebUserMiddleware'])->group(function () {
                     Route::prefix('/rekam_medis')
                         ->middleware(EnsureMedisDateIsToday::class)
                         ->group(function () {
-                            Route::post('/copy-diagnosa', [PasienController::class, 'copyDiagnosa']);
-                            Route::post('/copy-procedure', [PasienController::class, 'copyProcedure']);
-                            Route::post('/copy-subjektif', [PasienController::class, 'copySubjektif']);
-                            Route::post('/copy-objektif', [PasienController::class, 'copyObjektif']);
+                            Route::post('/copy-subjektif', [InertiaCopyRekamMedisController::class, 'copySubjektif']);
+                            Route::post('/copy-objektif', [InertiaCopyRekamMedisController::class, 'copyObjektif']);
+                            Route::post('/copy-diagnosa', [InertiaCopyRekamMedisController::class, 'copyDiagnosa']);
+                            Route::post('/copy-procedure', [InertiaCopyRekamMedisController::class, 'copyProcedure']);
                         });
                     Route::get('/assesment_awal', [InertiaPasienController::class, 'assesmentAwal'])
                         ->middleware(EnsureMedisDateIsToday::class);

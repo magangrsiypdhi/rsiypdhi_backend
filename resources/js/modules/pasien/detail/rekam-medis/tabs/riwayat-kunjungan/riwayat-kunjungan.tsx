@@ -59,7 +59,8 @@ type RawRiwayatItem = RiwayatKunjunganItem & Record<string, unknown>;
 function normalizeRiwayat(item: RawRiwayatItem) {
     const pickStr = (...keys: string[]): string => {
         for (const k of keys) {
-            const val = item[k] ?? item[k.toLowerCase()] ?? item[k.toUpperCase()];
+            const val =
+                item[k] ?? item[k.toLowerCase()] ?? item[k.toUpperCase()];
             if (val !== null && val !== undefined && val !== "") {
                 return String(val);
             }
@@ -81,7 +82,9 @@ function normalizeRiwayat(item: RawRiwayatItem) {
 function formatTanggal(value: string): string {
     if (!value) return "Tidak tersedia";
     const cleaned = value.trim().split(".")[0] ?? value;
-    const normalized = cleaned.includes("T") ? cleaned : cleaned.replace(" ", "T");
+    const normalized = cleaned.includes("T")
+        ? cleaned
+        : cleaned.replace(" ", "T");
     const parsed = new Date(normalized);
     if (!isValid(parsed)) return value;
     return format(parsed, "yyyy-MM-dd HH:mm");
@@ -162,7 +165,6 @@ export function RiwayatKunjungan({
     }
 
     function copyToActiveVisit(
-        action: RiwayatCopyAction,
         sourceTrxId: string,
         endpoint: string,
         payload: Record<string, unknown>,
@@ -185,8 +187,6 @@ export function RiwayatKunjungan({
             return;
         }
 
-        setCopyingAction({ trxId: sourceTrxId, action });
-
         router.post(
             endpoint,
             {
@@ -194,44 +194,38 @@ export function RiwayatKunjungan({
                 trx_id: activeTrxId,
                 source_trx_id: sourceTrxId,
                 target_trx_id: activeTrxId,
-                pasien_id: pasienId,
                 dr_id: doctorId,
-                perawatan: "RJ",
             },
             {
                 preserveScroll: true,
-                onSuccess: () => {
-                    router.reload({
-                        data: {
-                            trx_id: activeTrxId,
-                            rawat: "RJ",
-                            detail_dr_id: doctorId,
-                        },
-                        only: ["detailKunjungan"],
-                        onSuccess: () =>
-                            toast.add({
-                                type: "success",
-                                description: successMessage,
-                            }),
-                        onError: () =>
-                            toast.add({
-                                type: "error",
-                                description:
-                                    "Data tersalin, tetapi gagal memperbarui detail kunjungan aktif.",
-                            }),
-                        onFinish: () => setCopyingAction(null),
+                preserveState: true,
+                only: ["flash"],
+                onStart: () => setIsCopying(true),
+                onFinish: () => setIsCopying(false),
+                onSuccess: (page) => {
+                    const flash = (
+                        page.props as {
+                            flash?: { success?: string; error?: string };
+                        }
+                    ).flash;
+                    if (flash?.error) {
+                        toast.add({
+                            type: "error",
+                            description: flash.error,
+                        });
+                        return;
+                    }
+                    toast.add({
+                        type: "success",
+                        description: flash?.success ?? successMessage,
                     });
                 },
                 onError: (errors) => {
-                    const errorMessage =
-                        typeof errors.copy === "string"
-                            ? errors.copy
-                            : emptyMessage;
+                    const firstError = Object.values(errors)[0];
                     toast.add({
                         type: "error",
-                        description: errorMessage,
+                        description: firstError || emptyMessage,
                     });
-                    setCopyingAction(null);
                 },
             },
         );
@@ -239,7 +233,6 @@ export function RiwayatKunjungan({
 
     function handleGunakanSubjektif(sourceTrxId: string) {
         copyToActiveVisit(
-            "subjektif",
             sourceTrxId,
             `/dashboard/rawat_jalan/pasien/${encodeURIComponent(pasienId)}/rekam_medis/copy-subjektif`,
             {},
@@ -250,7 +243,6 @@ export function RiwayatKunjungan({
 
     function handleGunakanObjektif(sourceTrxId: string) {
         copyToActiveVisit(
-            "objektif",
             sourceTrxId,
             `/dashboard/rawat_jalan/pasien/${encodeURIComponent(pasienId)}/rekam_medis/copy-objektif`,
             {},
@@ -261,21 +253,16 @@ export function RiwayatKunjungan({
 
     function handleGunakanDiagnosa(sourceTrxId: string) {
         copyToActiveVisit(
-            "diagnosa",
             sourceTrxId,
             `/dashboard/rawat_jalan/pasien/${encodeURIComponent(pasienId)}/rekam_medis/copy-diagnosa`,
-            {},
+            { perawatan: "RJ" },
             "Diagnosa berhasil digunakan pada kunjungan aktif.",
             "Diagnosa tidak berhasil disalin.",
         );
     }
 
-    function handleGunakanProcedure(
-        sourceTrxId: string,
-        procedures: string[],
-    ) {
+    function handleGunakanProcedure(sourceTrxId: string, procedures: string[]) {
         copyToActiveVisit(
-            "procedure",
             sourceTrxId,
             `/dashboard/rawat_jalan/pasien/${encodeURIComponent(pasienId)}/rekam_medis/copy-procedure`,
             { procedures },
@@ -302,7 +289,10 @@ export function RiwayatKunjungan({
                             id="dokter-saya"
                             checked={onlyMine}
                             onCheckedChange={(v) => {
-                                reloadRiwayat({ onlyMine: v === true, page: 1 });
+                                reloadRiwayat({
+                                    onlyMine: v === true,
+                                    page: 1,
+                                });
                             }}
                             className="cursor-pointer"
                         />

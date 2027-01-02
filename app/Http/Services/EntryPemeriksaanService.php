@@ -14,8 +14,8 @@ class EntryPemeriksaanService
     private const RIWAYAT_ANAMNESA_YEARS = 5;
 
     private const DEFAULT_ANAMNESA_FIELDS = [
-        'keluhan_utama' => ['Keluhan Utama', '-'],
-        'rps' => ['Riwayat Penyakit Sekarang', ''],
+        'keluhan_utama' => ['Keluhan Utama', 'disangkal'],
+        'rps' => ['Riwayat Penyakit Sekarang', 'disangkal'],
         'rpd' => ['Riwayat Penyakit Dahulu', 'Disangkal'],
         'rpk' => ['Riwayat Penyakit Keluarga', 'Disangkal'],
         'informasi_lain' => ['Informasi Lain', 'Disangkal'],
@@ -2019,14 +2019,6 @@ class EntryPemeriksaanService
         array $payload
     ): array {
         $trxId = trim($trxId);
-        if ($trxId === '') {
-            throw new InvalidArgumentException('TRX_ID tidak boleh kosong.');
-        }
-
-        $rps = trim((string) ($payload['rps'] ?? ''));
-        if (mb_strlen($rps) < 10) {
-            throw new InvalidArgumentException('Deskripsi Riwayat Penyakit Sekarang (RPS) mohon lebih detail (minimal 10 karakter).');
-        }
 
         $fields = self::DEFAULT_ANAMNESA_FIELDS;
         $anamnesa = [];
