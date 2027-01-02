@@ -41,7 +41,7 @@ import {
 } from "~/components/ui/table";
 import { Textarea } from "~/components/ui/textarea";
 import { toast } from "~/components/ui/toast";
-import { useParams, useSearchParams } from "~/lib/router";
+import { useQueryParams } from "~/hooks/use-query-params";
 import type {
     AlergiJenis,
     AnamnesaFormValues,
@@ -61,16 +61,15 @@ function generateId(): string {
 }
 
 export default function Anamnesa() {
-    const { pasien_id } = useParams();
-    const [s] = useSearchParams();
+    const { searchParams } = useQueryParams();
     const { props } = usePage<{
         pasien_id?: string;
         trx_id?: string;
         anamnesa?: GetAnamnesaResponse["data"]["anamnesa_data"] | null;
     }>();
 
-    const pasienId = props.pasien_id ?? pasien_id ?? "";
-    const trxId = s.get("trx_id") ?? props.trx_id ?? "";
+    const pasienId = props.pasien_id ?? "";
+    const trxId = searchParams.get("trx_id") ?? props.trx_id ?? "";
     const anamnesaData = props.anamnesa;
 
     return (

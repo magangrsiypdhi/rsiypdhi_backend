@@ -1,6 +1,6 @@
 import { router, usePage } from "@inertiajs/react";
 import { useState } from "react";
-import { useParams, useSearchParams } from "~/lib/router";
+import { useQueryParams } from "~/hooks/use-query-params";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
@@ -26,16 +26,15 @@ import { toast } from "~/components/ui/toast";
 import type { GetPermasalahanMedisResponse } from "./types";
 
 export default function PermasalahanMedis() {
-    const { pasien_id } = useParams();
-    const [s] = useSearchParams();
+    const { searchParams } = useQueryParams();
     const { props } = usePage<{
         pasien_id?: string;
         trx_id?: string;
         masalahMedis?: GetPermasalahanMedisResponse;
     }>();
 
-    const pasienId = props.pasien_id ?? pasien_id ?? "";
-    const trxId = s.get("trx_id") ?? props.trx_id ?? "";
+    const pasienId = props.pasien_id ?? "";
+    const trxId = searchParams.get("trx_id") ?? props.trx_id ?? "";
 
     const [namaMasalah, setNamaMasalah] = useState("");
     const [sasaran, setSasaran] = useState("");

@@ -1,23 +1,19 @@
 import { useEffect, type ReactNode } from "react";
-import { useReduceQueryParams } from "~/lib/use-reduce-query-params";
+import { useQueryParams } from "~/hooks/use-query-params";
 import RekamMedisLeftside from "../components/rekam-medis-leftside";
 
 function RekamMedisLayout({ children }: { children: ReactNode }) {
-    const { searchParams, setSearchParams } = useReduceQueryParams();
+    const { searchParams, setQueryParams } = useQueryParams();
 
     useEffect(() => {
-        setSearchParams((old) => ({
-            ...Object.fromEntries(old),
-            tab: "riwayat_kunjungan",
-        }));
-    }, []);
+        if (!searchParams.get("tab")) {
+            setQueryParams({ tab: "riwayat_kunjungan" }, { replace: true });
+        }
+    }, [searchParams, setQueryParams]);
 
     return (
         <div className="grid h-full min-h-0 grid-cols-[260px_minmax(0,1fr)] gap-x-3">
-            <RekamMedisLeftside
-                searchParams={searchParams}
-                setSearchParams={setSearchParams}
-            />
+            <RekamMedisLeftside />
             {children}
         </div>
     );

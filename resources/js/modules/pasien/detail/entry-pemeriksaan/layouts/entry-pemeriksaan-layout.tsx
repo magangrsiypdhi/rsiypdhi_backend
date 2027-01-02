@@ -8,9 +8,8 @@ import {
 } from "react";
 import { ScrollArea } from "~/components/ui/scroll-area";
 import { toast } from "~/components/ui/toast";
-import { useParams } from "~/lib/router";
 import type { UserAuth } from "~/lib/types";
-import { useReduceQueryParams } from "~/lib/use-reduce-query-params";
+import { useQueryParams } from "~/hooks/use-query-params";
 import EntryPemeriksaanLeftside, {
     initialPemeriksaanState,
     type BagianPengisianId,
@@ -266,11 +265,10 @@ function buildInitialState(props: EntryPageProps): PemeriksaanUIState {
 }
 
 function EntryPemeriksaanLayout({ children }: { children: ReactNode }) {
-    const { pasien_id } = useParams();
-    const { searchParams, setSearchParams } = useReduceQueryParams();
+    const { searchParams, setQueryParams } = useQueryParams();
     const { props } = usePage<EntryPageProps>();
 
-    const pasienId = props.pasien_id ?? pasien_id ?? "";
+    const pasienId = props.pasien_id ?? "";
     const trxId = searchParams.get("trx_id") ?? props.trx_id ?? "";
 
     const [state, setState] = useState<PemeriksaanUIState>(() =>
@@ -280,10 +278,7 @@ function EntryPemeriksaanLayout({ children }: { children: ReactNode }) {
 
     useEffect(() => {
         if (!searchParams.get("tab")) {
-            setSearchParams((old) => ({
-                ...Object.fromEntries(old),
-                tab: DEFAULT_TAB,
-            }));
+            setQueryParams({ tab: DEFAULT_TAB }, { replace: true });
         }
     }, []);
 
@@ -480,8 +475,6 @@ function EntryPemeriksaanLayout({ children }: { children: ReactNode }) {
             <div className="grid h-full min-h-0 grid-cols-[260px_minmax(0,1fr)] gap-x-3">
                 {/* Sidebar */}
                 <EntryPemeriksaanLeftside
-                    searchParams={searchParams}
-                    setSearchParams={setSearchParams}
                     state={state}
                     onUpdate={updateField}
                     onSimpan={handleSimpan}

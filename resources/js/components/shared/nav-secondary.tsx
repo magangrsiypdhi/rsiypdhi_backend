@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { Link } from '~/lib/router'
+import { Link } from '@inertiajs/react'
 import {
     SidebarGroup,
     SidebarGroupContent,
@@ -22,7 +22,7 @@ function renderSecondaryLink(url: string) {
         return <a href={url} target="_blank" rel="noreferrer" />
     }
 
-    return <Link to={url} />
+    return <Link href={url} />
 }
 
 export function NavSecondary({

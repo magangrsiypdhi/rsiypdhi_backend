@@ -11,7 +11,7 @@ import {
     StethoscopeIcon,
     UsersIcon,
 } from 'lucide-react'
-import { Link } from '~/lib/router'
+import { Link } from '@inertiajs/react'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '~/components/ui/card'
@@ -263,7 +263,7 @@ function DashboardIndexPage() {
                     </Table>
                 </CardContent>
                 <CardFooter className="justify-end border-t">
-                    <Button variant="ghost" size="sm" render={<Link to="/dashboard/rawat_jalan/pasien/list" />}>
+                    <Button variant="ghost" size="sm" render={<Link href="/dashboard/rawat_jalan/pasien/list" />}>
                         Lihat semua pasien
                         <ChevronRightIcon />
                     </Button>

@@ -1,5 +1,5 @@
+import { router, usePage } from "@inertiajs/react";
 import { type ReactNode } from "react";
-// import { usePage } from "@inertiajs/react";
 import {
     BookAIcon,
     ClipboardPen,
@@ -7,12 +7,7 @@ import {
     FileText,
     type LucideIcon,
 } from "lucide-react";
-import {
-    useLocation,
-    useNavigate,
-    useParams,
-    useSearchParams,
-} from "~/lib/router";
+import { useQueryParams } from "~/hooks/use-query-params";
 import { Tabs, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { PatientBanner } from "../components/banner-pasien";
 
@@ -34,11 +29,9 @@ const pemeriksaanTabs: {
 ];
 
 function DetailPasienLayout({ children }: { children: ReactNode }) {
-    const navigate = useNavigate();
-    // const { props } = usePage<{ isMedisToday?: boolean }>();
-    const { pathname } = useLocation();
-    const { pasien_id } = useParams();
-    const [searchParams] = useSearchParams();
+    const { pathname, searchParams } = useQueryParams();
+    const { props } = usePage<{ pasien_id?: string }>();
+    const pasienId = props.pasien_id ?? "";
 
     const pathSegments = pathname.split("/");
     const pasienSegmentIndex = pathSegments.indexOf("pasien");
@@ -67,10 +60,10 @@ function DetailPasienLayout({ children }: { children: ReactNode }) {
                     }
                     */
 
-                    navigate(
+                    router.visit(
                         medisId
-                            ? `/dashboard/rawat_jalan/pasien/${pasien_id}/${tab}?medis_id=${encodeURIComponent(medisId)}`
-                            : `/dashboard/rawat_jalan/pasien/${pasien_id}/${tab}`,
+                            ? `/dashboard/rawat_jalan/pasien/${pasienId}/${tab}?medis_id=${encodeURIComponent(medisId)}`
+                            : `/dashboard/rawat_jalan/pasien/${pasienId}/${tab}`,
                     );
                 }}
                 className="shrink-0"
